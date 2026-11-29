@@ -3254,7 +3254,7 @@ function Director.drainTombstone(site, list)
     return removed > 0
 end
 
-local function maybeExpire(site, hours)
+local function maybeExpire(site, hours, playerList)
     local age = hours - (tonumber(site.createdHours) or hours)
     if age < (tonumber(site.minLifeHours) or 0) then return false end
     if age >= (tonumber(site.maxLifeHours) or math.huge) then
@@ -3265,7 +3265,7 @@ local function maybeExpire(site, hours)
         end
         local preset = Presets.get(site.presetId)
         if preset ~= nil and preset.lastDay ~= nil then
-            local nearest = nearestPlayer(site.x, site.y, players())
+            local nearest = nearestPlayer(site.x, site.y, type(playerList) == "table" and playerList or players())
             if nearest <= Director.settings.holdoutClearRadius then return false end
         end
         return expire(site, hours, "max_life")
@@ -3517,11 +3517,12 @@ function Director.repairOpenings(site, list, now)
     return repaired > 0
 end
 
-function Director.upkeepLights(site, list, now)
+function Director.upkeepLights(site, list, now, hours)
     local lights = ProjectALife.OutpostLights
     if lights == nil or type(lights.tick) ~= "function" or not lights.enabled() then return false end
     if nearestPlayer(site.x, site.y, list) > Director.settings.buildRadius then return false end
-    local ok, worked = pcall(lights.tick, site, now, worldHours())
+    local currentHours = tonumber(hours) or worldHours()
+    local ok, worked = pcall(lights.tick, site, now, currentHours)
     return ok and worked == true
 end
 
@@ -3624,7 +3625,7 @@ function Director.tickAdminSites(list, hours)
                 if garrison(site, list, hours) then work = work + 1 end
             end
             if (site.state == "built" or site.state == "garrisoned")
-                    and Director.upkeepLights(site, list, nowMs()) then work = work + 1 end
+                    and Director.upkeepLights(site, list, nowMs(), hours) then work = work + 1 end
         end
     end
     Director.state.drain = nil
@@ -3695,7 +3696,7 @@ function Director.tickSite(site, list, hours, now)
     if (site.state == "built" and not relaying) or site.state == "garrisoned" then
         if Director.repairOpenings(site, list, now) then work = work + 1 end
         if Director.repairGarage(site, list, now) then work = work + 1 end
-        if Director.upkeepLights(site, list, now) then work = work + 1 end
+        if Director.upkeepLights(site, list, now, hours) then work = work + 1 end
     end
     if Director.intro(site, list) > 0 then work = work + 1 end
     if Director.tripLine(site, list) > 0 then work = work + 1 end
@@ -3711,7 +3712,7 @@ function Director.tickSite(site, list, hours, now)
         work = work + 1
         fresh = Registry.read(site.id)
     end
-    if not broken and fresh ~= nil and fresh.state ~= "expired" and maybeExpire(fresh, hours) then
+    if not broken and fresh ~= nil and fresh.state ~= "expired" and maybeExpire(fresh, hours, list) then
         work = work + 1
     end
     Director.noteSlow("outposts:upkeep", upkeepStarted)
