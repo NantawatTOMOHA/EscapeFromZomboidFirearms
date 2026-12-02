@@ -1,5 +1,5 @@
 -- Tarkov recoil, sway, breath and arm stamina in Viewpoint's first person (FpRecoil.java through
--- ZombieBuddy, VP-W7-R): every tick each local player holding an own weapon hands Java the
+-- ZombieBuddy): every tick each local player holding an own weapon hands Java the
 -- hold-breath key (ModOptions; CapsLock by default - no binding of vanilla B42, Viewpoint or this
 -- mod uses it), the rounds in the magazine and the chamber, the actual cartridge's template, whether
 -- the fire mode is automatic or a burst, the option and the pause. The weapon's parts, grip offset
@@ -50,11 +50,18 @@ end
 function M.holding(p)
     if M.qaHold~=nil then return M.qaHold==true end -- QA: the key held without a keyboard
     local pad=rawget(_G,'TWGamepad')
+    local input=rawget(_G,'TWSightInput')
     local joypad=type(p.getJoypadBind)=='function' and p:getJoypadBind() or -1
     if joypad~=-1 then
         if not (pad and pad.held('GamepadHoldBreath',p)) then return false end
-    elseif not Combo.held('HoldBreath') then return false end
-    local input=rawget(_G,'TWSightInput')
+    else
+        local option=Combo.option('HoldBreath')
+        local physicalLeftShift=option and option.key==Keyboard.KEY_LSHIFT
+            and not (option.shift or option.ctrl or option.alt)
+        if physicalLeftShift and input and input.leftShiftBreath then
+            if not input.leftShiftBreath() then return false end
+        elseif not Combo.held('HoldBreath') then return false end
+    end
     return not (input and input.blocked and (input.blockedNow or input.blocked)(p))
 end
 

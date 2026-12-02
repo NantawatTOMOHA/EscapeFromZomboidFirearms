@@ -23,7 +23,7 @@ import zombie.iso.IsoCamera;
  *            a heat buffer of the scope camera (VpHeat). The scene stage
  *            draws our lasers, light beams and muzzle effects into a freshly
  *            rendered picture (ViewpointPass.drawScope);
- *            W10 nopip2: in the camera zoom (ScopePicture 2, 3: no second render)
+ *            In the camera zoom (ScopePicture 2, 3: no second render)
  *            the same stage runs over the zoomed main frame inside the eyepiece
  *            (ScopePipZoom.sense, VpSensorGL.zoomFrame); the main frame then
  *            shows what the channel's picture shows (scopeShow) and keeps the
@@ -130,8 +130,7 @@ public final class VpSensor {
 
     static volatile Scope scope;
     /**
-     * FB4 (19.10.2026, user's item 9: "switching the magnification of thermal sights ... for a second the picture is
-     * without the thermal effect"): the scope picture is drawn on the render thread from the frame snapshot, a frame or
+     * The scope picture is drawn on the render thread from the frame snapshot, a frame or
      * two behind the main thread that sets the channel's values every tick. Right after a mode switch the picture in
      * flight still has the previous mode's key, the values already the new one's: no match, and that picture went out
      * raw (the night scene with the sight's overlay). The values of the previous mode are kept briefly for such frames.
@@ -229,7 +228,7 @@ public final class VpSensor {
     }
 
     /**
-     * W10 nopip2: the sensor stage has device values for a picture of this key and kind (ScopePipZoom asks before it
+     * The sensor stage has device values for a picture of this key and kind (ScopePipZoom asks before it
      * builds the camera zoom's sensor picture); no counter is touched - VpSensor.sensor selects them again.
      */
     static boolean wants(String key, String kind) {
@@ -360,12 +359,12 @@ public final class VpSensor {
         Scope s = scope;
         Head h = head;
         boolean headThermal = h != null && h.kind == OpticState.THERMAL;
-        // W10 nopip2: in the camera zoom of a night vision or thermal channel the main frame is that channel's picture -
+        // In the camera zoom of a night vision or thermal channel the main frame is that channel's picture -
         // it shows what the picture shows (none of our light through a thermal, infrared through night vision).
         String zoomed = ScopePipZoom.sensorKind();
         b.show = zoomed != null ? scopeShow(zoomed, mainShow(h, irMain)) : mainShow(h, irMain);
         // A thermal scope picture (drawn, or its eyepiece at 1x): ScopePip warms up before its first picture.
-        // FB5 item 5: or requested - a frame whose picture was skipped (the kick of a shot) cleared ready() until the
+        // Or requested - a frame whose picture was skipped (the kick of a shot) cleared ready until the
         // next success, and the pictures drawn meanwhile had no heat at all (pale, no silhouettes) for 2-3 frames.
         // nopip2: or the camera zoom of a thermal channel (its picture is this frame).
         boolean scopeThermal = s != null && s.view.kind == OpticState.THERMAL
@@ -484,7 +483,7 @@ public final class VpSensor {
     }
 
     /** QA: the state, what was drawn and its cost. */
-    /** QA (FB5, A/B in one run): false - the scope's heat waits for a drawn picture again, as before. */
+    /** QA (A/B in one run): false - the scope's heat waits for a drawn picture again, as before. */
     static volatile boolean heatOnRequest = true;
 
     /** QA: " scopeLens=cx,cy,ux,uy,vx,vy" of the last sensor frame's eyepiece (GL pixels, y up), or none. */

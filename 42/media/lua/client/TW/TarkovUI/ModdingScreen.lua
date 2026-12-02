@@ -1,4 +1,4 @@
--- Escape from Tarkov's weapon screens in Project Zomboid (user's task of 20.10.2026, references in
+-- Escape from Tarkov's weapon screens in Project Zomboid (references in
 -- docs/REPORT_RU.md "Меню Таркова"): one full-screen screen over the frosted game view with two
 -- modes, as Tarkov's two screens:
 --   live  WEAPON MODDING - the real weapon; a cell's grid offers the parts the player carries and
@@ -17,14 +17,18 @@ require('TimedActions/ISInsertMagazine')
 require('TimedActions/ISInventoryTransferUtil')
 local C=require('TW/Core')
 local R=require('TW/Runtime')
+local Inventory=require('TW/AssemblyInventory')
+local AssemblyPlan=require('TW/AssemblyPlan')
+local Assembly=require('TW/AttachmentAssembly')
+local AttachmentSearch=require('TW/AttachmentSearch')
 local Render=require('TW/Render')
-local GeometryState=require('TW/GeometryState')
 local T=require('TW/Tactical')
 local U=require('TW/UIHelpers')
 local Sight=require('TW/SightState')
 local B=require('TW/Builds')
 local Magazine=require('WeaponSystems/Utils/Magazine')
 local Theme=require('TW/TarkovUI/Theme')
+local Progress=require('TW/TarkovUI/AssemblyProgress')
 local Groups=require('TW/TarkovUI/Groups')
 local Stats=require('TW/TarkovUI/Stats')
 local Frosted=require('TW/TarkovUI/Frosted')
@@ -57,7 +61,7 @@ end
 -- The body stands while the screen is up, as with the vanilla world map (ISWorldMap sets the same flag). A modal
 -- screen taken out of the UIManager by anything else - another mod's "close all UI", a death, a state change -
 -- never reaches close(), and the flag then holds the character for good ("stands still in place and stops moving",
--- W11 standstill: measured in game, 0.00 tiles in every open direction with the flag left on). The holds this
+--  standstill: measured in game, 0.00 tiles in every open direction with the flag left on). The holds this
 -- screen took are kept here and released by its own guard on the next tick. Only a hold this screen set is ever
 -- cleared (the flag was off when it took it), so the world map's or another mod's block is left alone.
 -- The hold follows the screen: hidden (the Esc menu and the hide-UI key hide every window with setVisible(false) and
@@ -141,7 +145,7 @@ function TWAssemblyWindow.open(player,weapon,mode,key,focusTpl)
         return
     end
     -- A weapon in a bag of the inventory, or in a container the player can reach (a crate on the next
-    -- square, the floor, a car trunk), opens its screens (user report 25.10.2026: "Inspect" worked only for
+    -- square, the floor, a car trunk), opens its screens (worked only for
     -- the main inventory). The modding screen changes the weapon, so a weapon outside the inventory is taken
     -- into it first, as vanilla's weapon-upgrade menu does; the builds screen only reads it.
     if weapon and (not R.isWeapon(weapon) or not R.reachable(player,weapon)) then return end
@@ -183,6 +187,8 @@ function TWAssemblyWindow.openPlanner(player,key,focusTpl)
 end
 function TWAssemblyWindow:close()
     if self.scene then self.scene:endDrag() end
+    Render.forget(self.previewOwner)
+    Render.forget(self.candidateOwner)
     if self.modal then self.modal:close() end
     if self.grid then self.grid:close(); self.grid:setVisible(false) end
     if self.nameEntry and self.nameEntry:isFocused() then self.nameEntry:unfocus() end
@@ -193,13 +199,27 @@ function TWAssemblyWindow:close()
     GamepadBuilder.unfocus(self)
     if TWAssemblyWindow.instances[self.playerIndex]==self then TWAssemblyWindow.instances[self.playerIndex]=nil end
 end
+function TWAssemblyWindow:pausedSpeedControls()
+    local menu=MainScreen and MainScreen.instance
+    if isClient() or not menu or not menu.inGame or menu:getIsVisible() then return nil end
+    local speed=UIManager.getSpeedControls()
+    if speed and speed:getCurrentGameSpeed()==0 then return speed end
+end
+function TWAssemblyWindow:resumeGame()
+    local speed=self:pausedSpeedControls()
+    if not speed then return false end
+    speed:ButtonClicked('Play')
+    return true
+end
 function TWAssemblyWindow:isKeyConsumed(key) return true end
 function TWAssemblyWindow:onKeyRelease(key)
     if key==Keyboard.KEY_ESCAPE then
         if self.modal then self.modal:cancel()
-        elseif self.grid:getIsVisible() then self.grid:close() else self:close() end
+        elseif self.grid:getIsVisible() then self.grid:close()
+        elseif not (getCore():isKey(KeybindId.PAUSE,key) and self:resumeGame()) then self:close() end
         return true
     end
+    if (getCore():isKey(KeybindId.PAUSE,key) or getCore():isKey(KeybindId.NORMAL_SPEED,key)) and self:resumeGame() then return true end
     if key==Keyboard.KEY_Z and isCtrlKeyDown() and self.mode=='plan' and not self.modal then self:undo(); return true end
 end
 -- A window of the builds screen (TarkovUI/BuildWindows) over the screen; one at a time.
@@ -211,6 +231,7 @@ function TWAssemblyWindow:showModal(window)
     self:addChild(window)
     window:bringToTop()
     self.modal=window
+    if self.resumeButton:getIsVisible() then self.resumeButton:bringToTop() end
     return window
 end
 -- The screen is always on top: UIManager moves such elements behind everything else every frame,
@@ -255,6 +276,10 @@ function TWAssemblyWindow:createChildren()
     self.backButton=TWTarkovTextButton:new(0,0,self,self.close,getText('IGUI_TWK_Back'),math.floor(76*k))
     self.backButton:initialise()
     self:addChild(self.backButton)
+    self.resumeButton=TWTarkovTextButton:new(0,0,self,self.resumeGame,getText('UI_Resume'),math.floor(52*k))
+    self.resumeButton:initialise()
+    self:addChild(self.resumeButton)
+    self.resumeButton:setVisible(false)
     self.resetButton=TWTarkovTextButton:new(0,0,self,self.revertDraft,getText('IGUI_TWK_Revert'),math.floor(76*k))
     self.resetButton:initialise()
     self:addChild(self.resetButton)
@@ -262,7 +287,7 @@ function TWAssemblyWindow:createChildren()
     local bw,bh=math.floor(300*k),math.floor(40*k)
     self.menuButtons={}
     -- Tarkov's FIND PARTS opens its flea market; PZ has none, and the missing parts are named in the
-    -- notice at the bottom, so the item is left out (user's report of 21.10.2026, item 3).
+    -- notice at the bottom, so the item is left out.
     for _,b in ipairs({{'newBuild','IGUI_TWK_NewBuild','Menu_new'},{'openMenu','IGUI_TWK_Open','Menu_open'},{'saveBuild','IGUI_TWK_SaveAs','Menu_save'},
         {'weaponMenu','IGUI_TWK_SelectWeapon','Menu_weapon'},{'copyCode','IGUI_TWK_Publish','Menu_publish'},
         {'deleteBuild','IGUI_TWK_DeleteBuild','Menu_delete'}}) do
@@ -366,13 +391,27 @@ function TWAssemblyWindow:layout()
     end
     self.backButton:setX(W-self.backButton.width-math.floor(170*k))
     self.backButton:setY(H-self.backButton.height-math.floor(40*k))
+    self.resumeButton:setX(self.backButton:getX()+self.backButton.width-self.resumeButton.width)
+    self.resumeButton:setY(self.backButton:getY()-self.resumeButton.height-math.floor(12*k))
     self.resetButton:setVisible(plan)
     self.resetButton:setX(W-self.resetButton.width-math.floor(110*k))
     self.resetButton:setY(math.floor(60*k))
     -- Filters in a row centred under the title (Tarkov: y 197 px at 4K). Where the screen is too
-    -- narrow for one row they wrap into centred rows clear of the builds menu, and a filter wider
-    -- than the room on its own takes a smaller font.
-    local left=self.column and self.column.x2+margin or margin
+    -- narrow for one row they wrap into centred rows clear of the builds menu controls at the
+    -- filter band's vertical range, and a filter wider than the room on its own takes a smaller font.
+    local filterY0=math.floor((plan and 216 or 196)*k-math.floor(27*k))
+    if plan then filterY0=math.max(filterY0,self.resetButton:getY()+self.resetButton:getHeight()+math.floor(8*k)) end
+    local filterY1=filterY0+math.floor(160*k)
+    local left=margin
+    if plan then
+        local parts={self.nameEntry,self.saveIcon,self.undoIcon,self.assembleIcon,self.debugButton}
+        for _,b in ipairs(self.menuButtons) do parts[#parts+1]=b end
+        for _,b in pairs(parts) do
+            if b:getIsVisible() and b:getY()+b:getHeight()>filterY0-math.floor(8*k) and b:getY()<filterY1 then
+                left=math.max(left,b:getX()+b:getWidth()+margin)
+            end
+        end
+    end
     local right=W-margin
     local visible={}
     for _,check in ipairs(self.checks) do
@@ -386,15 +425,20 @@ function TWAssemblyWindow:layout()
             visible[#visible+1]=check
         end
     end
-    local gap=math.floor(64*k)
-    local rows,row,rowH={},{w=-gap},0
-    for _,check in ipairs(visible) do
-        if #row>0 and row.w+gap+check.width>right-left then rows[#rows+1]=row; row={w=-gap} end
-        row[#row+1]=check
-        row.w=row.w+gap+check.width
-        rowH=math.max(rowH,check.height)
+    local function packRows(g)
+        local list,cur,h={},{w=-g},0
+        for _,check in ipairs(visible) do
+            if #cur>0 and cur.w+g+check.width>right-left then list[#list+1]=cur; cur={w=-g} end
+            cur[#cur+1]=check
+            cur.w=cur.w+g+check.width
+            h=math.max(h,check.height)
+        end
+        list[#list+1]=cur
+        return list,h
     end
-    rows[#rows+1]=row
+    local gap=math.floor(64*k)
+    local rows,rowH=packRows(gap)
+    if #rows>2 then gap=math.floor(24*k); rows,rowH=packRows(gap) end
     local y=math.floor((plan and 216 or 196)*k-rowH/2)
     if plan then y=math.max(y,self.resetButton:getY()+self.resetButton:getHeight()+math.floor(8*k)) end
     for i,r in ipairs(rows) do
@@ -601,6 +645,7 @@ function TWAssemblyWindow:planTarget()
 end
 function TWAssemblyWindow:fingerprint()
     local values={self.mode,tostring(self.key)}
+    local sourceTarget=self.weapon
     if self.weapon then
         values[#values+1]=tostring(self.weapon:getCurrentAmmoCount())..':'..tostring(self.weapon:isContainsClip())..':'..R.fingerprint(self.weapon)
             ..':'..tostring(self.weapon:getCondition())
@@ -608,16 +653,30 @@ function TWAssemblyWindow:fingerprint()
     if self.mode=='plan' then
         values[#values+1]='p:'..B.encode(self.planKey,self.draft)
         local target=self:planTarget()
+        sourceTarget=target
         values[#values+1]='t:'..(target and tostring(target:getID())..':'..R.fingerprint(target)..':'..tostring(target:isContainsClip()) or '-')
     end
-    local main,nested=R.looseParts(self.player)
-    for tpl,list in pairs(main) do values[#values+1]='i:'..tpl..':'..#list..':'..list[1]:getID() end
-    for tpl,list in pairs(nested) do values[#values+1]='n:'..tpl..':'..#list end
+    local main,nested=Inventory.looseParts(self.player)
+    for tpl,list in pairs(main) do
+        values[#values+1]='i:'..tpl..':'..#list..':'..list[1]:getID()
+        if self.mode=='plan' then
+            for i=2,#list do values[#values+1]='i:'..tpl..':'..list[i]:getID() end
+        end
+    end
+    for tpl,list in pairs(nested) do
+        for _,item in ipairs(list) do values[#values+1]='n:'..tpl..':'..item:getID()..':'..tostring(item:getContainer()) end
+    end
+    self.partSources=Inventory.attachmentSources(self.player,sourceTarget,function(base,path,id)
+        values[#values+1]='a:'..base:getID()..':'..path..':'..id..':'..tostring(base:getContainer())
+    end)
     -- Magazines count wherever the player carries them (the main inventory or a bag).
     local clips=0
-    R.eachItem(self.player,function(item)
+    Inventory.eachItem(self.player,function(item)
         local meta=R.meta(item)
-        if meta and C.isClip(meta.tpl) then clips=clips+1 end
+        if meta and C.isClip(meta.tpl) then
+            clips=clips+1
+            values[#values+1]='c:'..item:getID()..':'..item:getCurrentAmmoCount()
+        end
     end)
     values[#values+1]='c:'..clips
     table.sort(values)
@@ -644,7 +703,7 @@ function TWAssemblyWindow:refresh(force)
     end
     self.stats=C.stats(self.key,self.tree)
     self.pz=C.pzStats(self.key,self.tree,self.stats)
-    self.loose,self.looseNested=R.looseParts(self.player)
+    self.loose,self.looseNested=Inventory.looseParts(self.player)
     self.slots=C.slotTree(self.key,self.tree)
     if self.mode=='plan' then self:updatePlan() else self.plan,self.target=nil,nil end
     self:markSlots()
@@ -676,17 +735,12 @@ function TWAssemblyWindow:updateScene()
         -- A chosen candidate: its own pool copy; the weapon and the draft copy stay untouched.
         modelName=Render.preview(self.candidateOwner,self.key,preview.tree,preview.entries)
         tree,entries=preview.tree,preview.entries
-    elseif self.mode=='plan' then
-        modelName=Render.preview(self.previewOwner,self.key,self.tree,self.entries)
     else
-        if not Render.current(self.weapon) then R.applyRender(self.weapon) end
-        self.liveTree,self.liveEntries,self.liveParts=R.read(self.weapon)
-        self.entries=self.liveEntries
-        entries=self.entries
-        modelName=self.weapon:getWeaponSprite()
+        -- The held model may still be on the previous magazine or on a reload
+        -- frame with no seated magazine. The scene needs the anchors for its rows.
+        modelName=Render.preview(self.previewOwner,self.key,tree,entries)
     end
     if not modelName then return end
-    GeometryState.annotate(self.key,tree,entries)
     local signature=self.mode..'|'..modelName..'|'..Render.fingerprint(self.key,entries)
     if signature~=self.sceneSignature then
         self.sceneSignature=signature
@@ -766,8 +820,7 @@ end
 function TWAssemblyWindow:updatePlan()
     self.target=self:planTarget()
     local current=self.target and R.tree(self.target) or {}
-    self.plan=C.plan(self.planKey,current,self.draft,self:ownedCounts())
-    self.plan.current=current
+    self.plan=AssemblyPlan.build(self.player,self.target,self.planKey,self.draft,self.loose,self.looseNested,self.partSources)
     self.plan.same=self.target~=nil and C.equalTrees(withoutMagazine(current),withoutMagazine(self.draft))
     self.planStats=self.target and C.stats(self.planKey,current) or nil
 end
@@ -775,11 +828,11 @@ end
 function TWAssemblyWindow:markSlots()
     if self.mode~='plan' or not self.plan then return end
     local missing={}
-    for _,m in ipairs(self.plan.missing) do missing[m.tpl]=true end
+    for _,m in ipairs(self.plan.missing) do missing[m.path]=true end
     for _,slot in ipairs(self.slots) do
         if slot.tpl then
             if self.plan.current[slot.path]==slot.tpl then slot.mark='kept'
-            elseif missing[slot.tpl] then slot.mark='missing'
+            elseif missing[slot.path] then slot.mark='missing'
             elseif not self.loose[slot.tpl] and self.looseNested[slot.tpl] then slot.mark='bag'
             else slot.mark='owned' end
         end
@@ -860,6 +913,7 @@ function TWAssemblyWindow:candidateRow(tpl)
     local main=self.loose[tpl] or {}
     local nested=self.looseNested[tpl] or {}
     local row={key=tpl,tpl=tpl,main=#main,nested=#nested,installed=current==tpl}
+    for _,part in ipairs(nested) do if not R.inInventory(self.player,part) then row.nearby=true;break end end
     local isMagazine=C.isClip(tpl)
     if self.mode=='plan' then
         if current==tpl then row.reason='alreadyInstalled'
@@ -868,7 +922,18 @@ function TWAssemblyWindow:candidateRow(tpl)
         row.allowed=row.nextTree~=nil
         if isMagazine and self.target then
             -- The magazine is changed by reloading: owned magazines of this weapon count, carried anywhere.
-            R.eachItem(self.player,function(item) if item:getFullType()==C.clipType(self.key,tpl) then row.main=row.main+1 end end)
+            Inventory.eachItem(self.player,function(item) if item:getFullType()==C.clipType(self.key,tpl) then row.main=row.main+1 end end)
+        elseif row.main==0 and row.nested==0 and self.partSources then
+            local sources=self.partSources[tpl]
+            if sources and sources[1] then
+                row.donor=sources[1].donor
+                -- Sources on standalone assemblies come before parts mounted on weapons.
+                for _,source in ipairs(sources) do
+                    if source.donor~=row.donor then break end
+                    row.nested=row.nested+1
+                end
+                row.sourceCount=row.nested
+            end
         end
         return row
     end
@@ -876,7 +941,7 @@ function TWAssemblyWindow:candidateRow(tpl)
         -- Gunworks inserts a magazine item; prefer the fullest one of this type, carried anywhere.
         local best
         row.main=0
-        R.eachItem(self.player,function(item)
+        Inventory.eachItem(self.player,function(item)
             if item:getFullType()==C.clipType(self.key,tpl) then
                 row.main=row.main+1
                 if not best or item:getCurrentAmmoCount()>best:getCurrentAmmoCount() then best=item end
@@ -894,6 +959,50 @@ function TWAssemblyWindow:candidateRow(tpl)
     end
     local reason,detail
     row.mode=current and 'replace' or 'install'
+    local physical=main[1] or nested[1]
+    if not physical and not row.installed and self.partSources then
+        local sources={}
+        for _,source in ipairs(self.partSources[tpl] or {}) do
+            if #sources>0 and source.donor~=sources[1].donor then break end
+            local _,_,info=R.describeAttachmentSource(self.player,source.base,source.path,source.id)
+            local old=R.attachmentSignature(self.weapon,path)
+            if info and old then
+                local preserve={}
+                if current and info.children==0 then
+                    local swapped=C.swap(self.key,self.tree,path,tpl)
+                    for _,child in ipairs(C.children(self.tree,path)) do
+                        if swapped and swapped[child]==self.tree[child] then preserve[#preserve+1]=child:sub(#path+2) end
+                    end
+                end
+                local retain=table.concat(preserve,'\n')
+                local ok,_,nextTree=R.canPresetSource(self.player,self.weapon,source.base,path,source.path,source.id,
+                    info.signature,nil,old,retain)
+                if ok then
+                    local choice=C.copy(source)
+                    choice.info,choice.target,choice.retain=info,old,retain
+                    sources[#sources+1]=choice
+                    if not R.inInventory(self.player,source.base) then row.nearby=true end
+                    row.nextTree=row.nextTree or nextTree
+                end
+            end
+        end
+        if #sources>0 then
+            row.nested,row.sources,row.mode,row.allowed=#sources,sources,'installFromSource',true
+            row.sourceCount,row.donor=#sources,sources[1].donor
+            return row
+        end
+    end
+    if physical and (Assembly.children(physical) or current and #C.children(self.tree,path)>0) then
+        row.part,row.fromBag=physical,main[1]==nil
+        local transfer=not R.inInventory(self.player,physical)
+        if current then
+            row.mode='replaceAssembly'
+            row.allowed,row.reason,row.nextTree=R.canReplaceAssembly(self.player,self.weapon,physical,path,false,transfer)
+        else
+            row.allowed,row.reason,row.nextTree=R.canInstall(self.player,self.weapon,physical,path,false,transfer)
+        end
+        return row
+    end
     if current then row.nextTree,reason,detail=C.replace(self.key,self.tree,path,tpl)
     else row.nextTree,reason,detail=C.install(self.key,self.tree,path,tpl) end
     -- A module that carries parts: swap it through a plan; the parts that fit the new module are
@@ -919,8 +1028,8 @@ function TWAssemblyWindow:candidateRow(tpl)
     elseif nested[1] then
         -- In a bag: moved to the main inventory first, then installed.
         row.part,row.fromBag=nested[1],true
-        row.allowed=row.nextTree~=nil
-        row.reason=reason
+        if current then row.allowed,row.reason=Inventory.canReplace(self.player,self.weapon,row.part,path)
+        else row.allowed,row.reason=Inventory.canInstall(self.player,self.weapon,row.part,path) end
     else
         row.allowed,row.reason=false,reason or 'notInInventory'
     end
@@ -971,14 +1080,13 @@ end
 
 -- State of the controls ------------------------------------------------------------------
 function TWAssemblyWindow:canBuild()
-    if self.pending then return false,'busy' end
+    if self.pending or self.modal then return false,'busy' end
     local plan=self.plan
     if not self.target or not plan then return false,'noTarget' end
     if plan.same then return false,'planSame' end
     if not self.stats.ready then return false,'planIncomplete' end
-    if #plan.missing>0 then return false,'missingParts' end
     if plan.error then return false,plan.error end
-    if plan.changes==0 then return false,'planSame' end
+    if plan.changes==0 and #plan.missing==0 then return false,'planSame' end
     return true
 end
 -- Whether the selected slot's part can come off now (the grid's EMPTY cell, middle click).
@@ -1060,6 +1168,20 @@ function TWAssemblyWindow:cellMenu(cell)
     self:updateState()
     local menu=self:contextMenu()
     local slot=cell.slot
+    if self.key and not slot.preview then
+        local candidate=self.candidate and self.candidate.tpl or slot.tpl
+        if candidate then
+            menu:addOption(getText('ContextMenu_TW_SearchExact',U.partName(candidate)),self,function(window)
+                AttachmentSearch.toggle(window.player,window.key,window.tree,path,candidate)
+            end)
+        end
+        menu:addOption(getText('ContextMenu_TW_SearchSlot',U.slotName(path,self.key)),self,function(window)
+            AttachmentSearch.toggle(window.player,window.key,window.tree,path)
+        end)
+        if AttachmentSearch.active(self.player) then
+            menu:addOption(getText('ContextMenu_TW_SearchClear'),self,function(window) AttachmentSearch.clear(window.player) end)
+        end
+    end
     if slot.tpl then
         local remove=menu:addOption(getText(self.removeBranch and 'IGUI_TWK_UninstallBranch' or 'IGUI_TWK_Uninstall'),self,TWAssemblyWindow.removeSelected)
         remove.notAvailable=not self.removeAllowed
@@ -1084,16 +1206,21 @@ function TWAssemblyWindow:cellMenu(cell)
 end
 function TWAssemblyWindow:queue(mode,part,fromBag)
     if self.pending then return end
-    local allowed,reason
-    if fromBag then
-        allowed=self.candidate and self.candidate.allowed
-        reason=self.candidate and self.candidate.reason
-    elseif mode=='remove' or mode=='removeBranch' then allowed,reason=R.canRemove(self.player,self.weapon,self.selectedPath,mode=='removeBranch')
-    elseif mode=='replace' then allowed,reason=R.canReplace(self.player,self.weapon,part,self.selectedPath)
-    else allowed,reason=R.canInstall(self.player,self.weapon,part,self.selectedPath) end
+    local allowed,reason,expectedID
+    if mode=='remove' or mode=='removeAssembly' then allowed,reason=R.canRemove(self.player,self.weapon,self.selectedPath,mode=='removeAssembly')
+    elseif mode=='replaceAssembly' then
+        local current=self.liveParts[self.selectedPath]
+        if current and Inventory.available(self.player,part) then
+            expectedID=current:getID()
+            allowed,reason=R.canReplaceAssembly(self.player,self.weapon,part,self.selectedPath,false,not R.inInventory(self.player,part))
+        else
+            reason='notInInventory'
+        end
+    elseif mode=='replace' then allowed,reason=Inventory.canReplace(self.player,self.weapon,part,self.selectedPath)
+    else allowed,reason=Inventory.canInstall(self.player,self.weapon,part,self.selectedPath) end
     if not allowed then self.message=U.reason(reason); self.messageOk=false; self:refresh(true); return false end
-    if fromBag then ISInventoryPaneContextMenu.transferIfNeeded(self.player,part) end
-    self.pending=ISTWAssemblyAction:new(self.player,self.weapon,mode,self.selectedPath,part)
+    if part and not Inventory.transfer(self.player,part) then self:refresh(true); return false end
+    self.pending=ISTWAssemblyAction:new(self.player,self.weapon,mode,self.selectedPath,part,nil,expectedID)
     ISTimedActionQueue.add(self.pending)
     self:startProgress(1,mode,part and R.meta(part) and R.meta(part).tpl or self.tree[self.selectedPath])
     self.message=nil
@@ -1104,20 +1231,75 @@ function TWAssemblyWindow:applyCandidate()
     local row=self.candidate
     if self.mode=='plan' then return self:draftApply() end
     if row and row.allowed and row.mode=='magazine' then return self:queueMagazine(row.part) end
+    if row and row.allowed and row.mode=='installFromSource' then return self:queueFromSource(row) end
     if row and row.allowed and row.mode=='swap' then return self:queueSwap(row) end
     if row and row.allowed then return self:queue(row.mode,row.part,row.fromBag) end
     return false
 end
+
+local function donorName(source)
+    local container=source.container
+    local base=source.base
+    local key=R.key(base)
+    local name=key and U.weaponName(key) or base:getName()
+    if base.isCustomName and base:isCustomName() then name=name..' · '..base:getDisplayName() end
+    name=name..' #'..base:getID()
+    if container and container.getType then
+        local bag=container:getContainingItem()
+        local kind=container:getType()
+        name=name..' · '..(bag and bag:getName() or getTextOrNull('IGUI_ContainerTitle_'..kind) or kind)
+    end
+    return name
+end
+
+function TWAssemblyWindow:queueFromSource(row)
+    if self.pending then return false end
+    local path=self.selectedPath
+    local function queue(window,source)
+        local signature=source.info.signature
+        if window.pending or source.base:getContainer()~=source.container
+            or not R.canPresetSource(window.player,window.weapon,source.base,path,source.path,source.id,
+                signature,nil,source.target,source.retain) then
+            window.message=U.reason('notInInventory')
+            window.messageOk=false
+            return false
+        end
+        local action=ISTWAssemblyAction:new(window.player,window.weapon,'presetSource',path,source.base,row.tpl,source.id,
+            source.path,signature,nil,source.target,source.retain,source.container)
+        window.pending=action
+        ISTimedActionQueue.add(action)
+        window:startProgress(1,'install',row.tpl)
+        return true
+    end
+    local function choose(window,source)
+        if not source.donor and source.target=='' then return queue(window,source) end
+        local message=getText('ContextMenu_TW_ConfirmAttachmentDonor',U.partName(row.tpl),donorName(source))
+        if source.info.incomplete then message=message..' '..getText('ContextMenu_TW_AttachmentDonorIncomplete') end
+        if source.info.children>0 then
+            message=message..' '..getText('ContextMenu_TW_AttachmentDonorChildren',source.info.children)
+        end
+        local previous=window.tree[path]
+        local detail=previous and getText('IGUI_TW_PresetReturnedToInventory',U.partName(previous)) or nil
+        return window:showModal(TWTarkovPresetWindow:new(window,getText('IGUI_TW_PresetConfirmDonors'),
+            {{label=message,detail=detail}},function(target) return queue(target,source) end,getText('IGUI_TW_PresetTakeAndBuild')))
+    end
+    if #row.sources==1 then return choose(self,row.sources[1]) end
+    local menu=self:contextMenu()
+    for _,source in ipairs(row.sources) do
+        menu:addOption(donorName(source),self,choose,source)
+    end
+    return true
+end
 function TWAssemblyWindow:queueMagazine(part)
     if self.pending or not self.stats.ready or not R.inInventory(self.player,self.weapon) then return false end
-    if part and (not R.inInventory(self.player,part) or not Magazine.IsMagazineInProfile(part:getFullType(),Magazine.GetProfileForGun(self.weapon))) then
+    if part and (not Inventory.available(self.player,part) or not Magazine.IsMagazineInProfile(part:getFullType(),Magazine.GetProfileForGun(self.weapon))) then
         self:refresh(true); return false
     end
     if not part and not self.weapon:isContainsClip() then return false end
     local actions={}
     if self.player:getPrimaryHandItem()~=self.weapon then actions[#actions+1]=ISEquipWeaponAction:new(self.player,self.weapon,25,true,self.weapon:isTwoHandWeapon()) end
     -- ISInsertMagazine wants the magazine in the main inventory: one carried in a bag comes out first.
-    if part and not self.player:getInventory():contains(part) then ISInventoryPaneContextMenu.transferIfNeeded(self.player,part) end
+    if part and not Inventory.transfer(self.player,part) then self:refresh(true); return false end
     if self.weapon:isContainsClip() then actions[#actions+1]=ISEjectMagazine:new(self.player,self.weapon) end
     if part then actions[#actions+1]=ISInsertMagazine:new(self.player,self.weapon,part) end
     self.pending=actions[#actions]
@@ -1187,7 +1369,7 @@ end
 function TWAssemblyWindow:removeSelected()
     if self.mode=='plan' then return self:draftRemove() end
     if self:clipSelected() then return self:queueMagazine(nil) end
-    return self:queue(self.removeBranch and 'removeBranch' or 'remove',nil)
+    return self:queue(self.removeBranch and 'removeAssembly' or 'remove',nil)
 end
 
 -- Builds actions --------------------------------------------------------------------------
@@ -1222,10 +1404,115 @@ local function freedParts(plan)
     end
     return freed
 end
+local function missingRows(window,plan)
+    local rows,signature={},{}
+    for _,item in ipairs(plan.missing) do
+        local reason=item.reason=='presetKeepBranch' and getText('IGUI_TW_PresetKeepBranch') or U.reason(item.reason)
+        rows[#rows+1]={label=U.partName(item.tpl),detail=U.slotName(item.path,window.planKey)..' · '..reason}
+        signature[#signature+1]=item.path..':'..item.tpl..':'..item.reason
+    end
+    return rows,table.concat(signature,'|')
+end
+
+local function donorRows(plan)
+    local rows,donorTrees,ready={},{},{}
+    for _,step in ipairs(plan.steps) do
+        local source=step.source
+        if source and source.info.donor then
+            local base=source.base
+            local key=R.key(base)
+            local tree=donorTrees[base] or R.tree(base)
+            if ready[base]==nil then ready[base]=C.stats(key,tree).ready end
+            donorTrees[base]=C.removeBranch(key,tree,source.path)
+        end
+    end
+    for _,step in ipairs(plan.steps) do
+        local source=step.source
+        if source and source.info.donor then
+            local details={}
+            local base=source.base
+            if ready[base] and donorTrees[base] and not C.stats(R.key(base),donorTrees[base]).ready then
+                details[#details+1]=getText('ContextMenu_TW_AttachmentDonorIncomplete')
+            end
+            local keptCount=0
+            for _ in step.keep:gmatch('[^\n]+') do keptCount=keptCount+1 end
+            if keptCount>0 then details[#details+1]=getText('ContextMenu_TW_AttachmentDonorChildren',keptCount) end
+            if #step.discarded>0 then
+                local names={}
+                for _,item in ipairs(step.discarded) do names[#names+1]=U.partName(item.tpl) end
+                details[#details+1]=getText('IGUI_TW_PresetStaysWithDonor',table.concat(names,', '))
+            end
+            if step.previous then
+                details[#details+1]=getText('IGUI_TW_PresetReturnedToInventory',U.partName(step.previous.tpl))
+            end
+            rows[#rows+1]={label=U.partName(step.tpl)..' · '..donorName(source),detail=table.concat(details,' ')}
+        end
+    end
+    return rows
+end
+
+function TWAssemblyWindow:freshPreset(flow)
+    if self.pending or not self:getIsVisible() or self.mode~='plan' or self:planTarget()~=flow.weapon
+        or flow.weapon:getContainer()~=flow.container or B.encode(self.planKey,self.draft)~=flow.draft then return nil end
+    local main,nested=Inventory.looseParts(self.player)
+    local attached=Inventory.attachmentSources(self.player,flow.weapon,function() end)
+    return AssemblyPlan.build(self.player,flow.weapon,self.planKey,self.draft,main,nested,attached,flow.picks)
+end
+
+function TWAssemblyWindow:presetChanged()
+    self.message=getText('IGUI_TW_PresetChanged')
+    self.messageOk=false
+    self:refresh(true)
+    return false
+end
+
+function TWAssemblyWindow:continuePreset(flow,confirmed)
+    local plan=self:freshPreset(flow)
+    if not plan or confirmed and AssemblyPlan.token(plan)~=confirmed then return self:presetChanged() end
+    if confirmed then return self:queuePlan(flow.weapon,plan) end
+    for path,chosen in pairs(flow.picks) do
+        local found=false
+        for _,step in ipairs(plan.steps) do
+            if step.path==path and step.source and step.source.id==chosen.id then found=true;break end
+        end
+        if not found then return self:presetChanged() end
+    end
+    local missing,signature=missingRows(self,plan)
+    if #missing>0 and flow.partial~=signature then
+        local accept
+        if plan.changes>0 then
+            accept=function(window) flow.partial=signature;window:continuePreset(flow) end
+        end
+        return self:showModal(TWTarkovPresetWindow:new(self,getText('IGUI_TW_PresetMissing'),missing,
+            accept,getText('IGUI_TW_PresetPartial')))
+    end
+    if plan.changes==0 then return self:presetChanged() end
+    local paths={}
+    for path in pairs(plan.choices) do paths[#paths+1]=path end
+    table.sort(paths)
+    local choice=paths[1]
+    if choice then
+        local rows={}
+        for _,source in ipairs(plan.choices[choice]) do
+            local candidate=source
+            rows[#rows+1]={label=donorName(candidate),detail=U.partName(candidate.row.tpl),
+                choose=function(window) flow.picks[choice]=candidate;window:continuePreset(flow) end}
+        end
+        return self:showModal(TWTarkovPresetWindow:new(self,getText('IGUI_TW_PresetChooseDonor'),rows))
+    end
+    local donors=donorRows(plan)
+    if #donors>0 then
+        local token=AssemblyPlan.token(plan)
+        return self:showModal(TWTarkovPresetWindow:new(self,getText('IGUI_TW_PresetConfirmDonors'),donors,
+            function(window) window:continuePreset(flow,token) end,getText('IGUI_TW_PresetTakeAndBuild')))
+    end
+    return self:queuePlan(flow.weapon,plan)
+end
+
 function TWAssemblyWindow:buildFromInventory()
     local ok,reason=self:canBuild()
     if not ok then self.message=U.reason(reason); self.messageOk=false; return false end
-    return self:queuePlan(self.target,self.plan)
+    return self:continuePreset({weapon=self.target,container=self.target:getContainer(),draft=B.encode(self.planKey,self.draft),picks={}})
 end
 -- Modding: replace a module that carries parts.
 function TWAssemblyWindow:queueSwap(row)
@@ -1241,17 +1528,22 @@ function TWAssemblyWindow:queuePlan(weapon,plan,tpl)
     -- Parts that are only in bags are moved to the main inventory first.
     local freed=freedParts(plan)
     local count=0
-    for need,n in pairs(plan.need) do
+    local transfers={}
+    for need,n in pairs(plan.need or {}) do
         local fromBags=n-#(self.loose[need] or {})-(freed[need] or 0)
         for i=1,math.min(fromBags,#(self.looseNested[need] or {})) do
-            ISInventoryPaneContextMenu.transferIfNeeded(player,self.looseNested[need][i])
-            count=count+1
+            local part=self.looseNested[need][i]
+            if not Inventory.available(player,part) then self:refresh(true); return false end
+            transfers[#transfers+1]=part
         end
+    end
+    for _,part in ipairs(transfers) do
+        if not Inventory.transfer(player,part) then self:refresh(true); return false end
+        count=count+1
     end
     local last
     -- A step that takes off a vital part makes the weapon unready and Runtime.refresh takes it out of
-    -- the hands; a weapon held when the build started goes back to them at the end (21.10.2026 MP run:
-    -- after a build the weapon was left in the inventory).
+    -- the hands; a weapon held when the build started goes back to them at the end (after a build the weapon was left in the inventory).
     local held=player:getPrimaryHandItem()==weapon
     if plan.eject then
         if player:getPrimaryHandItem()~=weapon then ISTimedActionQueue.add(ISEquipWeaponAction:new(player,weapon,25,true,weapon:isTwoHandWeapon())); count=count+1 end
@@ -1260,8 +1552,15 @@ function TWAssemblyWindow:queuePlan(weapon,plan,tpl)
         count=count+1
     end
     for _,step in ipairs(plan.steps) do
-        local lazy=(step.mode=='install' or step.mode=='replace') and step.tpl or nil
-        last=ISTWAssemblyAction:new(player,weapon,step.mode,step.path,nil,lazy)
+        if step.source then
+            local source=step.source
+            last=ISTWAssemblyAction:new(player,weapon,'presetSource',step.path,source.base,step.tpl,source.id,source.path,
+                source.info.signature,step.keep,step.expectedTarget,step.retain,source.container)
+        else
+            local lazy=(step.mode=='install' or step.mode=='replace') and step.tpl or nil
+            last=ISTWAssemblyAction:new(player,weapon,step.mode,step.path,nil,lazy,step.expectedID,nil,
+                step.expectedTarget)
+        end
         ISTimedActionQueue.add(last)
         count=count+1
     end
@@ -1305,73 +1604,14 @@ function TWAssemblyWindow:debugSpawn()
     return true
 end
 
--- Progress of the queued work in the middle of the screen (user's item 2): a bar of the action
--- in progress with a spinning wheel; a build shows its step.
 function TWAssemblyWindow:startProgress(total,mode,tpl)
-    self.progress={total=math.max(1,total),mode=mode,tpl=tpl,started=getTimestampMs()}
+    Progress.start(self,total,mode,tpl)
 end
 function TWAssemblyWindow:progressState()
-    local p=self.progress
-    if not p or not self.pending then return nil end
-    local queue=ISTimedActionQueue.getTimedActionQueue(self.player).queue
-    local current=queue[1]
-    local remaining=#queue
-    local step=math.max(1,math.min(p.total,p.total-remaining+1))
-    local delta=0
-    if current and current.getJobDelta then
-        local ok,value=pcall(current.getJobDelta,current)
-        if ok and type(value)=='number' then delta=math.max(0,math.min(1,value)) end
-    end
-    -- What this step handles: the part it installs, the part it takes off, the item it moves.
-    local tpl,name
-    if current then
-        tpl=current.tpl or current.part and R.meta(current.part) and R.meta(current.part).tpl
-        if not tpl and current.weapon and current.path then tpl=R.tree(current.weapon)[current.path] end
-        if not tpl and current.item and current.item.getName then name=current.item:getName() end
-    end
-    tpl=tpl or p.tpl
-    local mode=current and current.mode or p.mode
-    return {step=step,total=p.total,delta=delta,overall=math.min(1,((step-1)+delta)/p.total),tpl=tpl,name=name,mode=mode}
+    return Progress.state(self)
 end
 function TWAssemblyWindow:drawProgress()
-    local s=self:progressState()
-    if not s then return end
-    local k=self.k
-    local W,H=self.width,self.height
-    local removing=s.mode=='remove' or s.mode=='removeBranch'
-    local title=getText(removing and 'IGUI_TWK_ProgressRemove' or 'IGUI_TWK_ProgressInstall')
-    if s.total>1 then title=getText('IGUI_TWK_ProgressBuild',tostring(s.step),tostring(s.total)) end
-    local name=s.tpl and D.items[s.tpl] and U.partName(s.tpl) or s.name or ''
-    local px,npx=math.floor(30*k),math.floor(26*k)
-    local pad,r=math.floor(30*k),math.floor(46*k)
-    local textX=pad+2*r+pad
-    -- As wide as the title and the part's full name need, within the screen; a name longer than
-    -- that takes a second line.
-    local need=math.max(Theme.textWidth(title,px,Theme.FONT_BOLD),Theme.textWidth(name,npx))
-    local w=math.ceil(math.max(860*k,math.min(W-80*k,textX+need+pad+1)))
-    local lines=Theme.wrap(name,w-textX-pad,npx,2)
-    local h=math.floor(170*k+(math.max(1,#lines)-1)*Theme.lineHeight(npx))
-    local x,y=math.floor((W-w)/2),math.floor(H*0.5-h/2)
-    Theme.fill(self,x,y,w,h,Theme.BLACK,0.82)
-    Theme.frame(self,x,y,w,h,Theme.CELL_BORDER,0.9,math.max(1,math.floor(2*k)))
-    -- Spinner: a ring with a turning arc (Tarkov's loading wheel).
-    local cx,cy=x+pad+r,y+h/2
-    local t=getTimestampMs()/1000
-    Theme.ring(self,cx,cy,r,math.max(2,math.floor(7*k)),Theme.DIM,0.6)
-    Theme.arc(self,cx,cy,r,math.max(2,math.floor(7*k)),t*5.2,t*5.2+math.pi*0.6+math.pi*0.9*s.delta,Theme.PROGRESS,1)
-    local tx=x+textX
-    Theme.text(self,title,tx,y+math.floor(22*k),px,Theme.WHITE,1,Theme.FONT_BOLD)
-    for i,line in ipairs(lines) do
-        Theme.text(self,line,tx,y+math.floor(22*k)+Theme.lineHeight(px)+(i-1)*Theme.lineHeight(npx),npx,Theme.MUTED)
-    end
-    local bw=x+w-tx-pad
-    local by=y+h-math.floor(46*k)
-    local bh=math.floor(16*k)
-    Theme.fill(self,tx,by,bw,bh,Theme.BUTTON,1)
-    Theme.fill(self,tx,by,math.floor(bw*s.overall),bh,Theme.PROGRESS,1)
-    Theme.frame(self,tx,by,bw,bh,Theme.CELL_BORDER,0.9,1)
-    local pct=string.format('%d%%',math.floor(s.overall*100+0.5))
-    Theme.text(self,pct,x+w-math.floor(30*k)-Theme.textWidth(pct,math.floor(24*k)),by-Theme.lineHeight(math.floor(24*k))-math.floor(4*k),math.floor(24*k),Theme.WHITE)
+    Progress.draw(self)
 end
 
 -- Frame ---------------------------------------------------------------------------------
@@ -1409,7 +1649,7 @@ function TWAssemblyWindow:update()
     self.tick=self.tick+1
     if isMouseButtonPressed(2) and not (self.middleAt and getTimestampMs()-self.middleAt<250) then self:middleClick() end
     self:applyPreview()
-    if self.preview and self.candidateOwner.evicted or not self.preview and self.previewOwner.evicted and self.mode=='plan' then self.sceneSignature=nil; self:updateScene() end
+    if self.preview and self.candidateOwner.evicted or not self.preview and self.previewOwner.evicted then self.sceneSignature=nil; self:updateScene() end
     if self.focusGrid then
         for _,cell in ipairs(self.layer.cells or {}) do if cell.key==self.focusGrid then self:openGrid(cell) end end
         if #(self.layer.cells or {})>0 then self.focusGrid=nil end
@@ -1458,7 +1698,7 @@ function TWAssemblyWindow:notice()
     if self.plan.same then return {ok=true,first=getText('IGUI_TWK_NoticeSame')} end
     if #self.plan.missing>0 then
         local names={}
-        for _,m in ipairs(self.plan.missing) do names[#names+1]=U.shortName(m.tpl)..(m.count>1 and ' x'..m.count or '') end
+        for _,m in ipairs(self.plan.missing) do names[#names+1]=U.shortName(m.tpl) end
         return {ok=false,first=getText('IGUI_TWK_NoticeMissing'),second=table.concat(names,', ')}
     end
     if self.plan.error then return {ok=false,first=U.reasonText(self.plan.error,self.plan.errorDetail,self.plan.errorStep and self.plan.errorStep.tpl)} end
@@ -1504,7 +1744,9 @@ function TWAssemblyWindow:drawTooltip()
         if row.installed then status,color=getText('IGUI_TWK_Installed'),Theme.WHITE
         elseif not row.allowed and row.reason~='notInInventory' then status,color=U.reasonText(row.reason,row.detail,row.tpl),Theme.WORSE
         elseif row.main>0 then status,color=getText('IGUI_TW_OwnedMain',row.main),Theme.NOTICE_OK
-        elseif row.nested>0 then status,color=getText('IGUI_TW_OwnedBag',row.nested),Theme.BAG_BORDER
+        elseif row.donor then status,color=getText('IGUI_TW_PresetDonorSources',row.sourceCount),Theme.DONOR_TEXT
+        elseif row.sourceCount then status,color=getText('IGUI_TW_PresetSources',row.sourceCount),Theme.NOTICE_OK
+        elseif row.nested>0 then status,color=getText(row.nearby and 'IGUI_TW_OwnedNearby' or 'IGUI_TW_OwnedBag',row.nested),Theme.NOTICE_OK
         else status,color=getText('IGUI_TW_OwnedNone'),Theme.MUTED end
         lines[#lines+1]={status,color}
     elseif self.layer.hover or self.layer.hoverPart then
@@ -1528,6 +1770,12 @@ function TWAssemblyWindow:drawTooltip()
     for i,l in ipairs(lines) do Theme.text(self,Theme.fit(l[1],w,px,l[3]),x+pad,y+pad+(i-1)*lh,px,l[2],1,l[3]) end
 end
 function TWAssemblyWindow:prerender()
+    -- The full-screen builder covers the game's speed controls and owns its key events.
+    local paused=self:pausedSpeedControls()~=nil
+    if self.resumeButton:getIsVisible()~=paused then
+        self.resumeButton:setVisible(paused)
+        if paused then self.resumeButton:bringToTop() end
+    end
     GamepadBuilder.update(self)
     -- Alive in the UI manager: the guard releases the movement hold of a screen the UI manager no longer draws (it
     -- was taken out of the list by something else, which never reaches close()). prerender, not update: the game

@@ -36,15 +36,13 @@ function LI.create(choice)
     return out
 end
 
--- The magazine and ammo pack of a loot weapon (its script MagazineType and the ordinary
--- round's pack of its calibre: the mod's own one with VanillaAmmo 3, D15).
+-- The magazine and ammo pack of a loot weapon: detachable magazine currently expected
+-- by the weapon's installed assembly (nil for built-in boxes like default SKS/Mosin),
+-- and the ordinary round's pack of its calibre (the mod's own copy with VanillaAmmo 3).
 function LI.weaponMagazine(weapon)
     local mag=weapon:getMagazineType()
     if mag and mag~='' then return mag end
-    -- Built-in box by default but detachable magazines too (SKS, Mosin): the first of them.
-    local key=D.byType[weapon:getFullType()]
-    local list=key and D.weapons[key].magazines
-    return list and list[1] or nil
+    return nil
 end
 
 function LI.weaponBox(weapon,o)

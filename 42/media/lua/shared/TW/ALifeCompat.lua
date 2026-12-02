@@ -4,7 +4,7 @@
 -- through its own CompatRegistry (error isolation, undo); no A-Life file is copied or changed.
 -- Server-safe; every hook is checked for presence and type, and the adapter stays off without A-Life.
 --
--- Hooks (A-Life 1.4.5, read 18.10.2026):
+-- Hooks (A-Life 1.4.5):
 --   ProfileHydrator.plan       vanilla primary/secondary -> pack weapon and build, deterministic: seed
 --                              = identity seed, profile, slot, vanilla type (plan() is called again by
 --                              death drops, hunting and the MP executor; never ZombRand here)
@@ -239,7 +239,17 @@ function A.replacePlan(plan,actor)
     return info
 end
 
+-- A-Life has already selected this loadout. Ticket weapons must not be drawn again
+-- by the generic corpse/world sweep, and native weapons follow ALifeWeapons=false.
+function A.keepIssued(item)
+    if not item then return end
+    A.deps()
+    LI.mark(item)
+    item:getModData().TWLootKeep=true
+end
+
 function A.mark(item,slot,from,source)
+    A.keepIssued(item)
     local md=item:getModData()
     md.TWLootKit=1
     if slot then md.TWALifeSlot=slot end
@@ -275,7 +285,7 @@ function A.condition(item,rating,drop)
 end
 
 -- Only a 0 is repaired: a weapon that A-Life's wear left at 1..max-1 keeps its graduated wear, but a pack
--- weapon with a non-broken A-Life setting never ends at 0 (the player-visible W8 item 11).
+-- weapon with a non-broken A-Life setting never ends at 0 (the player-visible).
 function A.repairZero(item,rating)
     if item==nil or rating==nil or rating<=0 then return false end
     if (tonumber(item:getCondition()) or 0)>0 then return false end
@@ -343,7 +353,7 @@ function A.carriedWeapons(shell)
 end
 
 -- A saved weapon entry carries its full build (TW/Builds code) and the adapter's marks (the build's
--- source, the vanilla type it replaced; game QA 18.10.2026: a restore from the code alone lost them);
+-- source, the vanilla type it replaced; a restore from the code alone lost them);
 -- A-Life's own part list (at most eight parts, no slot paths) is emptied, so a restore without this
 -- adapter keeps the default preset.
 function A.annotateItem(item,saved)
@@ -558,6 +568,55 @@ local function itemSet(inventory)
     return set
 end
 
+-- An A-Life ammunition issue is already a counted loadout, not a fresh generic loot draw.
+-- The world sweep otherwise redraws each unmarked Base round independently from its broad
+-- pistol/rifle/shotgun group, changing calibres and multiplying the number of variants.
+-- Create the replacement before removing the original; an unavailable item never loses a round.
+function A.normalizeRound(inventory,item,kind)
+    local round=item
+    if item:getFullType()~=kind then
+        round=instanceItem(kind)
+        if not round then return false end
+        if not inventory:AddItem(round) then return false end
+        inventory:Remove(item)
+    end
+    round:getModData().TWLootKeep=true
+    LI.mark(round)
+    A.stats.dropRounds=A.stats.dropRounds+1
+    return true
+end
+
+-- The loose-round path also serves A-Life's native/other-mod weapons. Recognize only an
+-- exact round in our calibre catalogue; unknown ammunition and pre-existing/scavenged
+-- items stay with their owner. A-Life still chooses the count and its drop probabilities.
+function A.normalizeLoose(inventory,before,plan)
+    local types=type(plan)=='table' and plan.weaponTypes
+    if type(types)~='table' then return end
+    local o=A.options()
+    local rounds={}
+    for _,slot in ipairs({'primary','secondary'}) do
+        local pz=types[slot]
+        local key=D.byType[pz]
+        local w=key and D.weapons[key]
+        local kind,cal=w and w.ammo,w and w.ammoKey
+        if not w and type(pz)=='string' and pz~='' and pz~='none' then
+            local gun=instanceItem(pz)
+            local enum=gun and gun.getAmmoType and gun:getAmmoType()
+            kind=enum and enum.getItemKey and enum:getItemKey()
+            local row=kind and Loot.roundOf(kind)
+            cal=row and row.form=='loose' and row.cal or nil
+        end
+        local std=cal and Loot.stdRound(cal,o)
+        if kind and std then rounds[kind]=std;rounds[std]=std end
+    end
+    local list,items={},inventory:getItems()
+    for i=0,items:size()-1 do list[#list+1]=items:get(i) end
+    for _,item in ipairs(list) do
+        local kind=rounds[item:getFullType()]
+        if not before[item] and kind then A.normalizeRound(inventory,item,kind) end
+    end
+end
+
 -- New magazines of the built weapons get the calibre's ordinary round in the Gunworks format (VanillaAmmo);
 -- loose vanilla rounds A-Life drops for a built-in magazine become that round as well.
 function A.normalizeDrops(inventory,before,byType)
@@ -568,7 +627,7 @@ function A.normalizeDrops(inventory,before,byType)
         local w=D.weapons[key]
         if C.isClip(tree.mod_magazine) then mags[C.clipType(key,tree.mod_magazine)]=w.ammoKey end
         local std=Loot.stdRound(w.ammoKey,o)
-        if w.ammo and std and std~=w.ammo then rounds[w.ammo]=std end
+        if w.ammo and std then rounds[w.ammo]=std;rounds[std]=std end
     end
     local list,items={},inventory:getItems()
     for i=0,items:size()-1 do list[#list+1]=items:get(i) end
@@ -582,8 +641,7 @@ function A.normalizeDrops(inventory,before,byType)
                     A.stats.dropMags=A.stats.dropMags+1
                 end
             elseif rounds[ft] then
-                local round=instanceItem(rounds[ft])
-                if round then inventory:Remove(item);inventory:AddItem(round);A.stats.dropRounds=A.stats.dropRounds+1 end
+                A.normalizeRound(inventory,item,rounds[ft])
             end
         end
     end
@@ -619,7 +677,7 @@ local function wrapApply(original,shell,plan,...)
         A.shellRating[shell]=tonumber(plan.drop.weaponCondition)
     end
     local previous=A.applying[shell]
-    A.applying[shell]=info
+    A.applying[shell]=info or false
     local ok,a,b=pcall(original,shell,plan,...)
     A.applying[shell]=previous
     if not ok then error(a,0) end
@@ -628,6 +686,7 @@ end
 
 local function wrapInitialize(original,shell,item,slot,amount,mode,...)
     local info=A.applying[shell]
+    if info~=nil then A.safe('keepIssued',A.keepIssued,item) end
     if info then A.safe('issue',A.issue,shell,item,slot,info) end
     local loaded,remaining=original(shell,item,slot,amount,mode,...)
     if info then A.safe('clip',A.keepClip,item) end
@@ -691,7 +750,12 @@ end
 local function wrapDropMagazines(original,inventory,plan,...)
     local ctx=A.death
     local byType=ctx and inventory and A.safe('dropTrees',A.dropTrees,ctx,plan) or nil
-    if not byType then return original(inventory,plan,...) end
+    if not byType then
+        local before=inventory and itemSet(inventory)
+        local a,b=original(inventory,plan,...)
+        if before then A.safe('dropAmmo',A.normalizeLoose,inventory,before,plan) end
+        return a,b
+    end
     local before=itemSet(inventory)
     local real=instanceItem
     instanceItem=function(fullType,...)
@@ -704,6 +768,15 @@ local function wrapDropMagazines(original,inventory,plan,...)
     instanceItem=real
     if not ok then error(a,0) end
     A.safe('dropAmmo',A.normalizeDrops,inventory,before,byType)
+    return a,b
+end
+
+-- A-Life 1.5 adds loose reserve rounds after dropMagazines. Keep this optional for older
+-- A-Life versions; wrapping the real function preserves its policy and return value.
+local function wrapDropLooseRounds(original,inventory,plan,...)
+    local before=inventory and itemSet(inventory)
+    local a,b=original(inventory,plan,...)
+    if before then A.safe('dropLoose',A.normalizeLoose,inventory,before,plan) end
     return a,b
 end
 
@@ -724,6 +797,7 @@ A.HOOKS={
     {'ShellState','capture',wrapCapture},{'ShellState','apply',wrapStateApply},
     {'ShellState','captureItem',wrapCaptureItem},{'ShellState','createItem',wrapCreateItem},
     {'DeathDrops','process',wrapProcess},{'DeathDrops','dropMagazines',wrapDropMagazines},
+    {'DeathDrops','dropLooseRounds',wrapDropLooseRounds},
     {'LootRarity','scarceWeapon',wrapScarce},{'CorpseDresser','wear',wrapWear},
 }
 

@@ -1,7 +1,7 @@
 -- Public cosmetic API shared by launchers and future hand grenades.
 -- XY world cells, Z levels; damage/sound/networking remain with their owner.
 local M={lastError=nil}
--- Performance pass 23.10.2026: modules required once, where they were required before (a require in PZ
+-- Modules required once, where they were required before (a require in PZ
 -- builds its path and scans every loaded file each call; OnPostRender ran it every frame).
 local Muzzle,ImpactNet
 local function invoke(name,args)

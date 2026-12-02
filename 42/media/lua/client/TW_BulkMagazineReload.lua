@@ -22,17 +22,21 @@ local function kinds(player,magazine)
     return family and Ammo.GetOrderedBulletTypesForFamily(player,family) or {}
 end
 
+local function accepts(magazine,kind)
+    return Ammo.FindBulletIndexInFamily(Ammo.GetFamilyForItem(magazine),kind)~=nil
+end
+
 -- Reserve actual item instances once for the entire batch, including nested bags.
 -- Each action gets its own limit: Gunworks otherwise keeps loading the first kind
 -- until the magazine is full, consuming rounds reserved for the next magazine.
-function B.plan(player,magazines)
+function B.plan(player,magazines,chosenKind)
     local plan,pools,seen={},{},{}
     local inventory=player:getInventory()
     for _,magazine in ipairs(magazines) do
-        if B.ours(magazine) and not seen[magazine] then
+        if B.ours(magazine) and not seen[magazine] and (not chosenKind or accepts(magazine,chosenKind)) then
             seen[magazine]=true
             local space=magazine:getMaxAmmo()-magazine:getCurrentAmmoCount()
-            for _,kind in ipairs(kinds(player,magazine)) do
+            for _,kind in ipairs(chosenKind and {chosenKind} or kinds(player,magazine)) do
                 if space<=0 then break end
                 local pool=pools[kind]
                 if not pool then
@@ -53,8 +57,8 @@ function B.plan(player,magazines)
     return plan
 end
 
-function B.queue(player,magazines,returnToContainer)
-    local plan=B.plan(player,magazines)
+function B.queue(player,magazines,returnToContainer,chosenKind)
+    local plan=B.plan(player,magazines,chosenKind)
     for i,step in ipairs(plan) do
         local magazine=step.magazine
         local original=magazine:getContainer()
@@ -70,6 +74,92 @@ function B.queue(player,magazines,returnToContainer)
         end
     end
     return #plan
+end
+
+local function loadSelected(player,magazine,kind,blind)
+    if blind and magazine:getCurrentAmmoCount()>=magazine:getMaxAmmo() then
+        local menu=ISInventoryPaneContextMenu
+        if player:getInventory():getItemCountRecurse(kind)<=0 then return end
+        menu.transferIfNeeded(player,magazine)
+        menu.transferBullets(player,kind,0,1)
+        ISTimedActionQueue.add(ISLoadBulletsInMagazine:new(player,magazine,1,1,kind))
+    else
+        B.queue(player,{magazine},false,kind)
+    end
+end
+
+local function loadSelectedGroup(player,magType,kind)
+    B.queue(player,ReloadAllAmmo.findMagazines(player,magType),false,kind)
+end
+
+-- ReloadAllAmmo finds compatible groups from the clicked round but its callback
+-- chooses ammo again, usually the magazine's default. Keep its grouping and
+-- unload entries while binding EFZ load groups to the selected round.
+local function pinGroups(player,context,first,kind)
+    local ram=ReloadAllAmmo
+    local covered={}
+    if not (ram and ram.onLoadAll and ram.findMagazines) then return covered end
+    for i=first,#context.options do
+        local option=context.options[i]
+        if option.onSelect==ram.onLoadAll and D.types[option.param1] then
+            local magazines=ram.findMagazines(player,option.param1)
+            local plan=B.plan(player,magazines,kind)
+            local allOurs=#plan>0
+            for _,magazine in ipairs(magazines) do
+                if not B.ours(magazine) then allOurs=false;break end
+            end
+            if allOurs then
+                local count=0
+                for _,step in ipairs(plan) do count=count+step.count end
+                local name=getText(plan[1].magazine:getDisplayName())
+                local key=#plan==1 and 'ContextMenu_ReloadAll_LoadOneOfType'
+                    or 'ContextMenu_ReloadAll_LoadAllOfType'
+                option.name=#plan==1 and getText(key,count,name) or getText(key,count,#plan,name)
+                option.onSelect,option.param2=loadSelectedGroup,kind
+                if option.toolTip then option.toolTip.description=name end
+                for _,magazine in ipairs(magazines) do covered[magazine]=true end
+            end
+        end
+    end
+    return covered
+end
+
+local roundsMenuInstalled
+local function installRoundsMenu()
+    if roundsMenuInstalled then return end
+    local menu=ISInventoryPaneContextMenu
+    local previous=menu.doReloadMenuForBullets
+    if not previous then return end
+    roundsMenuInstalled=true
+    function menu.doReloadMenuForBullets(player,bullet,context)
+        local first=#context.options+1
+        previous(player,bullet,context)
+        local kind=bullet:getFullType()
+        local inventory=player:getInventory()
+        local have=inventory:getItemCountRecurse(kind)
+        if have<=0 then return end
+        local covered=pinGroups(player,context,first,kind)
+        local known=KnoxMagKnown
+        local hidden=known and known.hide
+        local items=inventory:getItems()
+        for i=0,items:size()-1 do
+            local magazine=items:get(i)
+            if not covered[magazine] and B.ours(magazine) and accepts(magazine,kind) then
+                local enum=magazine:getAmmoType()
+                local room=magazine:getMaxAmmo()-magazine:getCurrentAmmoCount()
+                local blind=hidden and not known.is(magazine)
+                -- Both stock menus already offer the magazine's current round.
+                if (not enum or enum:getItemKey()~=kind) and (room>0 or blind) then
+                    local key=hidden and 'IGUI_Knox_RMenu_LoadMagazine' or 'ContextMenu_InsertBulletsInMagazine'
+                    local title=getText(key,math.min(have,room))
+                    local option=context:addOption(title,player,loadSelected,magazine,kind,blind)
+                    local tip=menu.addToolTip()
+                    tip.description=getText(magazine:getDisplayName())
+                    option.toolTip=tip
+                end
+            end
+        end
+    end
 end
 
 local function active(id) return getActivatedMods():contains(id) end
@@ -148,4 +238,5 @@ end
 Events.OnGameBoot.Add(B.install)
 Events.OnInitGlobalModData.Add(B.install)
 Events.OnGameStart.Add(B.install)
+Events.OnGameStart.Add(installRoundsMenu)
 return B

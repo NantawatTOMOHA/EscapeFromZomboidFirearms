@@ -18,8 +18,7 @@ import zombie.core.skinnedmodel.shader.Shader;
  * A record the mask cannot draw (a model of another mod without a usable bone
  * palette) is left out and its character gets VpHeat's capsule body for a
  * while; an error of the mask itself leaves every warm character its capsule
- * body. The sensors stay on either way (user's report of 21.10.2026, item 7:
- * one such record turned every sensor off until the game was restarted). */
+ * body. The sensors stay on either way (one such record turned every sensor off until the game was restarted). */
 public final class ModelHeatViewpoint {
     /** Visible-surface match in metres of view distance: fixed, per metre of distance. */
     static final float TOLERANCE = .04f, TOLERANCE_PER_METRE = .006f;
@@ -28,10 +27,10 @@ public final class ModelHeatViewpoint {
     static volatile boolean legacy;
     /** QA only (debug): 1 draws without the relief lift, 2 without the visible-surface test. */
     static volatile int qaMode;
-    /** QA only (debug, FB6): 1 every skinned record of a zombie as another mod's model without a usable
+    /** QA only: 1 every skinned record of a zombie as another mod's model without a usable
      *  bone palette, 2 the mask failing as a whole. */
     static volatile int qaFault;
-    public static volatile long draws, errors, reliefErrors, skipped;
+    public static volatile long draws, bakedDraws, errors, reliefErrors, skipped;
     /** Characters with a record left out, and when (ms): VpHeat.capture gives them the capsule body meanwhile. */
     static final java.util.concurrent.ConcurrentHashMap<IsoGameCharacter, Long> capsules = new java.util.concurrent.ConcurrentHashMap<>();
     static final long CAPSULE_MS = 2000, CAPSULE_KEEP_MS = 10000;
@@ -66,7 +65,7 @@ public final class ModelHeatViewpoint {
             legacy = on;
             return true;
         }
-        /** FB6 diagnostic: 0 production (the mask on again), 1 zombie records without bones, 2 the mask failing. */
+        /** 0 production (the mask on again), 1 zombie records without bones, 2 the mask failing. */
         public static boolean fault(int mode) {
             if (!zombie.Lua.LuaManager.GlobalObject.getDebug() || mode < 0 || mode > 2) return false;
             qaFault = mode;
@@ -176,12 +175,13 @@ public final class ModelHeatViewpoint {
     }
 
     static void render(VpHeat.Frame frame, Matrix4f view, Matrix4f projection, int depth,
-                       float scaleX, float scaleY, int width, int height) {
+                       float scaleX, float scaleY, int width, int height, boolean scope) {
         if (off || frame.modelInputs.isEmpty() || frame.scene == null || depth == 0) return;
-        try {
+        try (BakedHeatPalettes baked = BakedHeatPalettes.find(scope)) {
             if (qaFault == 2) throw new IllegalStateException("QA fault: the mask fails", new IllegalArgumentException("QA cause"));
             if (!ViewpointPipBridge.ready()) throw new IllegalStateException("thermal model interface unavailable");
-            Object data = VpBlend.records(frame.scene, ViewpointPipBridge.get("SceneData.models", frame.scene));
+            Object data = baked == null ? VpBlend.records(frame.scene, ViewpointPipBridge.get("SceneData.models", frame.scene))
+                    : baked.records;
             ModelInstance[] instances = (ModelInstance[]) ViewpointPipBridge.get("ModelDraws.instances", data);
             ModelMesh[] meshes = (ModelMesh[]) ViewpointPipBridge.get("ModelDraws.meshes", data);
             float[] values = (float[]) ViewpointPipBridge.get("ModelDraws.values", data);
@@ -197,7 +197,7 @@ public final class ModelHeatViewpoint {
             if (stride < 16 || stand < 16 || stand + 4 > stride || (int) ViewpointPipBridge.get("ModelDraws.BONE_FLOATS", null) != 12)
                 throw new IllegalStateException("thermal model record layout changed");
             Object lift = ViewpointPipBridge.get("SceneData.relief", frame.scene);
-            // Performance pass 23.10.2026: the same FarRelief$Lift.sceneAt through a method handle (5 per record, was
+            // The same FarRelief$Lift.sceneAt through a method handle (5 per record, was
             // Method.invoke with boxed arguments).
             Relief relief = lift == null ? null : (x, z) -> ViewpointPipBridge.sceneAt(lift, x, z);
             shaders();
@@ -242,7 +242,10 @@ public final class ModelHeatViewpoint {
                 Shader shader = skin ? skinned : rigid;
                 // The game's own skinning shaders take 60 bones, the mask's palette 128.
                 int nBones = skin ? Math.min(128, qaFault == 1 && character instanceof IsoZombie ? 0 : boneCount(instance, mesh)) : 0;
-                if (skin && (nBones <= 0 || palettes[i] < 0 || (palettes[i] + nBones) * 12 > matrices.length)) {
+                boolean gpuPose = skin && baked != null && (flags[i] & baked.flag) != 0;
+                int row = gpuPose ? baked.row(palettes[i], nBones) : -1;
+                if (skin && (gpuPose ? row < 0 : nBones <= 0 || palettes[i] < 0
+                        || ((long) palettes[i] + nBones) * 12 > matrices.length)) {
                     // Shadow-only records may have no colour-pose palette.
                     if ((flags[i] & colour) == 0) continue;
                     skip(character, "no bone palette", instance, mesh, nBones, palettes[i], flags[i]);
@@ -278,12 +281,20 @@ public final class ModelHeatViewpoint {
                 shader.getShaderProgram().setSamplerUnit("SceneDepth", 1);
                 GL13.glActiveTexture(GL13.GL_TEXTURE1); GL11.glBindTexture(GL11.GL_TEXTURE_2D, depth); GL33.glBindSampler(1, sampler);
                 GL13.glActiveTexture(GL13.GL_TEXTURE0);
-                if (skin) { palette(matrices, palettes[i], nBones, bones); shader.setMatrixPalette(bones, false); }
+                if (skin) {
+                    if (row >= 0) baked.bind();
+                    shader.getShaderProgram().setValue("DrawnPaletteRow", row);
+                    if (row < 0) {
+                        palette(matrices, palettes[i], nBones, bones);
+                        shader.setMatrixPalette(bones, false);
+                    }
+                }
                 mesh.vb.Draw(shader);
                 } finally {
                     shader.End();
                 }
                 draws++;
+                if (row >= 0) bakedDraws++;
                 if (clothing) clothes++; else skins++;
                 if ((flags[i] & colour) == 0) noColour++;
             }

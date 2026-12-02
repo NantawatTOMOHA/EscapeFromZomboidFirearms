@@ -14,6 +14,8 @@ import org.joml.Vector3fc;
 import me.zed_0xff.zombie_buddy.Patch;
 import zombie.characters.IsoGameCharacter;
 import zombie.characters.IsoPlayer;
+import zombie.inventory.InventoryItem;
+import zombie.inventory.types.HandWeapon;
 import zombie.core.SpriteRenderer;
 import zombie.core.math.PZMath;
 import zombie.core.skinnedmodel.animation.AnimationPlayer;
@@ -23,7 +25,7 @@ import zombie.core.skinnedmodel.model.ModelInstance;
  * VP may carry a prop with its rendered body's adjustment after our bone pose.
  * Inverting that measured adjustment keeps the channel eye at the real camera.
  * No source eye, bone, VP matrix or vertex is written here.
- * FB2-M: also captured in VP's third person (the device LCD drawn on the model there); the eye, the
+ * Also captured in VP's third person (the device LCD drawn on the model there); the eye, the
  * drawing's latch and the scope picture use first-person pairs only (Pair.firstPerson). */
 public final class SightDrawFrame {
     static final String[][] MEMBERS = {
@@ -49,13 +51,14 @@ public final class SightDrawFrame {
     private static final Pair[] frames = new Pair[3];
     private static volatile Pair latest;
     private static volatile String status = "awaiting-local-capture";
-    /** QA (FB5 item 4, A/B in one run): false restores FB4's eye held where the camera was at the capture. */
+    /** QA (A/B in one run): false restores eye held where the camera was at the capture. */
     public static volatile boolean carryWalk = true;
 
     private record Observation(ModelInstance instance, int index, int offset, float[] matrix) { }
 
     static final class Pair {
         final IsoPlayer player;
+        final VpLocalCone.FrameMeta cone;
         final Object weapon, scene;
         final ModelInstance instance;
         final AnimationPlayer animation;
@@ -65,9 +68,9 @@ public final class SightDrawFrame {
         final Vector3f sceneEye;
         final float compositionDelta;
         final boolean firstPerson;
-        /** FB4 item 4: the character's placement this capture was drawn with (x, y tiles, z levels, rendered angle). */
+        /** The character's placement this capture was drawn with (x, y tiles, z levels, rendered angle). */
         final double x, y, z, angle;
-        Pair(IsoPlayer player, Object scene, long number, Matrix4f root, Matrix4f inverseCarry,
+        Pair(IsoPlayer player, Object nativeFrame, Object scene, long number, Matrix4f root, Matrix4f inverseCarry,
              Matrix4f nativePlace, Vector3f sceneEye, float compositionDelta, boolean firstPerson) {
             this.player = player;
             this.firstPerson = firstPerson;
@@ -85,6 +88,7 @@ public final class SightDrawFrame {
             sceneToModel = sceneToModel(nativePlace, inverseCarry);
             this.sceneEye = new Vector3f(sceneEye);
             this.compositionDelta = compositionDelta;
+            cone = new VpLocalCone.FrameMeta(this,nativeFrame,scene,number,player,weapon,instance);
         }
     }
 
@@ -128,7 +132,7 @@ public final class SightDrawFrame {
     }
 
     /**
-     * Advice target: remember only the actual local root and verify its matrix block. Performance pass 23.10.2026:
+     * Advice target: remember only the actual local root and verify its matrix block.
      * every other model draw (all characters, parts, items) is rejected before the class lock and the mesh-name test -
      * only the local player's primary-hand root can pass player() and the instance test below.
      */
@@ -168,7 +172,7 @@ public final class SightDrawFrame {
         boolean first = ViewpointBridge.state() == 1;
         try {
             Object scene = ViewpointBridge.sceneOf(frame), draws = models.get(scene);
-            // the look this frame's skeleton was posed with, for the drawing's latch (FB2 item 13; first person only)
+            // the look this frame's skeleton was posed with, for the drawing's latch (first person only)
             FpViewLatch.captured(completed && first ? frame : null, scene, p);
             Observation observed = observations.remove(draws);
             if (!completed || observed == null || observed.instance != p.primaryHandModel) {
@@ -196,7 +200,7 @@ public final class SightDrawFrame {
             Matrix4f predicted = new Matrix4f(nativePlace).mul(adjustment).mul(raw);
             float[] origin = new float[6];
             ViewpointBridge.origin(frame, origin);
-            Pair pair = new Pair(p, scene, ViewpointBridge.frameNumber(frame), root, inverseCarry(adjustment), nativePlace,
+            Pair pair = new Pair(p, frame, scene, ViewpointBridge.frameNumber(frame), root, inverseCarry(adjustment), nativePlace,
                     new Vector3f(origin[3], origin[4], origin[5]), matrixDelta(root, predicted), first);
             if (FpJitterProbe.on && first) {
                 FpJitterProbe.capture(frame, scene, pair.number, observed.index * stride + observed.offset, root, adjustment);
@@ -205,7 +209,7 @@ public final class SightDrawFrame {
             if (index >= 0 && index < frames.length) frames[index] = pair;
             if (first) {
                 latest = pair;
-                // FB5 item 4: the eye this skeleton was posed for, in this capture's scene - the drawing's latch carries
+                // The eye this skeleton was posed for, in this capture's scene - the drawing's latch carries
                 // the posed eye onto its real camera, whatever the eye's prediction missed (a step of the walk, head bob)
                 Vector3f posed = poseEye(pair, p);
                 FpViewLatch.eye(scene, pair.number, posed);
@@ -220,8 +224,33 @@ public final class SightDrawFrame {
         }
     }
 
+
+    /** Proposed exact native place EXIT facade. Stores only in the existing canonical Pair. */
+    public static void nativeConePlaced(Object frame, IsoGameCharacter actor, InventoryItem selected,
+                                        boolean completed, Throwable thrown) {
+        if (frame == null) return;
+        try {
+            Object scene = ViewpointBridge.sceneOf(frame);
+            long number = ViewpointBridge.frameNumber(frame);
+            Pair pair = frame(SpriteRenderer.instance.getMainStateIndex(),scene,number);
+            if (pair == null || pair.player != actor || pair.cone.frame != frame) return;
+            Object spots = ViewpointBridge.spots(scene);
+            VpLocalCone.Api api = VpLocalCone.fromNativeSpots(spots);
+            if (!api.ready()) return;
+            VpLocalCone.Slot slot = api.slot(spots);
+            Object beam = slot == null ? null : slot.get();
+            Object lamp = selected instanceof HandWeapon weapon ? weapon.getActiveLight() : null;
+            VpLocalCone.Live live = new VpLocalCone.Live(pair,frame,scene,number,actor,selected,
+                    pair.player.primaryHandModel,lamp,spots);
+            // flashAtItem is assigned by snapshot AFTER place returns. Use actual completed/throwable here.
+            VpLocalCone.placed(pair.cone,live,selected,beam,selected == null ? null : selected.getFullType(),completed,thrown,api);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            // Optional angle metadata must not change the native return, the old geometry bridge or another producer.
+        }
+    }
+
     /**
-     * FB4 (19.10.2026, user's item 11: "fire and smoke of a shot do not come out of the barrel", strafing at the hip):
+     * (strafing at the hip):
      * Viewpoint draws the local prop as nativePlace * D * bone, D its carried adjustment of the rendered body (walking,
      * leg reach); the muzzle effects placed the bone alone, off the drawn barrel by D while moving. D of the latest
      * first-person capture of this character (model space), or null when there is none of the last frames.
@@ -287,7 +316,7 @@ public final class SightDrawFrame {
 
     /**
      * A model-space point of a capture's placement (x, y tiles, z levels, rendered angle) in the model space of
-     * the character placed now (FB4 item 4). Pure; the inverse of FpPose.worldToModel at the capture, then it now.
+     * the character placed now. Pure; the inverse of FpPose.worldToModel at the capture, then it now.
      */
     public static double[] rebase(double[] q, double x0, double y0, double z0, double a0, double x1, double y1, double z1, double a1) {
         double cs = Math.cos(a0), sn = Math.sin(a0), mx = q[0] * 1.5, mz = q[2] * 1.5;
@@ -297,12 +326,12 @@ public final class SightDrawFrame {
 
     /**
      * The only pose-layer integration: actual camera in the captured model frame, carried onto the character's
-     * placement now. FB4 item 4 (19.10.2026, "the sight still trembles while aiming at objects"): the eye point
+     * placement now. The eye point
      * was read through the newest capture's native placement, which holds the body's angle and position of the
      * update before; PZ turns an aiming body in steps and may swing it between two angles a frame apart (QA
      * fb4kjitter: 135.31/136.56 degrees under a still look), so every update whose angle differed from that
      * capture's placed the weapon about an eye turned off the camera - the sight jumped ~1 degree each frame.
-     * FB5 item 4 (20.10.2026, "the weapon shakes and jerks in the hands while walking"): that eye stayed where the
+     * That eye stayed where the
      * camera was at the capture, but the camera walks with the character - the weapon was posed a frame's walk
      * (2-8 cm at 1.5 m/s, with the frame time) behind it and jumped with every uneven frame. The eye now keeps its
      * offset from the character's position in the world: carried with the walk, not turned with the body's steps.
@@ -312,8 +341,7 @@ public final class SightDrawFrame {
     }
 
     /**
-     * The same with the camera's offset ahead of the frame's eye taken from camera (FpPose: the eye it posed for - bug
-     * wave 324, in Viewpoint's free look the camera's place along the weapon's yaw, not the view's).
+     * The same with the camera's offset ahead of the frame's eye taken from camera (FpPose: the eye it posed for - , in Viewpoint's free look the camera's place along the weapon's yaw, not the view's).
      */
     static double[] eye(IsoGameCharacter player, AnimationPlayer animation, double[] eye, ViewpointBridge.Eye camera) {
         Pair pair = latest;
@@ -338,7 +366,7 @@ public final class SightDrawFrame {
     }
 
     /**
-     * FB5 item 4: the pose layer's eye of the local first-person skeleton (FpPose.Request.eyeModel, model space before
+     * The pose layer's eye of the local first-person skeleton (FpPose.Request.eyeModel, model space before
      * Viewpoint's carried adjustment) in a capture's scene space, or null without a first-person pose of this weapon.
      */
     static Vector3f poseEye(Pair pair, IsoPlayer p) {

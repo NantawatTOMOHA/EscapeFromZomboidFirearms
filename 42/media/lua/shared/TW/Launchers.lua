@@ -150,7 +150,7 @@ function L.refreshInventoryMass(player,force)
             local list=container:getItems()
             for i=0,list:size()-1 do
                 local item=list:get(i)
-                -- What an item is follows from its type (performance pass 23.10.2026: R.key, hostKey and instanceof
+                -- What an item is follows from its type (R.key, hostKey and instanceof
                 -- for every carried item once a second was a hitch with a full inventory); a deployed host's
                 -- mode is its mod data and is read each time, as before.
                 local full=item:getFullType()

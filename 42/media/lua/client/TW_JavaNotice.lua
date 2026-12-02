@@ -1,4 +1,4 @@
--- A notice when this mod's Java part did not load (user request 23.10.2026: ZombieBuddy had kept a denial of the
+-- A notice when this mod's Java part did not load (ZombieBuddy had kept a denial of the
 -- updated JAR, and in game the sights, lasers and frame rate broke without a word). TWZB is the Java part's Lua class:
 -- absent once the game has started, a dialog says what does not work and how to allow it (Shift held while the game
 -- loads opens ZombieBuddy's approval window). Once per game start; the console gets the same in one line.
@@ -96,7 +96,7 @@ Events.OnGameStart.Add(function()
     Events.OnTick.Add(tick)
 end)
 
--- The other way round (W10 task host): the Java part runs, but the joined server's mod list has no Escape From Zomboid
+-- The other way round (task host): the Java part runs, but the joined server's mod list has no Escape From Zomboid
 -- Firearms, so none of its Lua loaded (a Host server with an empty "Steam Workshop" list). HostModsNotice.java then
 -- runs this file itself and passes the texts from the mod's Translate files (the game has not loaded them): title,
 -- cause, host, dedicated. The window comes DELAY_MS after the call, like the one above.

@@ -20,12 +20,18 @@ public final class TarkovRecoilData {
         playerName=(String)root.get("playerName"); player=map(root,"player");
         weapons=map(root,"weapons"); modifiers=map(root,"modifiers"); ammo=map(root,"ammo");
         aiming=map(root,"aiming"); hard=map(root,"hard"); stamina=map(root,"stamina");
-        if (!"playersuperior".equals(playerName) || weapons.size()!=149 || modifiers.size()!=2118 || ammo.size()!=112)
+        if (!"playersuperior".equals(playerName) || weapons.isEmpty() || modifiers.isEmpty() || ammo.isEmpty() || curves.isEmpty())
             throw new IllegalArgumentException("incomplete recoil resource");
+        Set<String> roots=new HashSet<>();
         for (Object entry:weapons.values()) {
             Map<String,Object> w=object(entry);
-            if (!modifiers.containsKey(w.get("tpl")) || !ammo.containsKey(w.get("defaultAmmoTpl")))
+            if (!(w.get("tpl") instanceof String tpl) || !roots.add(tpl) || !modifiers.containsKey(tpl)
+                    || !flag(map(modifiers,tpl),"root") || !ammo.containsKey(w.get("defaultAmmoTpl")))
                 throw new IllegalArgumentException("unresolved weapon reference");
+        }
+        for (var entry:modifiers.entrySet()) {
+            if (flag(object(entry.getValue()),"root") && !roots.contains(entry.getKey()))
+                throw new IllegalArgumentException("unresolved recoil root");
         }
     }
 

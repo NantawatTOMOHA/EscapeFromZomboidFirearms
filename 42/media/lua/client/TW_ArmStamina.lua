@@ -1,8 +1,84 @@
 require('ISUI/ISPanel')
 local R=require('TW/Runtime')
+local MountEffects=require('TW/MountEffects')
 local options=require('TW_ArmStaminaOptions')
-local M={panels={},parts={},errors=0}
+local M={panels={},parts={},errors=0,savedLoaded=false}
 TWArmStamina=M
+local function clampMultiplier(v)
+    local n=tonumber(v) or 1.0
+    if n~=n then n=1.0 end
+    if n<1.0 then return 1.0 end
+    if n>5.0 then return 5.0 end
+    return n
+end
+function M.capacityMultiplier()
+    local opt=options and options.getOption and options:getOption('ArmStaminaMultiplier')
+    return clampMultiplier(opt and opt:getValue())
+end
+function M.applyCapacityMultiplier(force)
+    local val=M.capacityMultiplier()
+    local api=rawget(_G,'ArmStamina')
+    if api and api.setCapacityMultiplier and (force or M.appliedCapacityMultiplier~=val) then
+        api.setCapacityMultiplier(val)
+        M.appliedCapacityMultiplier=val
+    end
+    return val
+end
+function M.loadSaved()
+    if M.savedLoaded then return end
+    M.savedLoaded=true
+    pcall(function()
+        local file=getFileReader('ModOptions.ini',false)
+        if not file then return end
+        local saved
+        while true do
+            local line=file:readLine()
+            if line==nil then break end
+            local kind,page,id,value=string.match(line,'^([^|]*)|([^|]*)|([^|]*)|([^|\r\n]*)')
+            if kind=='slider' and (page=='EscapeFromZomboidFirearms' or page=='EscapeFromZomboidFirearmsHandling')
+                and id=='ArmStaminaMultiplier' then
+                local n=tonumber(value)
+                if n and n==n then saved=clampMultiplier(n) end
+            end
+        end
+        file:close()
+        if saved~=nil then
+            local opt=options and options.getOption and options:getOption('ArmStaminaMultiplier')
+            if opt and opt.setValue then opt:setValue(saved) end
+        end
+    end)
+end
+do
+    local opt=options and options.getOption and options:getOption('ArmStaminaMultiplier')
+    if opt then
+        if opt.setValue then
+            local origSet=opt.setValue
+            opt.setValue=function(self,value,...)
+                local res=origSet(self,value,...)
+                M.applyCapacityMultiplier()
+                return res
+            end
+        end
+        local origChange=opt.onChange
+        opt.onChange=function(self,value,...)
+            if origChange then origChange(self,value,...) end
+            M.applyCapacityMultiplier()
+        end
+        local origApply=opt.onChangeApply
+        opt.onChangeApply=function(self,value,...)
+            if origApply then origApply(self,value,...) end
+            M.applyCapacityMultiplier()
+        end
+    end
+    if options and options.apply then
+        local origOptApply=options.apply
+        options.apply=function(self,...)
+            local res=origOptApply(self,...)
+            M.applyCapacityMultiplier()
+            return res
+        end
+    end
+end
 local Bar=ISPanel:derive('TWArmStaminaBar')
 local function overlaps(a,b)
     return a.x<b.x+b.w and a.x+a.w>b.x and a.y<b.y+b.h and a.y+a.h>b.y
@@ -63,6 +139,7 @@ end
 function M.update()
     local api=rawget(_G,'ArmStamina')
     if not (api and api.update) then return end
+    M.applyCapacityMultiplier()
     for i=0,getNumActivePlayers()-1 do
         local p=getSpecificPlayer(i)
         if p and p:isLocalPlayer() and not p:isDead() then
@@ -78,9 +155,13 @@ function M.update()
             end
             local parts=cached.parts
             local recoil=rawget(_G,'TWFirstPersonRecoil')
+            local support=key and MountEffects and MountEffects.armStaminaSupport and MountEffects.armStaminaSupport(p,gun) or nil
+            local prone=key and MountEffects and MountEffects.isProne and MountEffects.isProne(p) or nil
             api.update(p,{key=key or '',parts=parts,aiming=p:isAiming()==true,paused=isGamePaused()==true,
                 ammo=key and recoil and recoil.ammoTpl(gun) or '',
                 rounds=key and gun:getCurrentAmmoCount()+(gun:isRoundChambered() and 1 or 0) or 0,
+                support=(support and support~='') and support or nil,
+                prone=prone==true and true or nil,
                 injury=not (SandboxVars and SandboxVars.EscapeFromZomboidFirearms and SandboxVars.EscapeFromZomboidFirearms.InjuryStates==false)},
                 getGameTime():getRealworldSecondsSinceLastUpdate())
             if not M.panels[i] then
@@ -94,12 +175,19 @@ local function reset()
     for _,panel in pairs(M.panels) do panel:removeFromUIManager() end
     M.panels={};M.parts={}
     local api=rawget(_G,'ArmStamina');if api and api.reset then api.reset() end
+    M.loadSaved()
+    M.applyCapacityMultiplier(true)
+end
+local function onBoot()
+    M.loadSaved()
+    M.applyCapacityMultiplier()
 end
 -- Load order does not give this callback ownership: Java arbitrates the world frame.
 Events.OnTick.Add(function()
     local ok,why=pcall(M.update)
     if not ok and M.lastError~=tostring(why) then M.errors=M.errors+1;M.lastError=tostring(why);print('[TW-ARM-STAMINA] '..M.lastError) end
 end)
+if Events.OnGameBoot and Events.OnGameBoot.Add then Events.OnGameBoot.Add(onBoot) end
 Events.OnGameStart.Add(reset)
 Events.OnPlayerDeath.Add(function(p)
     local api=rawget(_G,'ArmStamina');if api and api.off then api.off(p) end

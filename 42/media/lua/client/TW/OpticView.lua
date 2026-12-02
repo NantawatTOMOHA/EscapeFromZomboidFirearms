@@ -49,13 +49,13 @@ M.NV_GAIN=6        -- night vision (Java image): amplification of the scene at f
 M.HEAT_RANGE=60    -- warm bodies are looked for this far (tiles)
 -- Tarkov counts pixelation blocks across the scope lens (about 2/5 of the
 -- screen height in its first-person view); here the image fills the view.
--- 2.5 matched the lens; the user asked for less pixelation (2026-10-13): 5.
+-- 2.5 matched the lens; the for less pixelation: 5.
 M.LENS=5
 -- Share of the Tarkov camera aberration (radial, clean at the lens centre, see
--- tw_nightvision.frag) kept; reduced at the user's request (2026-10-13). Night
--- vision: less again, its colour ghosts were the strongest (2026-10-15).
+-- tw_nightvision.frag) kept; reduced at. Night
+-- vision: less again, its colour ghosts were the strongest.
 -- The thermal scan line glitch and motion blur of the Tarkov data are not
--- drawn at all (the user's request, 2026-10-15).
+-- drawn at all.
 M.ABERRATION=.6
 M.NV_ABERRATION=.3
 -- Centre of the scope lens: this far ahead of the viewer along the facing
@@ -145,9 +145,9 @@ function M.coneDegrees(player)
 end
 
 -- The field of a night vision or thermal scope in degrees: one for every
--- scope and mode, at most a share of the character's vision cone. FB2 item 2
--- (2026-10-17) halved the previous 76.5 degrees and capped it at half the
--- cone; the user's report of 2026-10-21 (item 6) takes 35 percent off both.
+-- scope and mode, at most a share of the character's vision cone.
+--  halved the previous 76.5 degrees and capped it at half the
+-- cone; takes 35 percent off both.
 -- The scope cameras' own fields of view (Tarkov ScopeCameraData, FiveF's for
 -- the thermal scopes) stay in the data (mode.fov) and do not set it.
 M.NARROW=0.65
@@ -521,7 +521,7 @@ function M.warmBodies(fan,player,now)
     for i=0,objects:size()-1 do
         local obj=objects:get(i)
         -- Level, distance and cone first (three reads), the kind and state of the body only inside the fan: the same
-        -- bodies, without five more reflective calls for every zombie of the cell (performance pass 23.10.2026).
+        -- bodies, without five more reflective calls for every zombie of the cell.
         if math.abs(obj:getZ()-fan.pz)<1.5 then
             local dx,dy=obj:getX()-fan.px,obj:getY()-fan.py
             local d=math.sqrt(dx*dx+dy*dy)

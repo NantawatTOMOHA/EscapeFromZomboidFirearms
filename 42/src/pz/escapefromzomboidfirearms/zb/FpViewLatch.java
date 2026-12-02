@@ -28,10 +28,9 @@ import zombie.core.skinnedmodel.model.ModelMesh;
 import zombie.core.textures.Texture;
 
 /**
- * Draw-time hooks of the first-person view in Viewpoint (FB2, 17.10.2026; items 3, 8, 13; W9 item 4).
+ * Draw-time hooks of the first-person view in Viewpoint.
  *
- *   latch      (item 13: "the weapon shakes strongly while aiming; optics jerk when the camera
- *              turns") The pose layer (FpPose) places the weapon at the eye on the main thread
+ *   latch      The pose layer (FpPose) places the weapon at the eye on the main thread
  *              with Look.yaw/pitch of that animation update; Viewpoint snapshots the frame after
  *              it, but draws it on the render thread with the look read again right before
  *              drawing (Look.readBeforeDrawing, the user's mouse.readBeforeDrawing=true) or
@@ -49,8 +48,7 @@ import zombie.core.textures.Texture;
  *              after that drawing carried it, and a carried copy must not turn twice. Other
  *              render-thread users of the weapon's capture-time frame (the scope picture) read
  *              the same transform from correction(scene).
- *   near band  (item 8; W9 item 4, 26-27.10.2026: "long weapons like the SKS show the inside of
- *              the body when the aim is entered") Viewpoint's world near plane is 0.05 scene
+ *   near band  Viewpoint's world near plane is 0.05 scene
  *              units (5.77 cm). Clamping fragments nearer than 5.77 cm onto z_win = 0 collapses
  *              outer covers and inner moving parts onto a single depth value, where ModelBatches
  *              orders opaque draws by System.identityHashCode(Texture) and ModelPass.begin()
@@ -69,9 +67,9 @@ import zombie.core.textures.Texture;
  *                  regardless of mesh, attachment or texture draw order.
  *              When adsClampSafe is false (an eyecup scope in steady ADS, e.g. Zeus-Pro), the
  *              policy is off and Viewpoint's 0.05 near plane clips the eyecup cleanly.
- *   crosshair  (item 3) Viewpoint's crosshair dot is hidden while the pose aims down sights
+ *   crosshair  Viewpoint's crosshair dot is hidden while the pose aims down sights
  *              (FpAdsCamera.aiming) at the exit of its per-frame View.crosshairSnapshot.
- *   free look  (bug wave 324, the user's item 2, 24.10.2026) A pose of Viewpoint's free look or of its way
+ *   free look  A pose of Viewpoint's free look or of its way
  *              back (FpFreeLook) holds the weapon where it points in the world, not at the view: its frame
  *              is drawn without the view's turn since the pose (it is no lag of the camera there), carried by
  *              the eye's walk only (the frame's camera at the pose's own look); counted in freeLooks.
@@ -146,7 +144,7 @@ public final class FpViewLatch {
     };
 
     /**
-     * W11 camera2 (B), optional: with a Minecraft/Iris pack Viewpoint draws SELF itself (ModelPass.iris inside
+     * Camera2 (B), optional: with a Minecraft/Iris pack Viewpoint draws SELF itself (ModelPass.iris inside
      * IrisGeometry.models) and IrisFrame.opaque reads the pick right after; SELF is drawn after that read through
      * Viewpoint's own entities() wrapper of the ENTITIES program. A mismatch leaves Viewpoint's own Iris draw as before.
      */
@@ -181,6 +179,17 @@ public final class FpViewLatch {
         {"viewpoint.render.DrawSources", "drawn", "[Lzombie/core/textures/Texture;", ""},
     };
 
+    /** Guarded Viewpoint third-person crosshair sway/offset fields; a mismatch leaves Viewpoint's 3P crosshair as before. */
+    static final String[][] TP_STEADY_MEMBERS = {
+        {"viewpoint.core.View", "swayRight", "F", "static"},
+        {"viewpoint.core.View", "swayUp", "F", "static"},
+        {"viewpoint.gunplay.Gunplay", "sway", "Lviewpoint/gunplay/Sway;", "static"},
+        {"viewpoint.gunplay.Gunplay", "updated", "J", "static"},
+        {"viewpoint.gunplay.Gunplay", "ring", "D", "static"},
+        {"viewpoint.gunplay.Sway", "right", "D", ""},
+        {"viewpoint.gunplay.Sway", "up", "D", ""},
+    };
+
     /** Viewpoint's world frustum planes (WorldRenderer.NEAR / FAR, scene units). */
     public static final float WORLD_NEAR = 0.05f, WORLD_FAR = 400.0f;
     /** Near-band SELF frustum planes (scene units: 0.58 mm .. 57.76 mm, 23 um seam overlap past WORLD_NEAR). */
@@ -191,7 +200,7 @@ public final class FpViewLatch {
     public static final int DEPTH24_MAX = (1 << 24) - 1;
 
     /**
-     * A look difference over this (radians) is a cut (teleport, view switch), not a turn within a frame. FB4 item 4
+     * A look difference over this (radians) is a cut (teleport, view switch), not a turn within a frame.
      * ("the weapon teleports on sharp turns"): 25 degrees left fast flicks uncarried - a drawing a frame or two after
      * the pose reads the mouse again, so a 1500 deg/s flick at 40 fps is over 25 degrees, and that frame showed the
      * weapon where the view was before. The own body and weapon turn rigidly about the eye, so any real turn is
@@ -202,37 +211,37 @@ public final class FpViewLatch {
     static final long LOOK_NS = 100_000_000L;
     static final int HISTORY = 256;
 
-    /** FB5 item 4: a gap between the posed eye and the drawing's camera over this (scene units, ~35 cm) is a cut. */
+    /** A gap between the posed eye and the drawing's camera over this (scene units, ~35 cm) is a cut. */
     static final double EYE_LIMIT = 0.3;
 
     public static volatile boolean enabled = true, clamp = true;
-    /** QA (FB5 item 4, A/B in one run): false carries the look's turn only, as before. */
+    /** QA (A/B in one run): false carries the look's turn only, as before. */
     public static volatile boolean eyeLatch = true;
     /**
-     * W9-adsnear2: true (default) runs the draw-order-independent two-band monotonic SELF depth pass so the nearest
+     * True (default) runs the draw-order-independent two-band monotonic SELF depth pass so the nearest
      * surface to the eye wins across [0.58 mm, 400]; false falls back to the legacy single-pass GL_DEPTH_CLAMP at
      * z_win = 0 (QA A/B comparison and frame-time benchmark).
      */
     public static volatile boolean nearestWins = true;
     /**
-     * QA (W11 camera, A/B in one run): true draws SELF at the exit of ModelPass.gbuffer as before, so MousePick.read
+     * QA (camera, A/B in one run): true draws SELF at the exit of ModelPass.gbuffer as before, so MousePick.read
      * (drawWorld, after far.gbuffer) samples the weapon's depth; false (default) draws it at that read's exit.
      */
     public static volatile boolean qaSelfInPick;
-    /** QA (W11 camera, A/B in one run): true skips the vehicle check in layer() as before. */
+    /** QA (camera, A/B in one run): true skips the vehicle check in layer() as before. */
     public static volatile boolean qaIgnoreVehicleLayer;
     public static volatile long draws, latched, records, previousCarried, cuts, misses, clamps, adsClamps, hidden, errors, eyeShifts, eyeCuts;
     public static volatile long bandPasses, nearDraws;
     /**
-     * W11 camera2: where SELF reached the gbuffer - at the exit of ModelPass.gbuffer (before the read advice ran once,
+     * Where SELF reached the gbuffer - at the exit of ModelPass.gbuffer (before the read advice ran once,
      * or qaSelfInPick), at the exit of the MousePick.read that follows it in drawWorld, by the fallback at the entry of
      * IndirectPass.draw (the first reader after the read), or never (missed: a later pass found it still pending).
      */
     public static volatile long selfAtGbuffer, selfAtRead, selfByFallback, selfMissed, selfRebinds;
-    /** QA (W11 camera2): one readback of the gbuffer's depth/stencil at nine points at the entry of IndirectPass.draw. */
+    /** QA: one readback of the gbuffer's depth/stencil at nine points at the entry of IndirectPass.draw. */
     public static volatile boolean qaGbufferProbe;
     public static volatile String qaGbufferProbeResult = "";
-    /** Bug wave 324: drawings of a free-look pose (FpFreeLook), not turned by the view. */
+    /** Drawings of a free-look pose (FpFreeLook), not turned by the view. */
     public static volatile long freeLooks;
     public static volatile double maxDeg, lastYawDeg, lastPitchDeg, sumDeg, lastShiftCm, maxShiftCm, sumShiftCm;
     /** Render thread: the eye gap the last correction carried (scene units). */
@@ -264,7 +273,7 @@ public final class FpViewLatch {
     private static volatile boolean readHooked;
     /** Render thread, QA probe only: the targets of the last ModelPass.gbuffer. */
     private static Object lastGbufferTargets;
-    /** W11 camera2 (B): the Iris members (IRIS_PICK_MEMBERS), the ENTITIES draw key, and SELF of the Iris frame waiting for its pick. */
+    /** camera2 (B): the Iris members (IRIS_PICK_MEMBERS), the ENTITIES draw key, and SELF of the Iris frame waiting for its pick. */
     private static boolean irisChecked, irisReady;
     private static Method irisEntities, glSetInt, glSet2;
     private static Field irisPrograms, irisDraws, irisProgramGl;
@@ -273,9 +282,14 @@ public final class FpViewLatch {
     private static int irisMasked, irisSelfCount;
     private static int[] irisMaskedRecs = new int[64], irisSelf = new int[64];
     public static volatile long irisSelfAtRead, irisSelfMissed;
+    private static boolean tpSteadyChecked, tpSteadyReady;
+    private static Field vpSwayRight, vpSwayUp, vpGunplaySway, vpGunplayUpdated, vpGunplayRing, vpSwayObjRight, vpSwayObjUp;
+    private static double tpSmoothRight, tpSmoothUp;
+    private static long tpSmoothAt;
+    public static volatile long tpSteadied, tpBurstKeepalives;
 
     /**
-     * The look the pose used for the skeleton of a captured frame (main thread -> render thread), and (FB5 item 4) the
+     * The look the pose used for the skeleton of a captured frame (main thread -> render thread), and the
      * eye it posed for in the frame's scene space, or null: then the frame's own camera at that look stands for it.
      */
     record Pose(Object frame, long number, float yaw, float pitch, float[] eye, boolean free) { }
@@ -368,6 +382,7 @@ public final class FpViewLatch {
             ready = true;
             status = "on";
             detectNear(cl);
+            detectTpSteady(cl);
         } catch (Throwable t) {
             status = "lookup failed: " + t;
             System.out.println("[TWZB] Viewpoint view latch: " + status + ", off (bridge stays on)");
@@ -454,6 +469,37 @@ public final class FpViewLatch {
         return true;
     }
 
+    static synchronized boolean detectTpSteady(ClassLoader cl) {
+        if (tpSteadyChecked) {
+            return tpSteadyReady;
+        }
+        tpSteadyChecked = true;
+        try {
+            Member[] tf = new Member[TP_STEADY_MEMBERS.length];
+            for (int i = 0; i < tf.length; i++) {
+                tf[i] = ViewpointBridge.resolve(TP_STEADY_MEMBERS[i], cl);
+                if (tf[i] == null) {
+                    System.out.println("[TWZB] Viewpoint third-person crosshair steady: member "
+                            + TP_STEADY_MEMBERS[i][0] + "." + TP_STEADY_MEMBERS[i][1] + " " + TP_STEADY_MEMBERS[i][2]
+                            + " missing or changed, 3P crosshair steady off (bridge stays on)");
+                    return false;
+                }
+            }
+            vpSwayRight = (Field) tf[0];
+            vpSwayUp = (Field) tf[1];
+            vpGunplaySway = (Field) tf[2];
+            vpGunplayUpdated = (Field) tf[3];
+            vpGunplayRing = (Field) tf[4];
+            vpSwayObjRight = (Field) tf[5];
+            vpSwayObjUp = (Field) tf[6];
+            tpSteadyReady = true;
+        } catch (Throwable t) {
+            tpSteadyReady = false;
+            System.out.println("[TWZB] Viewpoint third-person crosshair steady: lookup failed: " + t + " (bridge stays on)");
+        }
+        return tpSteadyReady;
+    }
+
     static void error(String where, Throwable t) {
         if (t instanceof ViewpointBridge.DataMiss) {
             misses++;
@@ -501,7 +547,7 @@ public final class FpViewLatch {
     }
 
     /**
-     * W11 camera2: the local player holds our weapon on foot (it has a pose request), also on a frame the layer does not
+     * The local player holds our weapon on foot (it has a pose request), also on a frame the layer does not
      * draw it (the pose still weightless or older than STALE_NS after a hitch): Viewpoint then draws it itself, and the
      * crosshair pick must not read it either.
      */
@@ -599,7 +645,7 @@ public final class FpViewLatch {
     }
 
     /**
-     * SightDrawFrame.captured, after its pair of the same capture (FB5 item 4): the eye the pose layer posed this
+     * SightDrawFrame.captured, after its pair of the same capture: the eye the pose layer posed this
      * skeleton for, scene space; null leaves the frame's own camera standing for it (the former latch, a turn only).
      */
     static void eye(Object scene, long number, Vector3f eye) {
@@ -634,9 +680,11 @@ public final class FpViewLatch {
 
     /**
      * Entry of WorldRenderer.begin (render thread): carry the frame's own records to the drawing's
-     * camera, then their fade (FB3 item 4: the see-through weapon, SeeThrough) on the carried records.
+     * camera, then their fade (the see-through weapon, SeeThrough) on the carried records.
      */
     public static void begin(Object scene) {
+        TpAimDot.renderDot(scene);
+        steadyThirdPersonCrosshair();
         latchBegin(scene);
         // Viewpoint 0.1.7: the records drawn are made inside this method, the fade goes on them there (blendExit)
         if (!ViewpointBridge.blended()) {
@@ -696,7 +744,7 @@ public final class FpViewLatch {
             if (System.nanoTime() - drawAt > LOOK_NS) {
                 lookRead();
             }
-            // bug wave 324: a free-look pose is drawn at its own look (no turn), only the eye's walk is carried
+            // A free-look pose is drawn at its own look (no turn), only the eye's walk is carried
             float yawD = pose.free ? pose.yaw : drawYaw, pitchD = pose.free ? pose.pitch : drawPitch;
             if (pose.free) {
                 freeLooks++;
@@ -720,14 +768,14 @@ public final class FpViewLatch {
                 sumShiftCm += lastShiftCm;
             }
             int n = apply(rec, data, c, a == null ? (a = new Applied()) : a, pose.number);
-            // 30.10.2026 (the player: by magnification the weapon model was gone): the camera zoom by magnification
+            // (the player: by magnification the weapon model was gone): the camera zoom by magnification
             // keeps the weapon and the hands at their aimed size - the carried records narrowed about the drawing
             // camera's axis by the shown zoom (ScopePipZoom.narrowing); saved above, so restore undoes it with C. The
             // published C stays rigid: the lens geometry and the reticle are the zoomed world's.
             float k = ScopePipZoom.narrowFor(scene, pose.number);
             if (k > 1) {
                 float[] ed = new float[3], fd = new float[3];
-                // 02.11.2026: with the frame's projection shifted onto the sight's axis (ScopePipZoom.axisShift) the
+                // With the frame's projection shifted onto the sight's axis (ScopePipZoom.axisShift) the
                 // carried records are sheared back by the same shift, so they stay where the aimed view draws them.
                 float[] shear = ScopePipZoom.shearFor(scene, pose.number);
                 Matrix4f w = ViewpointBridge.camera(pose.frame, yawD, pitchD, ed, fd)
@@ -772,7 +820,7 @@ public final class FpViewLatch {
     private static final int[] stepCount = new int[STEPS];
     private static Pose blendPose;
     private static float blendYaw, blendPitch;
-    public static volatile long blendedFrames, blendedLerps;
+    public static volatile long blendedFrames, blendedLerps, pictureFrames, pictureRecords;
 
     /**
      * Entry of ModelBlend.drawn (0.1.7, render thread): does the latch carry this frame's own records? Then the arms take no
@@ -827,6 +875,7 @@ public final class FpViewLatch {
      */
     public static void blendExit(Object raw, Object drawn, long number, float blend) {
         if (ViewpointPipBridge.picture()) {
+            carryPicture(raw, drawn);
             return;
         }
         try {
@@ -847,6 +896,82 @@ public final class FpViewLatch {
         } catch (Throwable t) {
             error("blend exit", t);
         }
+    }
+
+    /**
+     * Scope picture pass on Viewpoint 0.1.7 (render thread): ScopePipWeaponSnapshot.forRender() carries the scope camera,
+     * forward/up basis, and front near-plane point by the main pass's published rigid weapon hold, while bank.models prepares
+     * its own ModelBlend without ArmsTurn or carryBlended. Place the viewer's own kept records in the scope pass's drawn table
+     * from the unmutated step capture (raw) by that same published hold so front rails, tactical devices, sights, barrels, and
+     * suppressors stay rigid in the scope camera's frame across 30 Hz steps, FrameBetween replays, and cadence intervals,
+     * without mutating raw, main drawn records, ScopePipZoom narrowing, or SeeThrough fade.
+     */
+    static void carryPicture(Object rawDraws, Object drawnDraws) {
+        if (!ready || !enabled || !ViewpointBridge.blended() || rawDraws == null || drawnDraws == null || drawnDraws == rawDraws) {
+            return;
+        }
+        try {
+            Object scene = ViewpointBridge.currentScene();
+            if (scene == null || models.get(scene) != rawDraws || drawnDraws == VpBlend.records(scene, null)
+                    || ViewpointBridge.state() != 1) {
+                return;
+            }
+            Matrix4f c = correction(scene);
+            if (c == null || !c.isFinite()) {
+                return;
+            }
+            float[] raw = (float[]) values.get(rawDraws), out = (float[]) values.get(drawnDraws);
+            if (raw == null || out == null || raw == out) {
+                return;
+            }
+            int[] f = (int[]) flags.get(rawDraws);
+            int total = Math.min(count.getInt(rawDraws), count.getInt(drawnDraws));
+            if (total <= 0 || f == null || total > f.length
+                    || (long) total * stride > raw.length || (long) total * stride > out.length) {
+                return;
+            }
+            int n = carryPictureRecords(raw, out, f, total, stride, self, sphere, standAt, uprightValue, c);
+            if (n > 0) {
+                pictureFrames++;
+                pictureRecords += n;
+            }
+        } catch (Throwable t) {
+            error("picture", t);
+        }
+    }
+
+    /** Pure: carries own (self-flagged) records from captured raw into scope-pass out by rigid transform c. */
+    public static int carryPictureRecords(float[] raw, float[] out, int[] flags, int total, int stride, int selfBit,
+            int sphere, int stand, int upright, Matrix4f c) {
+        if (raw == null || out == null || raw == out || flags == null || c == null || !c.isFinite()
+                || total <= 0 || stride < 16 || total > flags.length
+                || (long) total * stride > raw.length || (long) total * stride > out.length) {
+            return 0;
+        }
+        Matrix4f m = new Matrix4f();
+        Vector3f s = new Vector3f();
+        int n = 0;
+        for (int i = 0; i < total; i++) {
+            if ((flags[i] & selfBit) == 0) {
+                continue;
+            }
+            int o = i * stride;
+            m.set(raw, o);
+            c.mul(m, m).get(out, o);
+            if (sphere >= 0 && o + sphere + 2 < out.length && o + sphere + 2 < raw.length) {
+                c.transformPosition(s.set(raw[o + sphere], raw[o + sphere + 1], raw[o + sphere + 2]));
+                out[o + sphere] = s.x;
+                out[o + sphere + 1] = s.y;
+                out[o + sphere + 2] = s.z;
+            }
+            if (stand >= 0 && o + stand + 3 < out.length && o + stand + 3 < raw.length && raw[o + stand + 3] == upright) {
+                out[o + stand] = raw[o + stand] + m.m30() - raw[o + 12];
+                out[o + stand + 1] = raw[o + stand + 1] + m.m31() - raw[o + 13];
+                out[o + stand + 2] = raw[o + stand + 2] + m.m32() - raw[o + 14];
+            }
+            n++;
+        }
+        return n;
     }
 
     /**
@@ -1064,7 +1189,7 @@ public final class FpViewLatch {
     }
 
     /**
-     * The same with the eye the pose layer posed for (FB5 item 4, scene space; null: the frame's own camera at the
+     * The same with the eye the pose layer posed for (scene space; null: the frame's own camera at the
      * pose's look). The skeleton was posed about that eye; the drawing looks from the frame's camera: a step of the
      * walk or of the head between the eye's prediction and the capture is carried as well, not only the look's turn.
      */
@@ -1247,7 +1372,7 @@ public final class FpViewLatch {
     }
 
     /**
-     * W11 camera2 (items 2, 17): Viewpoint's crosshair pick (MousePick.read in WorldRenderer.drawWorld, right after
+     * Viewpoint's crosshair pick (MousePick.read in WorldRenderer.drawWorld, right after
      * far.gbuffer) samples the gbuffer depth at the screen centre; SELF drawn at the exit of ModelPass.gbuffer put the
      * weapon's depth there (CrosshairAim.shown 0.05-0.6 m, the 1P<->3P hold then turned Look.yaw round). SELF now waits
      * for the exit of that read: the read sees surfaces, models, vehicles and far shells as without our weapon, and every
@@ -1516,7 +1641,7 @@ public final class FpViewLatch {
         Object targetsObj = mpTargets.get(pass);
         Object batchesObj = mpBatches.get(pass);
         Object runsObj = mpRuns.get(pass);
-        // W12: snapshot the world before SELF so Viewpoint DoF cannot focus on the weapon.
+        // Snapshot the world before SELF so Viewpoint DoF cannot focus on the weapon.
         try { FpDepthOfField.beforeSelf(); } catch (Throwable ignored) { }
         targetsVelocity.invokeExact(targetsObj, true);
         progUse.invokeExact(gbufferProg);
@@ -1598,7 +1723,7 @@ public final class FpViewLatch {
     }
 
     /**
-     * FB7 item 4, W7, W9: whether near-band protection may stay on in ADS for the pose being drawn (FpPose.drawnPose):
+     * Whether near-band protection may stay on in ADS for the pose being drawn (FpPose.drawnPose):
      * true for every iron/built-in sight and for every optic whose own eyepiece aperture stays at or beyond the near
      * plane in that pose; false when an eyecup tube enters the near plane (so the 0.05 plane clips the eyecup).
      */
@@ -1610,7 +1735,7 @@ public final class FpViewLatch {
         return safe;
     }
 
-    /** QA (FB8 item 1, A/B in one run): false lets the main view's ADS clamp into the scope picture again, as before. */
+    /** QA (A/B in one run): false lets the main view's ADS clamp into the scope picture again, as before. */
     static volatile boolean pictureNear = true;
 
     private static int[] ensureInt(int[] arr, int need) {
@@ -2210,23 +2335,111 @@ public final class FpViewLatch {
 
     // ------------------------------------------------------------------ crosshair
 
-    /** Exit of View.crosshairSnapshot: no crosshair dot while the pose aims down sights or at the hip, only while the next shot is ours (FpAimRing.hides, W10 item 16). */
+    /** Exit of View.crosshairSnapshot: no crosshair dot while the pose aims down sights or at the hip, only while the next shot is ours. */
     public static void crosshair() {
         if (!ready && !detect()) {
             return;
         }
         try {
             IsoPlayer p = IsoPlayer.getInstance();
-            if (shown.getBoolean(null) && FpAimRing.hides(p)) {
+            if (shown.getBoolean(null) && (FpAimRing.hides(p) || FpAimRing.hidesActionReticle(p))) {
                 shown.setBoolean(null, false);
                 hidden++;
             }
+            steadyThirdPersonCrosshair();
         } catch (Throwable t) {
             error("crosshair", t);
         }
     }
 
-    /** QA (W11 oldpoint): Viewpoint's crosshair dot is drawn this frame - its own View.crosshairShown after every advice. */
+    static boolean shouldSteadyThirdPerson(IsoPlayer p) {
+        return ModLua.present() && enabled && ViewpointBridge.state() == 2 && !OldPointCompat.overhead()
+                && p != null && p.isAiming() && !FpAimRing.isWeaponOrReloadAction(p)
+                && p.getPrimaryHandItem() instanceof zombie.inventory.types.HandWeapon w
+                && ShotOwner.ourWeapon(p, w) && ShotOwner.nextShotOwned();
+    }
+
+    /**
+     * Preserves Viewpoint's 3P weapon sway and spread ring (View.ringX/Y, View.crosshairX/Y untouched) while fixing
+     * excessive jumps of the aim dot inside the ring:
+     * 1. Eliminates Gunplay.snapshot()'s 240 Hz render-frame zero-strobing (where View.swayRight/swayUp dropped to 0
+     *    between 60 Hz logic ticks) by reading Gunplay.sway.right/up directly and smoothing with a 25 ms filter + slew cap.
+     * 2. Keeps Gunplay.updated fresh during full-auto / burst shots owned by ShotOwner (where PatchShotOwner.Made skips
+     *    Gunplay.hitListMade) so Viewpoint never expires Gunplay.updated mid-burst and re-randomizes Sway.phases[].
+     */
+    public static void steadyThirdPersonCrosshair() {
+        if (!enabled || !ModLua.present() || ViewpointBridge.state() != 2) {
+            tpSmoothAt = 0L;
+            return;
+        }
+        try {
+            IsoPlayer p = IsoPlayer.getInstance();
+            if (!shouldSteadyThirdPerson(p)) {
+                tpSmoothAt = 0L;
+                return;
+            }
+            if (!tpSteadyReady && !detectTpSteady(FpViewLatch.class.getClassLoader())) {
+                return;
+            }
+            long now = System.nanoTime();
+            long updated = vpGunplayUpdated.getLong(null);
+            long shotAge = now - ShotOwner.lastOwnedShotNs;
+            if (ShotOwner.lastOwnedShotNs != 0L && shotAge >= 0L && shotAge < 220_000_000L
+                    && now - updated < 500_000_000L) {
+                long keep = now - 16_000_000L;
+                if (keep > updated) {
+                    vpGunplayUpdated.setLong(null, keep);
+                    updated = keep;
+                    tpBurstKeepalives++;
+                }
+            }
+            if (now - updated >= 250_000_000L) {
+                tpSmoothAt = 0L;
+                return;
+            }
+            Object swayObj = vpGunplaySway.get(null);
+            if (swayObj == null) {
+                return;
+            }
+            double rawR = vpSwayObjRight.getDouble(swayObj);
+            double rawU = vpSwayObjUp.getDouble(swayObj);
+            double ringR = Math.max(0.0, vpGunplayRing.getDouble(null));
+            double dt = tpSmoothAt == 0L ? -1.0 : (now - tpSmoothAt) * 1e-9;
+            tpSmoothAt = now;
+            if (dt <= 0.0 || dt > 0.15) {
+                tpSmoothRight = rawR;
+                tpSmoothUp = rawU;
+            } else {
+                double alpha = 1.0 - Math.exp(-dt / 0.025);
+                double dR = (rawR - tpSmoothRight) * alpha;
+                double dU = (rawU - tpSmoothUp) * alpha;
+                double step = Math.hypot(dR, dU);
+                double maxStep = Math.max(1e-5, Math.max(0.18, ringR * 3.5) * dt);
+                if (step > maxStep) {
+                    double k = maxStep / step;
+                    dR *= k;
+                    dU *= k;
+                }
+                tpSmoothRight += dR;
+                tpSmoothUp += dU;
+            }
+            if (ringR > 0.0) {
+                double rad = Math.hypot(tpSmoothRight, tpSmoothUp);
+                if (rad > ringR) {
+                    double k = ringR / rad;
+                    tpSmoothRight *= k;
+                    tpSmoothUp *= k;
+                }
+            }
+            vpSwayRight.setFloat(null, (float) tpSmoothRight);
+            vpSwayUp.setFloat(null, (float) tpSmoothUp);
+            tpSteadied++;
+        } catch (Throwable t) {
+            tpSteadyReady = false;
+        }
+    }
+
+    /** QA: Viewpoint's crosshair dot is drawn this frame - its own View.crosshairShown after every advice. */
     public static boolean crosshairShown() {
         try {
             return shown != null && shown.getBoolean(null);
@@ -2246,18 +2459,20 @@ public final class FpViewLatch {
         }
         return String.format(Locale.ROOT, "status=%s nearStatus=%s enabled=%b clamp=%b nearestWins=%b draws=%d latched=%d records=%d previous=%d cuts=%d misses=%d clamps=%d adsClamps=%d"
                         + " bandPasses=%d nearDraws=%d selfAt=%d/%d/%d/%d rebinds=%d irisSelf=%d/%d hidden=%d errors=%d maxDeg=%.4f meanDeg=%.4f lastDeg=%.4f,%.4f eyeLatch=%b eyeShifts=%d eyeCuts=%d"
-                        + " maxShiftCm=%.3f meanShiftCm=%.3f lastShiftCm=%.3f freeLooks=%d blended=%b blendedFrames=%d blendedLerps=%d recent=%s%s%s",
+                        + " maxShiftCm=%.3f meanShiftCm=%.3f lastShiftCm=%.3f freeLooks=%d blended=%b blendedFrames=%d blendedLerps=%d pictureFrames=%d pictureRecords=%d recent=%s%s%s",
                 status, nearStatus, enabled, clamp, nearestWins, draws, latched, records, previousCarried, cuts, misses, clamps, adsClamps,
                 bandPasses, nearDraws, selfAtGbuffer, selfAtRead, selfByFallback, selfMissed, selfRebinds, irisSelfAtRead, irisSelfMissed, hidden, errors, maxDeg,
                 latched == 0 ? 0 : sumDeg / latched, lastYawDeg, lastPitchDeg, eyeLatch, eyeShifts, eyeCuts, maxShiftCm,
-                eyeShifts == 0 ? 0 : sumShiftCm / eyeShifts, lastShiftCm, freeLooks, ViewpointBridge.blended(), blendedFrames, blendedLerps, h,
+                eyeShifts == 0 ? 0 : sumShiftCm / eyeShifts, lastShiftCm, freeLooks, ViewpointBridge.blended(), blendedFrames, blendedLerps, pictureFrames, pictureRecords, h,
                 lastError.isEmpty() ? "" : " last=" + lastError,
                 lastNearError.isEmpty() ? "" : " lastNear=" + lastNearError);
     }
 
     public static void reset() {
-        draws = latched = records = previousCarried = cuts = misses = clamps = adsClamps = bandPasses = nearDraws = selfAtGbuffer = selfAtRead = selfByFallback = selfMissed = selfRebinds = irisSelfAtRead = irisSelfMissed = hidden = eyeShifts = eyeCuts = freeLooks = 0;
-        blendedFrames = blendedLerps = 0;
+        draws = latched = records = previousCarried = cuts = misses = clamps = adsClamps = bandPasses = nearDraws = selfAtGbuffer = selfAtRead = selfByFallback = selfMissed = selfRebinds = irisSelfAtRead = irisSelfMissed = hidden = eyeShifts = eyeCuts = freeLooks = tpSteadied = 0;
+        blendedFrames = blendedLerps = pictureFrames = pictureRecords = 0;
+        tpBurstKeepalives = 0;
+        tpSmoothAt = 0;
         maxDeg = sumDeg = lastYawDeg = lastPitchDeg = lastShiftCm = maxShiftCm = sumShiftCm = 0;
         historyAt = 0;
     }

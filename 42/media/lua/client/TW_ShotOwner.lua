@@ -12,7 +12,7 @@ local options=PZAPI.ModOptions:getOptions('EscapeFromZomboidFirearms')
 local mode=options:addComboBox('ViewpointBallistics',getText('UI_TW_ViewpointBallistics'),getText('UI_TW_ViewpointBallistics_tooltip'))
 mode:addItem(getText('UI_TW_ViewpointBallisticsOff'))
 mode:addItem(getText('UI_TW_ViewpointBallisticsShadow'))
--- Live by default in single player (user decision 6, after the clean game and the native MP run);
+-- Live by default in single player (6, after the clean game and the native MP run);
 -- MP always follows the replicated server sandbox policy below (live needs the server companion).
 mode:addItem(getText('UI_TW_ViewpointBallisticsLive'),true)
 options:addTickBox('IsometricBallistics',getText('UI_TW_IsometricBallistics'),false,getText('UI_TW_IsometricBallistics_tooltip'))
@@ -21,7 +21,7 @@ options:addTickBox('IsometricBallistics',getText('UI_TW_IsometricBallistics'),fa
 local pushed
 
 -- The mod ballistics in the isometric view: in single player the client option IsometricBallistics; in MP the server
--- decides for every player (sandbox ViewpointBallistics 4, "Live: Viewpoint and isometric", W10 srvlive).
+-- decides for every player (sandbox ViewpointBallistics 4, "Live: Viewpoint and isometric").
 function M.isometric()
     if isClient()==true then
         local sandbox=SandboxVars and SandboxVars.EscapeFromZomboidFirearms
@@ -52,7 +52,7 @@ function M.options()
         live=value==3 or value==4
     end
     local mp=isClient()==true
-    -- Java only on a change (player report 23.10.2026: every tick); ShotOwner.options with the same values does nothing.
+    -- Java only on a change (every tick); ShotOwner.options with the same values does nothing.
     if M.memoOff or not pushed or pushed[1]~=on or pushed[2]~=live or pushed[3]~=mp then
         TWZB.shotOptions(on,live,mp);pushed={on,live,mp}
     end
@@ -60,10 +60,10 @@ function M.options()
 end
 
 -- shot-alignment:start (generated and checked by tools/check_shot_owner.py)
--- Source assets/viewpoint_optics.json SHA256=a5679923d8f08a09b2ebeec5a8aceff08fed9317a79e9ae90b254e592d4adb20
+-- Source assets/viewpoint_optics.json SHA256=a0ffb20b04f048e2d407afb621f057ea7943b884c78c416d9b432008120b3f9d
 -- Original supplemental datum: {}
 -- Item-local PZ model units; the same mount datum, basis and scale as existing models.
-local ALIGN_SOURCE_SHA256="a5679923d8f08a09b2ebeec5a8aceff08fed9317a79e9ae90b254e592d4adb20"
+local ALIGN_SOURCE_SHA256="a0ffb20b04f048e2d407afb621f057ea7943b884c78c416d9b432008120b3f9d"
 local ALIGN={}
 ALIGN["54491c4f4bdc2db1078b4568"]={rear={5.223e-05,0.20214608,0.03295022}}
 ALIGN["55801eed4bdc2d89578b4588"]={front={-0.00021965,0.52244901,0.03214234}}
@@ -265,6 +265,25 @@ ALIGN["674fe8cf4472d471fb0f07df"]={rear={-0.00010778,-0.00815698,0.0097829}}
 ALIGN["674fe8dd362ea1f88b0e2792"]={front={0.0,0.00095234,0.00696537}}
 ALIGN["674fe9a75e51f1c47c04ec23"]={front={-1.989e-05,0.21973048,0.02521941}}
 ALIGN["676bf44c5539167c3603e869"]={front={-0.00021962,0.208355,0.09281356},rear={-0.00021962,0.05171337,0.09552954}}
+ALIGN["67c5422726265106dd0697a2"]={rear={0.0,-0.00479227,0.00814951}}
+ALIGN["67c54270b032bbdb530201c2"]={front={1e-08,0.00738979,0.00729962}}
+ALIGN["67c5427eac40c364490664f6"]={front={0.0,0.00273398,0.01215471}}
+ALIGN["67c5428ab032bbdb530201c4"]={rear={-1e-08,-0.03147922,0.00675624}}
+ALIGN["680b87fc9402a78e7504a057"]={front={1e-08,0.01299603,0.01771124}}
+ALIGN["680b884f1a335f66240ecde7"]={rear={1.092e-05,-0.04593096,0.01761771}}
+ALIGN["68540a07961c6f351f04d917"]={front={1.347e-05,0.35591929,0.01467288},rear={1.347e-05,0.09454487,0.0146563}}
+ALIGN["68540a100103119fd00e115a"]={front={1.347e-05,0.41553221,0.0109675},rear={1.35e-05,-0.16693214,0.01306775}}
+ALIGN["689166b6c2d6fa42e7044756"]={front={-2.625e-05,0.25043082,0.03148378}}
+ALIGN["68a63b90e1fb670852024659"]={rear={-8.78e-06,-0.07882305,0.05087485}}
+ALIGN["68a63b9b8e1fe612970728f7"]={rear={-8.78e-06,-0.08385089,0.05067487}}
+ALIGN["68a63d3c8e977b40b2032286"]={rear={-5.64e-06,-0.0126903,0.01879263}}
+ALIGN["68caad70269e10396503ad00"]={rear={6.43e-06,-0.01202579,0.019391}}
+ALIGN["6981d72ed009ad83920da43a"]={front={-1.989e-05,0.21973038,0.02521941}}
+ALIGN["69f9f0a86b45e1d5210c6955"]={rear={1e-08,-0.00261942,0.01480724}}
+ALIGN["6a15785370efdef7be017253"]={front={0.0,-0.00098041,0.02106796}}
+ALIGN["6a1578658d059ca69c0a7853"]={rear={-1e-08,-0.00779713,0.02075006}}
+ALIGN["6a3ceacd8ce058e3a2059b28"]={rear={0.0,-0.01111399,0.02125901}}
+ALIGN["6a3ceadb6280cb85bc03f99a"]={front={-1.313e-05,-0.01081875,0.02125904}}
 ALIGN["5ae30e795acfc408fb139a0b"]={front={-3.037e-05,0.01827494,0.04164976}}
 -- shot-alignment:end
 
@@ -397,7 +416,7 @@ function M.params(player,gun)
     local sightFrame=view and TWFirstPersonPose and TWFirstPersonPose.sightFrame
     local frame,kind=view and view.frame,view and view.kind
     local ironSig=view and view.ironAlignment and view.ironAlignment.signature or nil
-    -- Player report 23.10.2026 (0.72 ms every tick with a weapon in hand): the request, its sight camera and the iron
+    -- (0.72 ms every tick with a weapon in hand): the request, its sight camera and the iron
     -- alignment (a sort and a placement per part) were rebuilt every tick. Now only when an input changes: the identity
     -- (the snapshot's tree and parts), the geometry, each value below and the sight frame by value. Java re-reads
     -- the same table every tick and so keeps its stamp fresh.

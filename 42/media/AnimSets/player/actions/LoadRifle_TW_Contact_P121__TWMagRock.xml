@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="95626b30-4bce-5ab4-bfda-90ba4c04c1ea">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>rock</m_StringValue>
+	</m_Conditions>
+	<m_Name>LoadRifle_TW_Contact_P121__TWMagRock</m_Name>
+	<m_AnimName>TW_Contact_P121_MagRock_Reload_Rifle_Load</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_ConditionPriority>105</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>GunworksGripAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>TW_Contact_P121</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="b36fdded-77e8-5297-a378-4bb8ed3cd67b">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="8cb8bf3a-7365-50d1-a9ab-7c51e6a0e0d9">
+		<m_Name>WeaponReloadType</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>boltaction</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="7bbe9606-7c5b-5c53-b1d9-4a9f9f186ee4">
+		<m_Name>isLoading</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="cda17195-9c13-5708-b785-8f5f297ee979">
+		<m_EventName>loadFinished</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="ab13998e-bba0-57ee-91b8-6a7748bb7fc3">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.602</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="6e2e6cd0-a302-5e14-b2cc-8e922bb291eb">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>insertAmmoStart</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="79e33373-724a-586d-b430-57c45ee3d6ba">
+		<m_EventName>TWMagDraw</m_EventName>
+		<m_TimePc>0.08</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="567a5505-1f82-5b5d-a61f-c11758becd6d">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.602</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

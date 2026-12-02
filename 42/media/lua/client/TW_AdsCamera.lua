@@ -7,10 +7,10 @@ local R=require('TW/Runtime')
 local Sight=require('TW/SightState')
 local options=PZAPI.ModOptions:getOptions('EscapeFromZomboidFirearms')
 options:addTickBox('AdsCamera',getText('UI_TW_AdsCamera'),true,getText('UI_TW_AdsCamera_tooltip'))
--- FB2 (17.10.2026): share of Tarkov's narrowing (item 9, default a quarter) and no crosshair dot while aiming (item 3).
--- FB3 (18.10.2026, item 3): the share in percent, separately for irons/collimators and optical sights
+-- Share of Tarkov's narrowing (default a quarter) and no crosshair dot while aiming.
+-- The share in percent, separately for irons/collimators and optical sights
 -- (it was one 0..1 slider 'AdsCameraNarrowing'; TW_OptionsLayout carries a saved value over once).
--- W11 (item 16): irons/collimators scale widened to 50 deg (floored at 35 deg) with default 30 % (= 15 deg, the former 100 %); optics stay at 25 %.
+-- irons/collimators scale widened to 50 deg (floored at 35 deg) with default 30 % (= 15 deg, the former 100 %); optics stay at 25 %.
 options:addSlider('AdsNarrowIron',getText('UI_TW_AdsNarrowIron'),0,100,5,30)
 options:addSlider('AdsNarrowOptic',getText('UI_TW_AdsNarrowOptic'),0,100,5,25)
 options:addTickBox('AdsHideCrosshair',getText('UI_TW_AdsHideCrosshair'),true,getText('UI_TW_AdsHideCrosshair_tooltip'))
@@ -35,7 +35,7 @@ local function off(p)
     if M.sent[p] then TWZB.adsCameraOff(p);M.sent[p]=nil end
 end
 
--- One function for every tick, not a new closure (player report 23.10.2026).
+-- One function for every tick, not a new closure.
 local function state(p,gun)
     local view=Sight.current(p)
     local optical=M.optical(view)

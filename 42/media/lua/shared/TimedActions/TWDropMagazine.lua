@@ -1,20 +1,19 @@
 -- Quick reload, as Tarkov's double-tap: the inserted magazine is pulled out and dropped at the
--- character's feet instead of going back into the inventory (user 2026-10-16: "tactical reload
--- with the magazine dropped"). Derived from the vanilla eject so every hook on it (Gunworks
+-- character's feet instead of going back into the inventory. Derived from the vanilla eject so every hook on it (Gunworks
 -- magazine profiles, ammo lists, visual attachment; TW_ReloadVisual) still runs; the anim
 -- variable TWMagDrop picks the class's drop node (Tarkov <weapon>_mag_out_all), which falls back
 -- to the ordinary magazine-out node where a class has none. The eject takes DROP_SCALE of the
 -- vanilla time (Tarkov: mag_out_all 1.0 s against mag_out 1.43 s). The next magazine is queued by
 -- the caller (TW_ReloadRadial.quickReload).
 require 'TimedActions/ISEjectMagazine'
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 
 TWDropMagazine = ISEjectMagazine:derive('TWDropMagazine')
 
 local DROP_SCALE = 0.7
 
 function TWDropMagazine:start()
-    -- W8 animopt (the user's item 9): with this view's option on the vanilla magazine-out clip plays, no drop node.
+    -- With this view's option on the vanilla magazine-out clip plays, no drop node.
     if Anim.poses(self.character) then self:setAnimVariable('TWMagDrop', true) end
     return ISEjectMagazine.start(self)
 end

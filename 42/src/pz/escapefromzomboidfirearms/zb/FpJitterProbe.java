@@ -9,8 +9,7 @@ import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 /**
- * QA only (FB4, 19.10.2026, user's item 4: "the sight still trembles while aiming at objects and the
- * weapon teleports on sharp turns"): where the drawn weapon leaves its place in the camera. Off unless
+ * QA only: where the drawn weapon leaves its place in the camera. Off unless
  * TWZB.jitterProbe(true); three rings, each the last N events of one thread:
  *
  *   pose     FpPose.eye, main thread, every animation update of the local layer: the eye frame used
@@ -37,11 +36,11 @@ public final class FpJitterProbe {
     // draw ring: number, kind (0 none, 1 latched, 2 cut, 3 stale), dyDeg, dpDeg, weapon camera (x,y,z), drawYawDeg
     static final double[] draw = new double[N * 8];
     static int drawAt;
-    // eye ring (FB5 item 4): number, the frame's camera at the capture's look (scene x,y,z), the posed eye (scene x,y,z;
+    // eye ring: number, the frame's camera at the capture's look (scene x,y,z), the posed eye (scene x,y,z;
     // NaN without one), the character (x, y tiles, z levels), rendered angle degrees, world frame
     static final double[] eye = new double[N * 12];
     static int eyeAt;
-    // reach ring (FB5 item 4): world frame, the weapon (Prop1) in the eye frame before the reach corrections (cm x,y,z) and
+    // reach ring: world frame, the weapon (Prop1) in the eye frame before the reach corrections (cm x,y,z) and
     // after them (cm x,y,z), the high-ready pull (cm), the slide back (cm), body turn and pitch (degrees), support hand miss (cm)
     static final double[] reach = new double[N * 12];
     static int reachAt;
@@ -58,7 +57,7 @@ public final class FpJitterProbe {
         poseAt = captureAt = drawAt = eyeAt = reachAt = blendAt = 0;
     }
 
-    /** FB5 item 4: one first-person pose of the local layer - the weapon before and after the reach corrections (eye frame). */
+    /** One first-person pose of the local layer - the weapon before and after the reach corrections (eye frame). */
     static synchronized void reach(double[] before, double[] after, double pullCm, double slideCm, double turn, double pitch, double missCm) {
         if (!on) {
             return;
@@ -76,7 +75,7 @@ public final class FpJitterProbe {
         reach[k + 11] = missCm;
     }
 
-    /** FB5 item 4: a first-person capture's camera (at the look of the moment), the posed eye and the character's placement. */
+    /** A first-person capture's camera (at the look of the moment), the posed eye and the character's placement. */
     static synchronized void eye(Object frame, long number, float[] posed, double x, double y, double z, double angle) {
         if (!on) {
             return;

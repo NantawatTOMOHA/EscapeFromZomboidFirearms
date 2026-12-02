@@ -17,15 +17,14 @@ import zombie.iso.IsoCamera;
  * and the raise/lower clock; this layer reads its ADS progress, never changes that pose.
  * Returning the adapted FOV before projection also keeps the main scene, glass and PIP
  * ocular projection together. The secondary scope camera retains its source FOV.
- * The user's share of Tarkov's narrowing (FB2 item 9, 17.10.2026: "strongly reduce" it; at
+ * The user's share of Tarkov's narrowing (it; at
  * Viewpoint's vFOV 90 Tarkov's optic 35 degrees was a 55 degree squeeze) scales the delta:
  * 0 keeps the user FOV, 1 is Tarkov's own camera. While the pose aims, Viewpoint's crosshair
- * dot is hidden (FB2 item 3, FpViewLatch.Crosshair). FB3 (user's item 3, 18.10.2026: "make the
- * narrowing configurable"): irons/collimators and optical sights have separate shares.
+ * dot is hidden. Irons/collimators and optical sights have separate shares.
  */
 public final class FpAdsCamera {
     static final double IRON_DELTA = 50, IRON_MIN_FOV = 35, OPTIC_FOV = 35;
-    /** Default share of ADS narrowing: 30 % for irons/collimators (0.30 x 50 = 15 deg, W11 item 16) and 25 % for optics (FB3 item 3). */
+    /** Default share of ADS narrowing: 30 % for irons/collimators (0.30 x 50 = 15 deg) and 25 % for optics. */
     static final double NARROWING = 0.25, NARROWING_IRON = 0.30;
     static final long STALE_NS = 500_000_000L;
     public static volatile boolean enabled = true;
@@ -199,7 +198,7 @@ public final class FpAdsCamera {
             p.seconds = seconds;
             p.fov = p.track.sample(p.base, p.optical, p.weight, seconds, dt);
             calls++;
-            // W10 item 11: the camera-zoom picture of a magnifying optic narrows on to the sight's magnification at the
+            // The camera-zoom picture of a magnifying optic narrows on to the sight's magnification at the
             // end of the raise (ScopePipZoom; the aimed FOV itself, exactly, while nothing is zoomed).
             double shown = ScopePipZoom.fov(c, p.fov, p.weight, dt);
             // Keep the exact original bit pattern outside ADS, including while a channel transition is running.

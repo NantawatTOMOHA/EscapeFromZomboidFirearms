@@ -1,6 +1,4 @@
--- Tarkov's mouse sensitivity in Viewpoint's first person (W10 user item 9, 27.10.2026: "add sensitivity
--- options and a separate sensitivity in the sight depending on magnification - if Tarkov already has it,
--- use its logic"). Read the formula and its source in TW/Sensitivity.lua.
+-- Apply Tarkov's mouse sensitivity in Viewpoint's first person. See TW/Sensitivity.lua for the formula.
 --
 -- Three options on the Viewpoint page, section Aiming:
 --   Mouse sensitivity      multiplier of Viewpoint's first person look when not aiming (default 1: today's);
@@ -56,7 +54,7 @@ function M.factor(p,view,fov)
     return S.effective(p and p:isAiming() and true or false,view,fov,M.options())
 end
 
--- One function for every tick, not a new closure (player report 23.10.2026).
+-- One function for every tick, not a new closure.
 local function state(p,gun)
     local view=Sight.current(p)
     local spec=M.options()

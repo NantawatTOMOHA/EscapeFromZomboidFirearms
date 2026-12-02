@@ -12,7 +12,7 @@ import zombie.audio.GameSound;
 import zombie.audio.GameSoundClip;
 
 /**
- * Per-client volume of the mod's own sounds (W10, the player's item 20: an "Audio" page with sliders for
+ * Per-client volume of the mod's own sounds (an "Audio" page with sliders for
  * gunshots, reloading, the bolt, loading magazines and so on).
  *
  * <p>The engine has one per-sound multiplier that every playback path reads each tick:
@@ -109,7 +109,21 @@ public final class SoundVolume {
         if (exact instanceof String value) return value;
         if (event == null) return null;
         Object value = table(rules, name.startsWith("TW_Utility_") ? "utility" : "suffix").rawget(event);
-        return value instanceof String text ? text : null;
+        if (value instanceof String text) return text;
+        return name.startsWith("TW_Utility_") ? utilityRule(rules, event) : null;
+    }
+
+    /** TW_Audio's fallback for a utility event outside the exact table: its prefix rules in order, then its part rules in order. */
+    private static String utilityRule(KahluaTable rules, String event) {
+        KahluaTable rows = table(rules, "utilityPrefixes");
+        for (int i = 1; rows != null && rows.rawget(i) instanceof KahluaTable row; i++) {
+            if (row.rawget(1) instanceof String prefix && event.startsWith(prefix) && row.rawget(2) instanceof String category) return category;
+        }
+        rows = table(rules, "utilityParts");
+        for (int i = 1; rows != null && rows.rawget(i) instanceof KahluaTable row; i++) {
+            if (row.rawget(1) instanceof String part && event.contains(part) && row.rawget(2) instanceof String category) return category;
+        }
+        return null;
     }
 
     /**

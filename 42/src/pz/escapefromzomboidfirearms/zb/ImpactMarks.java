@@ -49,7 +49,7 @@ public final class ImpactMarks {
     /** The visible surface of a contact: its sprite name and the material properties it authors. */
     record Surface(String sprite,String materialType,String material) {}
     /**
-     * Item 3 of wave W8 (25.10.2026, "there are no bullet holes on a big list of surfaces"): the cosmetic
+     * The cosmetic
      * resolution needs the surface's own authored material, but a contact only carries a class token.  A real
      * vanilla wall is an `unmeasured-opaque-edge` contact, so it has neither an object nor a sprite; the mark
      * is placed on the wall face that the cell edge belongs to.  Everything here is a read of the loaded cell.
@@ -189,6 +189,9 @@ public final class ImpactMarks {
         errors++;
         if (!failed) { failed=true;reason=t.toString();STORE.clear();System.out.println("[TW-IMPACT] disabled: "+reason); }
     }
+    /** Every outcome a shot's contact reports: TarkovPenetration.Outcome and ShotPenetration's own (tools/check_impact_outcomes.py). */
+    static final List<String> OUTCOMES=List.of("STOP","CONTINUE","RICOCHET","FRAGMENT","GRENADE_CHAIN_FENCE",
+            "UNKNOWN_STOP","CONTACT_BUDGET_STOP","BRANCH_BUDGET_STOP");
     public record Event(String id,String preset,Pz point,Vec3 normal,Vec3 incoming,String outcome,
                         boolean forward,boolean vehicle,long seed,boolean sound,boolean decal) {
         public Event(String id,String preset,Pz point,Vec3 normal,Vec3 incoming,String outcome,
@@ -198,7 +201,7 @@ public final class ImpactMarks {
         public Event {
             if (id==null || id.isEmpty() || id.length()>256 || preset==null || ImpactData.profile(preset)==null
                     || point==null || normal==null || incoming==null
-                    || sound && !forward || !(outcome!=null && List.of("STOP","CONTINUE","RICOCHET","FRAGMENT","UNKNOWN_STOP").contains(outcome)))
+                    || sound && !forward || !(outcome!=null && OUTCOMES.contains(outcome)))
                 throw new IllegalArgumentException("Unproven impact");
             unit(normal);unit(incoming);
         }
@@ -227,7 +230,7 @@ public final class ImpactMarks {
             }
             tangent=t;bitangent=b;
             center=e.point().offset(e.normal().times((float)OFFSET_METRES));
-            // Performance pass 23.10.2026: a mark never changes - its corners once, by the very same arithmetic.
+            // A mark never changes - its corners once, by the very same arithmetic.
             double[] result=new double[12];
             int[][] signs={{-1,-1},{1,-1},{1,1},{-1,1}};
             for (int i=0;i<4;i++) {
@@ -254,7 +257,7 @@ public final class ImpactMarks {
         public final double born,life,size,limit;
         public final Vec3 initialVelocity;
         public Vec3 velocity;
-        // Performance pass 23.10.2026: the offsets as floats, the velocity as floats inside a step loop; the same float
+        // The offsets as floats, the velocity as floats inside a step loop; the same float
         // operations in the same order as the Vec3 ones, each new value checked finite as a Vec3 checks it.
         private float ox,oy,oz,px,py,pz;
         private double updated,previousTime;
@@ -382,7 +385,7 @@ public final class ImpactMarks {
         public synchronized List<Mark> marks() { return List.copyOf(marks); }
         public synchronized List<Particle> particles() { return List.copyOf(particles); }
         /**
-         * Performance pass 23.10.2026: the same snapshot as marks()/particles() (taken under the lock) into a reused
+         * The same snapshot as marks/particles (taken under the lock) into a reused
          * array, null after the last; a larger array when it does not fit.
          */
         public synchronized Mark[] marks(Mark[] into) { return marks.toArray(into); }
@@ -391,7 +394,7 @@ public final class ImpactMarks {
         public synchronized void advance(double delta,Predicate<Event> loaded) {
             if (!Double.isFinite(delta) || delta<0) throw new IllegalArgumentException("Impact clock");
             time+=delta;
-            // Performance pass 23.10.2026: one test per event within this call (the particles of a contact lie
+            // One test per event within this call (the particles of a contact lie
             // together; the world does not change during it).
             testing=loaded;tested=null;
             try {

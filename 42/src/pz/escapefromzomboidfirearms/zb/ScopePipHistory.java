@@ -25,7 +25,7 @@ final class ScopePipHistory {
     private int[] timer;
     private boolean timerPending;
     /**
-     * Performance pass 23.10.2026: the program's uniform locations, looked up once per linked program (eight
+     * The program's uniform locations, looked up once per linked program (eight
      * glGetUniformLocation by name every scope frame before); indices follow the names.
      */
     private static final int CURRENT_IMAGE = 0, CURRENT_DEPTH = 1, HISTORY_IMAGE = 2, HISTORY_DEPTH = 3, HISTORY_ON = 4,
@@ -181,7 +181,7 @@ final class ScopePipHistory {
         GL33.glBindSampler(unit, sampler);
     }
 
-    /** Performance pass 23.10.2026: timed only while the perf probe runs (info() alone reads the result). */
+    /** Timed only while the perf probe runs (info alone reads the result). */
     private boolean beginTiming() {
         if (!PerfProbe.enabled()) {
             timerPending = false;

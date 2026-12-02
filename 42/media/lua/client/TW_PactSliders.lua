@@ -1,5 +1,4 @@
--- NATO / Warsaw Pact sliders of the sandbox options (user 21.10.2026: "a slider with NATO on one side
--- and the Warsaw Pact on the other; moving it shifts the loot towards those countries"). The four
+-- NATO / Warsaw Pact sliders of the sandbox options. The four
 -- options of TW/Data/Loot.pactOption (PactLoot, PactStateLoot, PactStatePeople, PactPeople)
 -- are doubles -10..10 (0 half and half, a step 5 of every 100 weapons: TW/Loot.pactShare), which B42
 -- draws as text boxes. In the three screens that edit sandbox options -

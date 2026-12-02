@@ -10,7 +10,7 @@ public final class ReticleRendererHud {
     private static volatile Object info = "hudReady=false hudPath=inactive";
     private ReticleRendererHud() { }
 
-    /** Performance pass 23.10.2026: a thermal HUD mark's info values; its String.format ran every thermal scope frame. */
+    /** A thermal HUD mark's info values; its String.format ran every thermal scope frame. */
     private record Fitted(boolean fits, ReticleRendererHudData.Row row, float scale) {
         @Override public String toString() {
             return "hudReady=" + fits + " hudPath=" + row.path() + " hudBinding=" + row.binding()

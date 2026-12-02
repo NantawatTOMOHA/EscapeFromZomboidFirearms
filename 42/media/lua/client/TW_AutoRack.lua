@@ -1,5 +1,4 @@
--- W10 rack (the user's item 7, 27.10.2026): "Затвор иногда автоматически не передёргивается при полном опустошении
--- магазина и патронника". The option "rack the bolt automatically after a reload", on by default (today's behaviour),
+-- The option "rack the bolt automatically after a reload", on by default (today's behaviour),
 -- and the two reconcilers that make the automatic rack of the mod's own reloads reliable (TW/AutoRack.lua holds the
 -- state and the decision).
 --
@@ -8,7 +7,7 @@
 -- those two with the same conditions). Each of them adds the rack with ISTimedActionQueue.addAfter(self, ...) - which
 -- silently does nothing when the action is no longer in the queue - and only when its own condition holds at the
 -- instant the animation event arrives. When it does not, the weapon keeps a loaded magazine, an empty chamber and no
--- rack: the player's report. TW/AutoRack.lua is asked at the end of both actions:
+-- rack. TW/AutoRack.lua checks this at the end of both actions:
 --   option on   the reload completed, the chamber is empty, there are rounds to chamber and no rack is queued => rack;
 --   option off  the rack this reload has just queued behind itself (it has not started yet) is taken out again, so the
 --               chamber stays empty and the player racks by hand, like Tarkov.
@@ -16,7 +15,7 @@
 -- player's own rack key, a jam - is never touched. The option is a client setting: nothing is synchronised and the
 -- chamber state travels exactly as before.
 --
--- The rack after a shot (the player's report of 30.10.2026: pump shotguns and bolt-action rifles no longer racked
+-- The rack after a shot (pump shotguns and bolt-action rifles no longer racked
 -- after each shot). Another mod can take the game's after-shot rack away - Hardship: Inertia's sandbox option
 -- "Manual cycling" (on by default) removes the game's listener of OnPlayerAttackFinished. With the option on, the
 -- mod's weapons that rack after a shot get that one rack back: the listener below notes the attack, and on the next

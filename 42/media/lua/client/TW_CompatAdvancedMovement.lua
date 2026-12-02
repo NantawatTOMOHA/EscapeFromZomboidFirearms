@@ -1,4 +1,4 @@
--- Compatibility with Viewpoint Advanced Movement (player item 10, W9, 26.10.2026):
+-- Compatibility with Viewpoint Advanced Movement:
 -- Project Zomboid Workshop 3812702301, mod ids ViewpointAdvancedMovement, ViewpointAdvancedMovementServer
 -- and ViewpointClassicCamera, version 1.4.18, Java package com.viewpointmovement, read-only at
 -- D:\SteamLibrary\steamapps\workshop\content\108600\3812702301\mods.
@@ -11,7 +11,7 @@
 -- the face. This file only tells our layers which stance owns the arms; detection is by mod id and the
 -- add-on's public Lua API, never by mod order.
 --
--- Rules (coordinator-approved, W9-advmove):
+-- Rules:
 --   * climb, hang, window vault, getting down/up, rolling: aiming is impossible there - the arms and weapon
 --     are Advanced Movement's, our first-person pose fades out (TWAdvMoveYield read by FpPose.bodyState).
 --   * lying still (front or back): aiming works in Advanced Movement, so our pose keeps it - the sight is put

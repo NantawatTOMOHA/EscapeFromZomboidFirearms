@@ -6,6 +6,7 @@
 require('Vehicles/ISUI/ISUI3DScene')
 local C=require('TW/Core')
 local Render=require('TW/Render')
+local ZoomRings=require('TW/Data/ZoomRings')
 
 TWTarkovScene=ISUI3DScene:derive('TWTarkovScene')
 function TWTarkovScene:java1(method,a) return self.javaObject:fromLua1(method,a) end
@@ -68,9 +69,8 @@ function TWTarkovScene:applyView()
     self:java3('setViewRotation',self.pitch,self.yaw,0)
     self:changed()
 end
--- The live screens show the weapon's own render copy; the builds screen a pool copy configured for
--- the draft. The weapon instance is never touched here.
-function TWTarkovScene:setAssembly(key,tree,entries,modelName,keepView)
+-- The model script supplies the anchors for the entries in this window's assembly.
+function TWTarkovScene:setAssembly(key,tree,entries,modelName,keepView,partTpl)
     for i=#self.modelIds,1,-1 do self:java1('removeModel',self.modelIds[i]) end
     self.modelIds={}
     self:java2('createModel','weapon',modelName)
@@ -79,23 +79,48 @@ function TWTarkovScene:setAssembly(key,tree,entries,modelName,keepView)
     -- shows them upright, in the logical root space.
     if C.renderRoll(key) then self:java1('getObjectRotation','weapon'):set(-90.0,180.0,90.0)
     else self:java1('getObjectRotation','weapon'):set(-90.0,0.0,-90.0) end
-    -- FB8 item 2 (22.10.2026: "the weapon and its mount points are mirrored in the builder, a module on the left mount
-    -- shows on the right one in game, the charging handle on the wrong side"): Tarkov's left-handed models come over
+    -- Tarkov's left-handed models come over
     -- unreflected (model_config.PZ_SOURCE_BASIS), and the game's camera mirrors them back (ModelCamera.Begin scales
     -- X by -1.5; model +X is the weapon's physical left). UI3DScene has no such mirror: the builder drew the left
     -- side as the right. The weapon object mirrors its model X the same way; parts inherit it from their parent.
     self:java1('getObjectScale','weapon'):set(-1.0,1.0,1.0)
     self.modelIds[1]='weapon'
+    local function place(id,entry)
+        if partTpl then
+            local offset,rotation,scale=C.attachmentValues(C.partPlacement(partTpl,tree,entry.path))
+            self:java4('setObjectParent',id,'origin','weapon','origin')
+            self:java1('getObjectTranslation',id):set(offset[1],offset[2],offset[3])
+            self:java1('getObjectRotation',id):set(rotation[1],rotation[2],rotation[3])
+            self:java1('getObjectScale',id):set(scale,scale,scale)
+        else
+            self:java4('setObjectParent',id,'origin','weapon',Render.anchorName(entry.tpl,entry.copy))
+        end
+    end
     for index,e in ipairs(entries) do
         local id='part'..index
-        -- A folded sight or a sight mode is its own model (TW/GeometryState).
-        self:java2('createModel',id,'EscapeFromZomboidFirearms.M_'..e.tpl..(e.state and '_'..e.state or ''))
-        self:java2('setModelWeaponRotationHack',id,false)
-        self:java4('setObjectParent',id,'origin','weapon',Render.anchorName(e.tpl,e.copy))
-        self.modelIds[#self.modelIds+1]=id
+        local zr=ZoomRings and ZoomRings[e.tpl]
+        local zv=zr and zr.variants and zr.variants[e.state or 'base']
+        if zv and zv.body and zv.ring then
+            -- Variable-zoom optics split their moving magnification ring from the static body (TW/Data/ZoomRings).
+            self:java2('createModel',id,'EscapeFromZomboidFirearms.'..zv.body.model)
+            self:java2('setModelWeaponRotationHack',id,false)
+            place(id,e)
+            self.modelIds[#self.modelIds+1]=id
+            local ringId=id..'_ring'
+            self:java2('createModel',ringId,'EscapeFromZomboidFirearms.'..zv.ring.model)
+            self:java2('setModelWeaponRotationHack',ringId,false)
+            self:java4('setObjectParent',ringId,'origin',id,'origin')
+            self.modelIds[#self.modelIds+1]=ringId
+        else
+            -- A folded sight or a sight mode is its own model (TW/GeometryState).
+            self:java2('createModel',id,'EscapeFromZomboidFirearms.M_'..e.tpl..(e.state and '_'..e.state or ''))
+            self:java2('setModelWeaponRotationHack',id,false)
+            place(id,e)
+            self.modelIds[#self.modelIds+1]=id
+        end
     end
-    local b=C.bounds(key,tree)
-    local same=self.bounds~=nil and self.key==key
+    local b=partTpl and C.partBounds(partTpl,tree) or C.bounds(key,tree)
+    local same=self.bounds~=nil and self.key==(partTpl or key)
     -- A part preview (and the return from it) keeps the model where it is.
     if not (keepView and same) then
         self.offset={-(b.min[2]+b.max[2])/2,-(b.min[3]+b.max[3])/2,(b.min[1]+b.max[1])/2}
@@ -103,7 +128,7 @@ function TWTarkovScene:setAssembly(key,tree,entries,modelName,keepView)
     self:java1('getObjectTranslation','weapon'):set(self.offset[1],self.offset[2],self.offset[3])
     self.bounds=b
     if not (keepView and same) and (not same or not self.userView) then self:fit() end
-    self.key=key
+    self.key=partTpl or key
     self:changed()
 end
 -- A point of the weapon model (root model space, as the mount frames) in scene pixels. The weapon

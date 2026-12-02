@@ -8,11 +8,14 @@ require('ISUI/ISPanel')
 local C=require('TW/Core')
 local R=require('TW/Runtime')
 local Render=require('TW/Render')
-local GeometryState=require('TW/GeometryState')
 local U=require('TW/UIHelpers')
 local Theme=require('TW/TarkovUI/Theme')
 local Groups=require('TW/TarkovUI/Groups')
 local Stats=require('TW/TarkovUI/Stats')
+local A=require('TW/AttachmentAssembly')
+local Inventory=require('TW/AssemblyInventory')
+local takeAttachment=require('TW/TakeAttachment')
+local Progress=require('TW/TarkovUI/AssemblyProgress')
 require('TW/TarkovUI/Scene')
 require('TW/TarkovUI/StatsPanel')
 local D=C.data
@@ -26,15 +29,18 @@ function TWInspectWindow.closeFor(player)
         if window.player==player then window:close() end
     end
 end
-function TWInspectWindow.open(player,weapon)
-    if not (weapon and R.isWeapon(weapon)) then return end
+function TWInspectWindow.open(player,weapon,source,sourcePath)
+    local partTpl=A.template(weapon)
+    if not (weapon and (partTpl or R.isWeapon(weapon))) then return end
     -- Only an item the player can see: carried (the main inventory or a bag) or in a container the loot window
     -- shows. The window's update closes it when the item leaves that reach.
-    if not R.reachable(player,weapon) then return end
+    if not R.reachable(player,source or weapon) then return end
+    if source and R.parts(source)[sourcePath]~=weapon then return end
     for window in pairs(TWInspectWindow.instances) do
         if window.weapon==weapon then window:bringToTop(); return window end
     end
     local window=TWInspectWindow:new(player,weapon)
+    window.partTpl,window.source,window.sourcePath=partTpl,source,sourcePath
     window:initialise()
     window:addToUIManager()
     TWInspectWindow.instances[window]=true
@@ -67,6 +73,10 @@ end
 function TWInspectWindow:actions()
     local w=self.weapon
     local list={}
+    if self.source then return list end
+    local favorite={id='favorite',label=w:isFavorite() and 'IGUI_TWK_ActionUnfavorite' or 'IGUI_TWK_ActionFavorite',
+        icon=w:isFavorite() and 'Action_unfavorite' or 'Action_favorite',highlight=true,enabled=true}
+    if self.partTpl then return {favorite} end
     local inHands=self.player:getPrimaryHandItem()==w or self.player:getSecondaryHandItem()==w
     list[#list+1]={id='reload',label='IGUI_TWK_ActionReload',icon='Action_reload',menu=true}
     list[#list+1]={id='unload',label='IGUI_TWK_ActionUnload',icon='Action_unload',enabled=w:isContainsClip() or w:getCurrentAmmoCount()>0 or w:isRoundChambered()}
@@ -75,7 +85,7 @@ function TWInspectWindow:actions()
     list[#list+1]={id='modding',label='IGUI_TWK_ActionModding',icon='Action_modding'}
     list[#list+1]={id='build',label='IGUI_TWK_ActionBuild',icon='Action_editbuild'}
     list[#list+1]={id='firemode',label='IGUI_TWK_ActionFireMode',icon='Stat_firemode',menu=true,enabled=w:getFireModePossibilities() and w:getFireModePossibilities():size()>1}
-    list[#list+1]={id='favorite',label=w:isFavorite() and 'IGUI_TWK_ActionUnfavorite' or 'IGUI_TWK_ActionFavorite',icon=w:isFavorite() and 'Action_unfavorite' or 'Action_favorite',highlight=true}
+    list[#list+1]=favorite
     list[#list+1]={id='discard',label='IGUI_TWK_ActionDiscard',icon='Action_discard',danger=true}
     for _,a in ipairs(list) do if a.enabled==nil then a.enabled=true end end
     return list
@@ -134,30 +144,54 @@ function TWInspectWindow:sceneFitArea()
 end
 function TWInspectWindow:sceneChanged() end
 
--- The weapon's own render copy, as on the weapon in hands.
+function TWInspectWindow:partTree()
+    if not self.source then return A.tree(A.children(self.weapon)) end
+    local prefix=self.sourcePath..'/'
+    local tree={}
+    for path,tpl in pairs(R.tree(self.source)) do
+        if path:sub(1,#prefix)==prefix then tree[path:sub(#prefix+1)]=tpl end
+    end
+    return tree
+end
+
+-- Inspect renders the same parts that it lists in the slot grid.
 function TWInspectWindow:fingerprint()
     local w=self.weapon
     return table.concat({R.fingerprint(w),tostring(w:getCurrentAmmoCount()),tostring(w:isContainsClip()),tostring(w:getCondition()),
         tostring(w:isFavorite()),tostring(self.player:getPrimaryHandItem()==w),tostring(w:getFireMode())},'|')
 end
 function TWInspectWindow:refresh(force)
+    if self.partTpl then
+        local tree=self:partTree()
+        local entries=C.entries(tree)
+        local signature=Render.fingerprint(self.partTpl,entries)
+        if not force and signature==self.sceneSignature then return end
+        self.tree,self.sceneSignature=tree,signature
+        self:layout()
+        self.scene:setAssembly(nil,tree,entries,'EscapeFromZomboidFirearms.M_'..self.partTpl,self.scene.bounds~=nil,self.partTpl)
+        return
+    end
     local fp=self:fingerprint()
     if not force and fp==self.lastFingerprint then return end
     self.lastFingerprint=fp
     self.tree,self.entries,self.parts=R.read(self.weapon)
     self.statsCache=nil
-    if not Render.current(self.weapon) then R.applyRender(self.weapon) end
-    self.tree,self.entries,self.parts=R.read(self.weapon)
-    GeometryState.annotate(self.key,self.tree,self.entries)
-    local model=self.weapon:getWeaponSprite()
-    local signature=model..'|'..Render.fingerprint(self.key,self.entries)
+    local model=Render.preview(self.previewOwner,self.key,self.tree,self.entries)
     self:layout()
-    if model and signature~=self.sceneSignature then
-        self.sceneSignature=signature
-        self.scene:setAssembly(self.key,self.tree,self.entries,model,self.sceneSignature~=nil and self.scene.bounds~=nil)
+    if model then
+        local signature=model..'|'..Render.fingerprint(self.key,self.entries)
+        if signature~=self.sceneSignature then
+            self.sceneSignature=signature
+            self.scene:setAssembly(self.key,self.tree,self.entries,model,self.scene.bounds~=nil)
+        end
     end
 end
 function TWInspectWindow:statsRows()
+    if self.partTpl then
+        local w=self.weapon
+        return {},{{label=getText('IGUI_TWK_StatCondition'),icon='Stat_condition',
+            text=tostring(w:getCondition())..' / '..tostring(w:getConditionMax())}}
+    end
     if self.statsCache then return self.statsCache.bars,self.statsCache.texts end
     local ammo=TWFirstPersonRecoil and TWFirstPersonRecoil.ammoTpl and TWFirstPersonRecoil.ammoTpl(self.weapon) or ''
     local tree=self.tree or R.tree(self.weapon)
@@ -167,11 +201,13 @@ function TWInspectWindow:statsRows()
 end
 -- Slots of the weapon for the bottom grid: every slot of the assembly, fitted or empty.
 function TWInspectWindow:slotList()
+    if self.partTpl then return C.partSlots(self.partTpl,self.tree or {}) end
     return C.slotTree(self.key,self.tree or R.tree(self.weapon))
 end
 
 function TWInspectWindow:close()
     if self.scene then self.scene:endDrag() end
+    Render.forget(self.previewOwner)
     self:setVisible(false)
     self:removeFromUIManager()
     TWInspectWindow.instances[self]=nil
@@ -180,17 +216,25 @@ function TWInspectWindow:isKeyConsumed(key) return key==Keyboard.KEY_ESCAPE end
 function TWInspectWindow:onKeyRelease(key)
     if key==Keyboard.KEY_ESCAPE then self:close(); return true end
 end
+function TWInspectWindow:isAttachmentPending()
+    if not self.pending then return false end
+    for _,action in ipairs(ISTimedActionQueue.getTimedActionQueue(self.player).queue) do
+        if action==self.pending then return true end
+    end
+    self.pending,self.progress,self.progressFrame=nil,nil,nil
+    self:refresh(true)
+    return false
+end
 function TWInspectWindow:update()
     ISPanel.update(self)
     -- The window follows the item: it closes when the item is gone from the player's reach (dropped far
     -- away, its container closed or out of reach), not because it is in a bag or a nearby crate.
-    if self.player:isDead() or not R.reachable(self.player,self.weapon) then self:close(); return end
+    if self.player:isDead() or not R.reachable(self.player,self.source or self.weapon)
+        or self.source and R.parts(self.source)[self.sourcePath]~=self.weapon then self:close(); return end
+    if self:isAttachmentPending() then self.progressFrame=getTimestampMs() end
     self.tick=self.tick+1
-    local fp=self:fingerprint()
-    if self.drawState~=fp..'|'..tostring(self.scene.revision)..'|'..getMouseX()..'|'..getMouseY() then
-        self.drawState=fp..'|'..tostring(self.scene.revision)..'|'..getMouseX()..'|'..getMouseY()
-    end
-    if self.tick%10==0 then self:refresh(false) end
+    if self.previewOwner.evicted then self.sceneSignature=nil; self:refresh(true)
+    elseif self.tick%10==0 then self:refresh(false) end
 end
 
 -- Action buttons in three columns (Tarkov's item menu inside the window).
@@ -252,9 +296,11 @@ function TWInspectWindow:prerender()
     Theme.icon(self,'Inspect_closex',close.x+close.w*0.3,close.y+close.h*0.2,close.w*0.4,close.h*0.6,Theme.WHITE,1)
     -- Class path and weight.
     local cpx=math.floor(24*k)
-    local crumb=getText('IGUI_TWK_CrumbWeapons')..' > '..Stats.className(self.key)
+    local crumb=self.partTpl and getText('ContextMenu_TW_Assembly')
+        or getText('IGUI_TWK_CrumbWeapons')..' > '..Stats.className(self.key)
     Theme.text(self,crumb,m.pad*0.6,m.title+(m.crumb-Theme.lineHeight(cpx))/2,cpx,Theme.MUTED)
-    local weight=string.format('%.3f',self.weapon:getActualWeight()+self.weapon:getContentsWeight())..' '..getText('IGUI_TWK_UnitKg')
+    local weight=string.format('%.3f',self.weapon:getActualWeight()+(self.partTpl and 0 or self.weapon:getContentsWeight()))
+        ..' '..getText('IGUI_TWK_UnitKg')
     local wpx=math.floor(30*k)
     local wx=W-m.pad*0.6-Theme.textWidth(weight,wpx)
     Theme.text(self,weight,wx,m.title+(m.crumb-Theme.lineHeight(wpx))/2,wpx,Theme.WHITE)
@@ -315,7 +361,7 @@ function TWInspectWindow:render()
                 Theme.text(self,line,r.x+r.w-pad-Theme.textWidth(line,px),r.y+pad*0.4+(i-1)*Theme.lineHeight(px)*0.86,px,Theme.WHITE)
             end
             Groups.badge(self,slot.tpl,r.x+math.floor(3*k),r.y+r.h-math.floor(27*k),math.floor(24*k))
-            local rounds=slot.path=='mod_magazine' and C.isClip(slot.tpl) and self.weapon:isContainsClip() and
+            local rounds=not self.partTpl and slot.path=='mod_magazine' and C.isClip(slot.tpl) and self.weapon:isContainsClip() and
                 (tostring(self.weapon:getCurrentAmmoCount())..'/'..tostring(self.weapon:getMaxAmmo())) or nil
             if rounds then Theme.outlinedText(self,rounds,r.x+r.w-pad-Theme.textWidth(rounds,px),r.y+r.h-Theme.lineHeight(px)-pad*0.3,px,Theme.WHITE,1) end
         else
@@ -338,9 +384,13 @@ function TWInspectWindow:render()
         Theme.frame(self,x,y,w,Theme.lineHeight(tpx)+math.floor(12*k),Theme.CELL_BORDER,1,1)
         Theme.text(self,Theme.fit(text,w-math.floor(24*k),tpx),x+math.floor(12*k),y+math.floor(6*k),tpx,Theme.WHITE)
     end
+    self.twHoveredStat=nil
+    TWTarkovStatsPanel.drawTooltip(self)
+    Progress.draw(self)
 end
 
 function TWInspectWindow:runAction(a)
+    if self:isAttachmentPending() then return end
     local p,w=self.player,self.weapon
     if a.id=='modding' then self:close(); TWAssemblyWindow.open(p,w); return end
     if a.id=='build' then self:close(); TWAssemblyWindow.open(p,w,'plan'); return end
@@ -377,6 +427,84 @@ function TWInspectWindow:runAction(a)
         return
     end
 end
+
+function TWInspectWindow:queueAttachment(action,mode,tpl)
+    if self:isAttachmentPending() then return end
+    self.pending=action
+    Progress.start(self,1,mode,tpl)
+    ISTimedActionQueue.add(action)
+end
+
+function TWInspectWindow:progressState()
+    if self:isAttachmentPending() then return Progress.state(self,true) end
+end
+
+function TWInspectWindow:openSlot(slot)
+    local player=self.player
+    local base=self.source or self.weapon
+    local path=self.source and self.sourcePath..'/'..slot.path or slot.path
+    if self:isAttachmentPending() or not R.reachable(player,base) then return end
+    local menu=ISContextMenu.get(self.playerIndex,getMouseX(),getMouseY())
+    local loose=self.partTpl and not self.source
+    local children=loose and A.children(base)
+    local installed=not loose and R.parts(base)[path]
+    local child=children and children[path]
+    local tpl=loose and child and child.tpl or installed and A.template(installed)
+    local container=base:getContainer()
+    local id=child and child.id or installed and installed:getID()
+    local signature=not loose and R.attachmentSignature(base,path)
+    if installed and tpl then
+        menu:addOption(getText('ContextMenu_TW_Inspect'),player,TWInspectWindow.open,installed,base,path)
+    end
+    if not Inventory.available(player,base) then return end
+    if child or installed and R.canRemove(player,base,path,true,true) then
+        local name=child and (child.name or U.partName(child.tpl)) or installed:getName()
+        if installed and R.inInventory(player,base) and signature then
+            menu:addOption(getText('ContextMenu_TW_Remove',name),player,function(p)
+                if base:getContainer()==container then
+                    local action=ISTWAssemblyAction:new(p,base,'removeAssembly',path,nil,nil,id,nil,signature)
+                    self:queueAttachment(action,'remove',slot.tpl)
+                end
+            end)
+        else
+            menu:addOption(getText('ContextMenu_TW_Remove',name),player,function(p)
+                takeAttachment(p,base,path,id,name,container,function(action) self:queueAttachment(action,'remove',slot.tpl) end)
+            end)
+        end
+    end
+    local allowed={}
+    for _,candidate in ipairs(slot.definition.allowed) do allowed[candidate]=true end
+    local remaining
+    if child then local _,_,rest=A.split(children,path); remaining=rest end
+    Inventory.eachItem(player,function(part)
+        if not allowed[A.template(part)] or part:getModData().TWPath then return end
+        local ok
+        if loose then ok=A.withChild(base,part,path,remaining)
+        elseif installed then ok=R.canReplaceAssembly(player,base,part,path,true,true,true)
+        else ok=Inventory.canInstall(player,base,part,path,true) end
+        if not ok then return end
+        local holder=part:getContainer()
+        local label=id and getText('ContextMenu_TW_ReplaceAttachment',part:getName())
+            or getText('ContextMenu_TW_Install',part:getName(),U.slotName(path,R.key(base)))
+        menu:addOption(label,player,function(p)
+            if self:isAttachmentPending() or base:getContainer()~=container or part:getContainer()~=holder
+                or not (Inventory.available(p,base) and Inventory.available(p,part)) then return end
+            local action
+            if loose then
+                action=ISTWAttachmentAction:new(p,base,part,path,id,container,holder)
+            else
+                local _,_,info=R.describeAttachmentSource(p,part,'',part:getID())
+                if not info or signature==nil then return end
+                action=ISTWAssemblyAction:new(p,base,id and 'dropReplace' or 'dropInstall',path,part,nil,id,
+                    '',info.signature,nil,signature,nil,holder,container)
+            end
+            self:queueAttachment(action,'install',A.template(part))
+        end)
+    end)
+    if menu.numOptions<=1 then menu:addOption(getText('IGUI_TWK_NoPartsOwned')).notAvailable=true end
+    return menu
+end
+
 function TWInspectWindow:onMouseDown(x,y)
     local m=self:metrics()
     if inside(self:closeRect(),x,y) then self.pressedClose=true; return true end
@@ -417,13 +545,17 @@ function TWInspectWindow:onMouseUp(x,y)
     if slot then
         for _,r in ipairs(self:gridRects()) do
             if r.slot.path==slot and inside(r,x,y) then
-                self:close()
-                local screen=TWAssemblyWindow.open(self.player,self.weapon)
-                if screen then screen.focusGrid=slot end
+                self:openSlot(r.slot)
             end
         end
     end
     return true
+end
+function TWInspectWindow:onRightMouseUp(x,y)
+    for _,r in ipairs(self:gridRects()) do
+        if inside(r,x,y) then self:openSlot(r.slot); return true end
+    end
+    return false
 end
 function TWInspectWindow:onMouseUpOutside()
     if self.dragging then self.dragging=false; self:setCapture(false) end

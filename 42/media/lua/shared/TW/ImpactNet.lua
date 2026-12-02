@@ -1,7 +1,7 @@
 -- Cosmetics only: no damage, projectile, ammunition or world mutation.
 local profiles=require('TW/Data/ImpactProfiles')
 local N={module='TWImpactMarks',profiles=profiles}
-local outcomes={STOP=true,CONTINUE=true,RICOCHET=true,FRAGMENT=true,UNKNOWN_STOP=true}
+local outcomes={STOP=true,CONTINUE=true,RICOCHET=true,FRAGMENT=true,GRENADE_CHAIN_FENCE=true,UNKNOWN_STOP=true,CONTACT_BUDGET_STOP=true,BRANCH_BUDGET_STOP=true}
 local fields={'schema','id','preset','seed','x','y','z','nx','ny','nz','dx','dy','dz','outcome','forward','vehicle','sound','decal'}
 function N.finite(n) return type(n)=='number' and n==n and n>-math.huge and n<math.huge end
 function N.valid(row)

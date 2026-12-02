@@ -4,7 +4,7 @@ import me.zed_0xff.zombie_buddy.Exposer;
 import se.krka.kahlua.vm.KahluaTable;
 import zombie.Lua.LuaManager;
 
-/** W11 hostauth: client Lua entries of the shooter-side owner on a server without the mod's Java
+/** Client Lua entries of the shooter-side owner on a server without the mod's Java
  * (TW_ShotOwnerNet client). Inert unless the server answered Hello with Authority. */
 @Exposer.LuaClass
 public final class ShotClientLua {
@@ -50,7 +50,7 @@ public final class ShotClientLua {
     public static void refused(String key,String reason) { ShotClientAuthority.refused(String.valueOf(key),String.valueOf(reason)); }
     public static void baseline(String reason) { ShotOwner.netAuthorityEnd(String.valueOf(reason)); }
     public static String status() { return ShotClientAuthority.info(); }
-    /** W11 hostauth stage 3: the server asks this thrower to fly its grenade's fragments (TW_ShotAuthority Fragments). */
+    /** The server asks this thrower to fly its grenade's fragments (TW_ShotAuthority Fragments). */
     public static String fragments(String id,String grenadeTpl,String fragmentTpl,double count,double seed,double x,double y,double z) {
         var p=zombie.characters.IsoPlayer.players[0];
         if (!ShotOwner.clientAuthority() || p==null) return "native";

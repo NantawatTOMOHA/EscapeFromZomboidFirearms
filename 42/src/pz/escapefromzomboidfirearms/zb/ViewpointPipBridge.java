@@ -63,6 +63,7 @@ public final class ViewpointPipBridge {
         {"viewpoint.render.SceneData", "originX", "D", ""},
         {"viewpoint.render.SceneData", "originY", "D", ""},
         {"viewpoint.render.SceneData", "originZ", "D", ""},
+        {"viewpoint.render.SceneData", "night", "F", ""},
         {"viewpoint.render.SceneData", "relief", "Lviewpoint/render/FarRelief$Lift;", ""},
         {"viewpoint.render.FarRelief$Lift", "levels", "()F", ""},
         {"viewpoint.render.FarRelief$Lift", "ground", "()F", ""},
@@ -152,6 +153,7 @@ public final class ViewpointPipBridge {
         {"viewpoint.render.VolumePass", "draw", "(Lviewpoint/render/FrameContext;)V", ""},
         {"viewpoint.render.PostPass", "<init>", "(Lviewpoint/render/Targets;)V", ""},
         {"viewpoint.render.PostPass", "bloom", "(Lviewpoint/render/FrameContext;)V", ""},
+        {"viewpoint.render.PostPass", "inputs", "(Lviewpoint/render/FrameContext;)V", ""},
         {"viewpoint.render.PostPass", "composite", "(Lviewpoint/render/FrameContext;)V", ""},
         {"viewpoint.render.EyeMeter", "exposure", "(Lviewpoint/render/FrameContext;)F", "static"},
         {"viewpoint.render.TemporalPass", "<init>", "(Lviewpoint/render/Targets;)V", ""},
@@ -210,7 +212,7 @@ public final class ViewpointPipBridge {
     private static final String[] BORROWED = {"exposure", "rooms", "water", "noise", "noise2d", "cloudNoise", "starField",
             "toneLut", "floorPlan", "lampFields", "rainTextures"};
     /**
-     * Performance pass 23.10.2026: the lookup keys of the per-frame loops, built once, and the member key of every
+     * The lookup keys of the per-frame loops, built once, and the member key of every
      * short lookup key ("Targets.depth" -> "viewpoint.render.Targets.depth") kept in fullKeys - it was concatenated on
      * every access, ~150 times a scope frame. members itself keeps only the full keys, as before.
      */
@@ -220,7 +222,7 @@ public final class ViewpointPipBridge {
             java.util.stream.Stream.of("Targets.snowTiles", "Targets.snowGrid")).toArray(String[]::new);
 
     /**
-     * Viewpoint 0.1.7's frame on top of MEMBERS (user's task 06.11.2026, one mod for both versions): the snow pass the world
+     * Viewpoint 0.1.7's frame on top of MEMBERS (one mod for both versions): the snow pass the world
      * draws and shadows need, and the FrameContext fields added there (copied like the others, see the review in lookUp).
      */
     static final String[][] BLEND_MEMBERS = {
@@ -248,9 +250,42 @@ public final class ViewpointPipBridge {
         {"viewpoint.render.CarriedLights", "flashItem", "[F", ""},
     };
 
+    /** Viewpoint 0.1.7's per-frame cloud state on FrameContext (rows() copies/restores them on 0.1.7). */
+    static final String[][] CLOUD_MEMBERS = {
+        {"viewpoint.render.FrameContext", "cloudCarriedX", "D", ""},
+        {"viewpoint.render.FrameContext", "cloudCarriedZ", "D", ""},
+        {"viewpoint.render.FrameContext", "cloudSheetMid", "[F", ""},
+        {"viewpoint.render.FrameContext", "cloudSheetHigh", "[F", ""},
+    };
+
+    /** Viewpoint 0.1.7's carried flame and fishing-line arrays: scope context gets its own copy (copyEffects). */
+    static final String[][] EFFECTS_MEMBERS = {
+        {"viewpoint.render.FrameContext", "effects", "Lviewpoint/render/CarriedEffects;", ""},
+        {"viewpoint.render.CarriedEffects", "flames", "[F", ""},
+        {"viewpoint.render.CarriedEffects", "line", "[F", ""},
+    };
+
+    /**
+     * Viewpoint 0.1.7's per-frame character rig state for first-person self-model alignment and trails: used in the scope
+     * fallback when FpViewLatch has not latched the current scene (e.g. aiming from inside a vehicle).
+     */
+    static final String[][] RIG_MEMBERS = {
+        {"viewpoint.render.ModelPass", "rig", "([FJJZ)V", ""},
+        {"viewpoint.render.WorldRenderer", "armsFacing", "F", "static"},
+        {"viewpoint.render.WorldRenderer", "armsYaw", "F", "static"},
+        {"viewpoint.render.WorldRenderer", "armsPitch", "F", "static"},
+        {"viewpoint.render.WorldRenderer", "bodyShift", "[F", "static"},
+        {"viewpoint.render.WorldRenderer", "ownPosed", "Z", "static"},
+        {"viewpoint.render.RenderClock", "drawnNanos", "()J", "static"},
+        {"viewpoint.render.RenderClock", "stateNanos", "()J", "static"},
+        {"viewpoint.render.RenderClock", "blending", "()Z", "static"},
+    };
+
+    private static final float[] ZERO_BODY_SHIFT = new float[3];
+
     /** ModelPass.prepare takes the frame's number and blend: Viewpoint 0.1.7's blended frame. */
-    private static boolean blendedFrame;
-    /** The rows of the version found, in order: MEMBERS, then BLEND_MEMBERS. */
+    private static boolean blendedFrame, carriedEffects, riggedFrame;
+    /** The rows of the version found, in order: MEMBERS, then optional BLEND_MEMBERS / CLOUD_MEMBERS / RIG_MEMBERS. */
     private static String[][] rows = MEMBERS;
 
     static String[][] rows() {
@@ -262,10 +297,10 @@ public final class ViewpointPipBridge {
     private static final String RENDER = "viewpoint.render.";
     private static final java.util.concurrent.ConcurrentHashMap<String, String> fullKeys = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<String, Member> members = new LinkedHashMap<>();
-    /** Performance pass 23.10.2026: Panini.toScreen and FarRelief.Lift.sceneAt, invoked per projected point / per record. */
+    /** Panini.toScreen and FarRelief.Lift.sceneAt, invoked per projected point / per record. */
     private static java.lang.invoke.MethodHandle toScreen, sceneAt;
     private static boolean checked, detecting;
-    /** Performance pass 23.10.2026: checked and settled (set after the members): detect() without the class lock. */
+    /** Checked and settled (set after the members): detect without the class lock. */
     private static volatile boolean settled;
     private static volatile boolean ready;
     private static volatile String status = "not checked";
@@ -278,7 +313,7 @@ public final class ViewpointPipBridge {
     private static volatile String visibility = "visibility=unmeasured";
     private static volatile String worldComparison = "worldComparison=unmeasured";
     /**
-     * QA (the user's performance question, 20.10.2026; A/B in one run): parts of the scope's second world left out or
+     * QA (A/B in one run): parts of the scope's second world left out or
      * made cheaper - 1: the indirect light without occlusion and bounce, 2: no clouds, 4: no volumes, 8: no bloom,
      * 16: the scope's own shadow maps (sharedShadows off) drawn every other scope frame (kept between), 32: no weather.
      * 0: all drawn.
@@ -289,7 +324,7 @@ public final class ViewpointPipBridge {
     static volatile boolean sharedShadows = true;
     private static volatile String shadowSource = "none";
     /**
-     * W8 item 12 (the user's "weather conditions such as rain, snow etc. are not shown in the scopes"): Viewpoint draws
+     * (the user's "weather conditions such as rain, snow etc. are not shown in the scopes"): Viewpoint draws
      * the falling rain and snow and their splashes in FrameEnd alone - into its own rain target with the frame's camera,
      * then over the finished main picture after the temporal resolve and the tone mapping. The scope picture ends with
      * PostPass.composite and ScopePipHistory, so only the world's weather (fog, wet ground, puddles, the distant rain
@@ -311,6 +346,16 @@ public final class ViewpointPipBridge {
     static volatile long weatherGpuSamples;
     private static int[] weatherTimer;
     private static boolean weatherTimerPending;
+
+    /** QA observer only: the original inputs method and native screen draw remain unchanged. */
+    @me.zed_0xff.zombie_buddy.Patch(className = "viewpoint.render.PostPass", methodName = "inputs", strictMatch = true)
+    public static class PostInputObserver {
+        @me.zed_0xff.zombie_buddy.Patch.OnExit
+        public static void exit(@me.zed_0xff.zombie_buddy.Patch.This Object post,
+                @me.zed_0xff.zombie_buddy.Patch.Argument(0) Object context) {
+            ScopePipPostInputs.afterInputs(post, context);
+        }
+    }
 
     private ViewpointPipBridge() {
     }
@@ -339,22 +384,69 @@ public final class ViewpointPipBridge {
         }
     }
 
+    private static boolean hasField(Class<?> cls, String name) {
+        try {
+            cls.getDeclaredField(name);
+            return true;
+        } catch (NoSuchFieldException e) {
+            return false;
+        }
+    }
+
+    private static boolean hasMethod(Class<?> cls, String name, Class<?>... params) {
+        try {
+            cls.getDeclaredMethod(name, params);
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    private static String[][] concat(String[][] a, String[][] b) {
+        String[][] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
     private static boolean lookUp() {
         ClassLoader loader = ViewpointPipBridge.class.getClassLoader();
         try {
+            riggedFrame = false;
             if (!admit(MEMBERS, loader)) {
                 return false;
             }
             blendedFrame = ((Method) members.get("viewpoint.render.ModelPass.prepare")).getParameterCount() > 1;
+            Class<?> context = Class.forName("viewpoint.render.FrameContext", false, loader);
+            String[][] activeRows = MEMBERS;
             if (blendedFrame) {
                 if (!admit(BLEND_MEMBERS, loader) || !admit(LIGHT_MEMBERS, loader)) {
                     return false;
                 }
-                rows = java.util.stream.Stream.concat(java.util.Arrays.stream(MEMBERS), java.util.Arrays.stream(BLEND_MEMBERS)).toArray(String[][]::new);
+                activeRows = concat(activeRows, BLEND_MEMBERS);
+                Class<?> modelPass = Class.forName("viewpoint.render.ModelPass", false, loader);
+                Class<?> worldRenderer = Class.forName("viewpoint.render.WorldRenderer", false, loader);
+                if (hasMethod(modelPass, "rig", float[].class, long.class, long.class, boolean.class)
+                        && hasField(worldRenderer, "bodyShift")) {
+                    if (!admit(RIG_MEMBERS, loader)) {
+                        return false;
+                    }
+                    riggedFrame = true;
+                    activeRows = concat(activeRows, RIG_MEMBERS);
+                }
             }
+            if (hasField(context, "cloudCarriedX")) {
+                if (!admit(CLOUD_MEMBERS, loader)) {
+                    return false;
+                }
+                activeRows = concat(activeRows, CLOUD_MEMBERS);
+            }
+            carriedEffects = hasField(context, "effects");
+            if (carriedEffects && !admit(EFFECTS_MEMBERS, loader)) {
+                return false;
+            }
+            rows = activeRows;
             // The context is restored as a complete transaction, so added
             // instance fields need an explicit review too.
-            Class<?> context = Class.forName("viewpoint.render.FrameContext", false, loader);
             for (Field f : context.getDeclaredFields()) {
                 if (!Modifier.isStatic(f.getModifiers()) && !members.containsKey(context.getName() + "." + f.getName())) {
                     fail("unreviewed FrameContext field " + f.getName(), null);
@@ -407,11 +499,32 @@ public final class ViewpointPipBridge {
 
     /** The scope's context gets the main frame's carried lights (flashlights, lamps, headlights moved with their models). */
     private static void copyLights(Object main, Object scope) throws Throwable {
-        Object from = get("FrameContext.lights", main), to = get("FrameContext.lights", scope);
+        Object from = null, to = null;
+        try {
+            from = get("FrameContext.lights", main);
+            to = get("FrameContext.lights", scope);
+            if (from == null || to == null || from == to) {
+                return;
+            }
+            for (String key : new String[] {"CarriedLights.torches", "CarriedLights.lamps", "CarriedLights.carMaps", "CarriedLights.flashItem"}) {
+                float[] a = (float[]) get(key, from), b = (float[]) get(key, to);
+                System.arraycopy(a, 0, b, 0, Math.min(a.length, b.length));
+            }
+        } catch (Throwable failure) {
+            try { if (bank!=null && scope==bank.context) VpFlashAim.geometryCopyFailed(main, scope, from, to); }
+            catch (Throwable unavailable) { }
+            throw failure;
+        }
+        VpFlashAim.geometryCopied(main, scope);
+    }
+
+    /** The scope's context gets the main frame's carried flames and fishing line for TranslucentPass. */
+    private static void copyEffects(Object main, Object scope) throws Throwable {
+        Object from = get("FrameContext.effects", main), to = get("FrameContext.effects", scope);
         if (from == null || to == null || from == to) {
             return;
         }
-        for (String key : new String[] {"CarriedLights.torches", "CarriedLights.lamps", "CarriedLights.carMaps", "CarriedLights.flashItem"}) {
+        for (String key : new String[] {"CarriedEffects.flames", "CarriedEffects.line"}) {
             float[] a = (float[]) get(key, from), b = (float[]) get(key, to);
             System.arraycopy(a, 0, b, 0, Math.min(a.length, b.length));
         }
@@ -440,7 +553,7 @@ public final class ViewpointPipBridge {
     }
 
     /**
-     * Player report of 24.10.2026 (a black scope and dead collimators at 1920x1080; console.txt: "the reflections' target
+     * (a black scope and dead collimators at 1920x1080; console.txt: "the reflections' target
      * at level 6 is incomplete: 0x8cdd"): Viewpoint's Reflections (IndirectPass.draw) gives the scope's world a pyramid of
      * Reflections.LEVELS levels at (picture / Pipeline.reflectionScale) >> level, one framebuffer per level, and a level
      * past the 1x1 end is GL_FRAMEBUFFER_UNSUPPORTED (replayed on an RTX 5090: every level k with width >> k == 0). The
@@ -512,6 +625,10 @@ public final class ViewpointPipBridge {
         return bank == null ? 0 : (int) get("Targets.depth", bank.targets);
     }
 
+    static Object scopeModels() {
+        return bank == null ? null : bank.models;
+    }
+
     static float[] screen(float[] ndc) throws Throwable {
         if (ndc != null) {
             Object panini = get("FrameContext.panini", context());
@@ -526,9 +643,9 @@ public final class ViewpointPipBridge {
     }
 
     /**
-     * FB8 item 1 (22.10.2026, "parts of the mount are still visible in the sight"): true while the scope picture's world
+     * True while the scope picture's world
      * is drawn. Its ModelPass.gbuffer / glass are the patched ones of the main view (FpViewLatch.clampOn), whose depth
-     * clamp in ADS made the picture's near plane at the scope's front end (FB7 item 5) clip nothing: the mount and the
+     * clamp in ADS made the picture's near plane at the scope's front end clip nothing: the mount and the
      * receiver round the tube were drawn into the picture. Render thread only.
      */
     private static boolean picture;
@@ -541,7 +658,7 @@ public final class ViewpointPipBridge {
     private static volatile double prewarmMillis = -1;
 
     /**
-     * The user's request (23.10.2026, the freeze of the first raise of a magnified scope, ~160-180 ms): the scope's
+     * (the freeze of the first raise of a magnified scope, ~160-180 ms): the scope's
      * world - Viewpoint's passes with their GL programs and shader sources (HitchSampler in the first raise:
      * GlProgram.create/link and Shaders.load under make, Bank and Lit) - built on a Viewpoint frame before the first
      * raise. The same objects in the same order as render()'s bank and lit() (the main view's shadow maps complete, so
@@ -607,11 +724,22 @@ public final class ViewpointPipBridge {
         for (String key : blendedFrame ? BORROWED_BLEND_KEYS : BORROWED_KEYS) {
             put(key, bank.targets, get(key, mainTargets));
         }
+        ScopePip.Probe.begin(size);
+        if (ScopePip.Probe.active()) {
+            ScopePip.Probe.mainContext(main);
+            ScopePip.Probe.main((int) get("Targets.lightFbo", mainTargets),
+                    (int) get("FrameContext.width", main), (int) get("FrameContext.height", main),
+                    (float) call("EyeMeter.exposure", null, main), (long) get("FrameContext.index", main),
+                    ScopePipSceneState.difference((Matrix4f) get("FrameContext.view", main), view) == 0f);
+        }
         try (Snapshot saved = new Snapshot(main)) {
             Object scope = bank.context;
             saved.copyTo(scope);
             if (blendedFrame) {
                 copyLights(main, scope);
+            }
+            if (carriedEffects) {
+                copyEffects(main, scope);
             }
             Matrix4f sourceProjection = (Matrix4f) get("SceneData.projection", scene);
             Matrix4f originalProjection = new Matrix4f(sourceProjection);
@@ -714,8 +842,30 @@ public final class ViewpointPipBridge {
                 prepared = true;
                 try (PerfProbe.Scope perf = PerfProbe.cpu(PerfProbe.PIP_MODELS)) {
                     if (blendedFrame) {
-                        // The frame's place between the game's steps. The scope has no self model: its arms take no turn.
-                        call("ModelPass.prepare", bank.models, scene, VpBlend.frameNumber, VpBlend.frameBlend, 0f, 0f, 0f);
+                        boolean latchedSelf = FpViewLatch.correction(scene) != null;
+                        if (riggedFrame) {
+                            long drawnNs = (long) call("RenderClock.drawnNanos", null);
+                            long stateNs = (long) call("RenderClock.stateNanos", null);
+                            if (latchedSelf) {
+                                call("ModelPass.rig", bank.models, ZERO_BODY_SHIFT, drawnNs, stateNs, false);
+                            } else {
+                                float[] shift = (float[]) get("WorldRenderer.bodyShift", null);
+                                boolean blendTrail = (boolean) get("WorldRenderer.ownPosed", null)
+                                        && (boolean) call("RenderClock.blending", null);
+                                call("ModelPass.rig", bank.models,
+                                        shift != null && shift.length >= 3 ? shift : ZERO_BODY_SHIFT,
+                                        drawnNs, stateNs, blendTrail);
+                            }
+                        }
+                        if (!latchedSelf && riggedFrame) {
+                            call("ModelPass.prepare", bank.models, scene, VpBlend.frameNumber, VpBlend.frameBlend,
+                                    (float) get("WorldRenderer.armsFacing", null),
+                                    (float) get("WorldRenderer.armsYaw", null),
+                                    (float) get("WorldRenderer.armsPitch", null));
+                        } else {
+                            // The frame's place between the game's steps. When FpViewLatch owns the self model, it takes no turn.
+                            call("ModelPass.prepare", bank.models, scene, VpBlend.frameNumber, VpBlend.frameBlend, 0f, 0f, 0f);
+                        }
                     } else {
                         call("ModelPass.prepare", bank.models, scene);
                     }
@@ -767,7 +917,6 @@ public final class ViewpointPipBridge {
                     call("SurfacePass.light", lit.surfaces, scope);
                     draws.begin(3);
                     try { call("FarPass.draw", lit.far, scope); } finally { draws.end(); }
-                    ScopePip.Probe.begin(size);
                     if (ScopePip.Probe.active()) {
                         ScopePip.Probe.light((int) get("Targets.lightFbo", bank.targets));
                     }
@@ -788,6 +937,7 @@ public final class ViewpointPipBridge {
                     // PostPass reads shared EyeMeter exposure, not a per-pass texture.
                     // Do not meter/adapt that shared main-eye state again for PIP.
                     // No main TAA, upscaler, picking, FrameGen, outline or UI calls.
+                    ScopePip.Probe.post(bank, bank.post, scope, bank.targets);
                     call("PostPass.composite", bank.post, scope);
                     if (ScopePip.Probe.active()) {
                         ScopePip.Probe.output(outputFbo, (float) call("EyeMeter.exposure", null, scope));
@@ -846,7 +996,7 @@ public final class ViewpointPipBridge {
     }
 
     /**
-     * W8 item 12: the picture's falling precipitation, drawn after ScopePipHistory and before the sensor and composite
+     * The picture's falling precipitation, drawn after ScopePipHistory and before the sensor and composite
      * stages (the main frame's order: WeatherPass.falling after the temporal resolve, WeatherPass.overlay over the
      * resolved picture). The scope camera's narrow field of view goes into the pass (plainViewProjection, and
      * SceneData.projection for the streak width in the picture's own pixels), so the rain and snow keep the world's
@@ -1014,6 +1164,7 @@ public final class ViewpointPipBridge {
                     if (value instanceof Matrix4f m) { value = new Matrix4f(m); }
                     else if (value instanceof Matrix3f m) { value = new Matrix3f(m); }
                     else if (value instanceof int[] a) { value = a.clone(); }
+                    else if (value instanceof float[] a) { value = a.clone(); }
                     else { throw new IllegalStateException("unreviewed final context value " + f); }
                 }
                 saved.put(f, value);
@@ -1046,6 +1197,7 @@ public final class ViewpointPipBridge {
                     else if (value instanceof Matrix4f m) { ((Matrix4f) f.get(destination)).set(m); }
                     else if (value instanceof Matrix3f m) { ((Matrix3f) f.get(destination)).set(m); }
                     else if (value instanceof int[] a) { System.arraycopy(a, 0, f.get(destination), 0, a.length); }
+                    else if (value instanceof float[] a) { System.arraycopy(a, 0, f.get(destination), 0, a.length); }
                 } catch (Throwable t) {
                     failure = t;
                 }
@@ -1096,8 +1248,8 @@ public final class ViewpointPipBridge {
     }
 
     /**
-     * The passes of the scope's world that read shadow maps, with the maps they read. The user's performance question
-     * (20.10.2026): Viewpoint fits its sun cascades, far shadows and weather map to the scene (SceneData), not to a camera,
+     * The passes of the scope's world that read shadow maps, with the maps they read.
+     * Viewpoint fits its sun cascades, far shadows and weather map to the scene (SceneData), not to a camera,
      * so the scope's own shadow pass drew the main view's maps once more every frame (run 9: 1.6 ms of the render thread,
      * 2.7 ms of the GPU at 4K). The scope now reads the main view's maps, drawn this frame; its own pass (own) remains for
      * the time the main view's maps are not complete and for QA.
@@ -1139,6 +1291,7 @@ public final class ViewpointPipBridge {
                 + " scopeMeshes=" + scopeMeshes + " fadedMeshes=" + (fadedMeshes < 0 ? "unobserved" : fadedMeshes)
                 + " plannedMeshes=" + (plannedMeshes < 0 ? "unobserved" : plannedMeshes)
                 + " shadows=" + shadowSource + " " + visibility + " " + draws.info() + " " + worldComparison + " " + ScopePipCpu.info()
-                + String.format(java.util.Locale.ROOT, " exclusionCpuMs=%.3f prewarmMs=%.1f", exclusionMillis, prewarmMillis);
+                + String.format(java.util.Locale.ROOT, " exclusionCpuMs=%.3f prewarmMs=%.1f", exclusionMillis, prewarmMillis)
+                + " restoreFailed=" + restoreFailed;
     }
 }

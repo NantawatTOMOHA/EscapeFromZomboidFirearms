@@ -26,10 +26,10 @@ public final class ReticleRendererRangefinder {
         if (program == null) program = ShaderWarmup.made(TwProgram.create("tw_pip_rangefinder"));
     }
     private static int vao, vbo, sampler;
-    /** Performance pass 23.10.2026: render thread, one vertex buffer reused by every draw (it was created per draw, twice a frame). */
+    /** Render thread, one vertex buffer reused by every draw (it was created per draw, twice a frame). */
     private static FloatBuffer points;
 
-    /** Performance pass 23.10.2026: a drawn box's values; the QA text (String.format) is made when info() is read. */
+    /** A drawn box's values; the QA text (String.format) is made when info is read. */
     private record Box(int[] viewport, float x0, float y0, float x1, float y1, float us, float vs) {
         @Override public String toString() {
             return String.format(java.util.Locale.ROOT, "%.0f,%.0f,%.0f,%.0f atlasScale=%.4f,%.4f",
@@ -77,7 +77,7 @@ public final class ReticleRendererRangefinder {
         panel = new Request(player, weapon, points, null, texture, System.currentTimeMillis());
     }
 
-    /** Main thread, after the VP world composite was queued: first or third person (FB2-M, the device on the model there too). */
+    /** Main thread, after the VP world composite was queued: first or third person (the device on the model there too). */
     static void queue() {
         Request r = request;
         int view = ViewpointBridge.state();
@@ -96,7 +96,7 @@ public final class ReticleRendererRangefinder {
             Request under = p != null && p.player == r.player && p.weapon == r.weapon && Math.abs(p.at - r.at) <= 250 ? p : null;
             MetalFrame.queue(new TextureDraw.GenericDrawer() {
                 @Override public void render() {
-                    // performance pass 23.10.2026: draw() changes only the light boundary's set (ScopePipGL.reticle)
+                    // Draw changes only the light boundary's set (ScopePipGL.reticle)
                     try (ScopePipGL saved = ScopePipGL.reticle()) {
                         if (!ViewpointBridge.ready() || ViewpointBridge.currentScene() != scene) return;
                         Matrix4f correction = FpViewLatch.correction(scene);

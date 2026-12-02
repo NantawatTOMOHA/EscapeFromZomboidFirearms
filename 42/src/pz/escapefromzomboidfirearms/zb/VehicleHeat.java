@@ -59,7 +59,7 @@ public final class VehicleHeat {
     static final float ENGINE_HEIGHT = 0.8f, EXHAUST_HEIGHT = 0.3f;
     static final float LEVEL = 2.44949f;
     static final int PARAMS = 32;
-    /** Performance pass 23.10.2026: the wheel uniforms' names, built once (concatenated per drawn vehicle every frame). */
+    /** The wheel uniforms' names, built once (concatenated per drawn vehicle every frame). */
     private static final String[] WHEELS = {"Wheels[0]", "Wheels[1]", "Wheels[2]", "Wheels[3]"};
 
     static final class State {

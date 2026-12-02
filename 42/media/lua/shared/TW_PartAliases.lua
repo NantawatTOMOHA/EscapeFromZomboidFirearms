@@ -1,5 +1,4 @@
--- Loose engine copies of a weapon part (wave W8, 25.10.2026, the user's item 5: "some weapon parts have several
--- duplicates, of which only one works"). A part that a weapon carries several times needs one item type per native copy
+-- Loose engine copies of a weapon part. A part that a weapon carries several times needs one item type per native copy
 -- lane: `P_<tpl>` is the part, `P_<tpl>_1`, `_2` … are the lanes the assembly installs the second, third … copy as
 -- (TW/Runtime.typeFor). The generator marks every lane `hidden` so item lists no longer show them as duplicates of the
 -- part, and TW/Runtime now installs a loose lane as its template. An old save or an admin spawn can still hold a lane

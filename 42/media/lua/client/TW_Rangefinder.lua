@@ -43,7 +43,7 @@ function M.update(player)
         end
         cached.device=d
         rows[d.path]=cached
-        -- Viewpoint first (1) and third person (2): the device's display on the drawn model (FB2-M)
+        -- Viewpoint first (1) and third person (2): the device's display on the drawn model
         if (state==1 or state==2) and zb and zb.rangefinderDisplay then
             -- Geometry is rebuilt from the current assembly; the Java render
             -- thread places it using the captured root of this exact VP frame.

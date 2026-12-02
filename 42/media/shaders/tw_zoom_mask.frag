@@ -2,15 +2,14 @@
 // GLSL 1.20 dialect of PZ's own shaders (gl_FragColor, texture2D): compiles as written and after PZ's GL 2.1
 // rewrite of every shader on macOS (ShaderUnit.processShaderSyntax; tools/check_shader_gl21.py).
 
-// W10 item 11: the eyepiece of the camera-zoom picture (ScopePipZoom), over the zoomed main image. The field stop - the
+// The eyepiece of the camera-zoom picture (ScopePipZoom), over the zoomed main image. The field stop - the
 // same eyepiece centred on the sight's axis, as the picture's own field stop shows the scope shadow when the eye leaves
 // the axis (tw_pip_composite) - with the picture's vignette inside. Dark scales the whole mask (the dark round the ocular
 // as the eye meets it).
-// 30.10.2026 (the player, with a Tarkov and a S.T.A.L.K.E.R. frame; W11 nopipzoom had left only a thin ring in both
-// values): Housing 0 - eye to the eyepiece (value 3): black everywhere outside the eyepiece, as in Tarkov; Housing > 1 -
+// Housing 0 - eye to the eyepiece (value 3): black everywhere outside the eyepiece, as in Tarkov; Housing > 1 -
 // zoom by magnification (value 2): the eyepiece stays where the scope is, black only on its housing ring out to Housing
 // eyepiece radii, the zoomed world beyond it.
-// W10 nopip2: PictureOn - a pass of its own before the mask: a night vision or thermal device's image (the sensor stage's
+// PictureOn - a pass of its own before the mask: a night vision or thermal device's image (the sensor stage's
 // output for the zoomed frame's square PictureBox) inside the eyepiece's shape, read as the picture reads its image (the
 // Catmull-Rom of tw_pip_composite); the mask's field stop and vignette then fall on it as on the picture.
 uniform float PictureOn;

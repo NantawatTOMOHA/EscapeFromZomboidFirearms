@@ -1,7 +1,7 @@
 -- Visual-only launcher routing. Ammo, queues, speed and event handling stay
 -- with the ordinary PZ/Gunworks timed actions. No state is stored on items.
 local L=require('TW/Launchers')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local M={}
 local TYPES={
  ['EscapeFromZomboidFirearms.FN40GL']='fn40gl',
@@ -41,7 +41,7 @@ end
 -- authoritative gun ammo and the replicated action flags, never from a timer.
 function M.update(player)
  if not player then return end
- -- W8 animopt (the user's item 9): with this view's animations given to vanilla, no launcher clip variables and no
+ -- With this view's animations given to vanilla, no launcher clip variables and no
  -- break-action selector of ours (a set from before the switch is cleared).
  if not Anim.poses(player) then M.clear(player);return end
  local gun=player:getPrimaryHandItem()
@@ -72,7 +72,7 @@ end
 
 function M.begin(action,which)
  local player,gun=action.character,action.gun
- -- W8 animopt: the launcher's vanilla reload/unload clips play (no TWL nodes, no break-action override).
+ -- The launcher's vanilla reload/unload clips play (no TWL nodes, no break-action override).
  if not Anim.poses(player) then return end
  local kind=M.kind(gun)
  if not kind then return end
@@ -105,7 +105,7 @@ end
 
 function M.prop(action,show,tag)
  if not action.twLauncherKind then return end
- -- W8 animopt: no shell/round in the hand while this view's animations are vanilla.
+ -- No shell/round in the hand while this view's animations are vanilla.
  if not Anim.poses(action.character) then action:setOverrideHandModels(action.gun,nil);return end
  if tag then
   local kind,player=action.twLauncherKind,action.character

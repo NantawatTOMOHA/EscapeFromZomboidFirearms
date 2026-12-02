@@ -108,7 +108,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 10 EscapeFromZomboidFirearms.A_5d2f2ab648f03550091993ca,
+            item 15 EscapeFromZomboidFirearms.A_5d2f2ab648f03550091993ca,
         }
     }
 
@@ -120,7 +120,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 10 [EscapeFromZomboidFirearms.A_5d2f2ab648f03550091993ca] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5d2f2ab648f03550091993ca] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -140,7 +140,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 10 EscapeFromZomboidFirearms.A_5cde8864d7f00c0010373be1,
+            item 15 EscapeFromZomboidFirearms.A_5cde8864d7f00c0010373be1,
         }
     }
 
@@ -152,7 +152,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 10 [EscapeFromZomboidFirearms.A_5cde8864d7f00c0010373be1] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5cde8864d7f00c0010373be1] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -172,7 +172,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_66a0d1f88486c69fce00fdf6,
+            item 15 EscapeFromZomboidFirearms.A_66a0d1f88486c69fce00fdf6,
         }
     }
 
@@ -184,7 +184,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_66a0d1f88486c69fce00fdf6] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_66a0d1f88486c69fce00fdf6] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -204,7 +204,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_66a0d1e0ed648d72fe064d06,
+            item 15 EscapeFromZomboidFirearms.A_66a0d1e0ed648d72fe064d06,
         }
     }
 
@@ -216,7 +216,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_66a0d1e0ed648d72fe064d06] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_66a0d1e0ed648d72fe064d06] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -236,7 +236,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_668fe62ac62660a5d8071446,
+            item 15 EscapeFromZomboidFirearms.A_668fe62ac62660a5d8071446,
         }
     }
 
@@ -248,11 +248,43 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_668fe62ac62660a5d8071446] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_668fe62ac62660a5d8071446] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
             item 1 EscapeFromZomboidFirearms.AB_668fe62ac62660a5d8071446,
+        }
+    }
+
+    craftRecipe TW_OpenAB_6a60f36fb3d057447a095aee
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_6a60f36fb3d057447a095aee] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 15 EscapeFromZomboidFirearms.A_6a60f36fb3d057447a095aee,
+        }
+    }
+
+    craftRecipe TW_PackAB_6a60f36fb3d057447a095aee
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 15 [EscapeFromZomboidFirearms.A_6a60f36fb3d057447a095aee] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_6a60f36fb3d057447a095aee,
         }
     }
 
@@ -268,7 +300,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_66a0d1c87d0d369e270bb9de,
+            item 15 EscapeFromZomboidFirearms.A_66a0d1c87d0d369e270bb9de,
         }
     }
 
@@ -280,7 +312,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_66a0d1c87d0d369e270bb9de] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_66a0d1c87d0d369e270bb9de] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -300,7 +332,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 10 EscapeFromZomboidFirearms.A_5cadf6ddae9215051e1c23b2,
+            item 15 EscapeFromZomboidFirearms.A_5cadf6ddae9215051e1c23b2,
         }
     }
 
@@ -312,7 +344,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 10 [EscapeFromZomboidFirearms.A_5cadf6ddae9215051e1c23b2] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5cadf6ddae9215051e1c23b2] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -332,7 +364,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 10 EscapeFromZomboidFirearms.A_5cadf6eeae921500134b2799,
+            item 15 EscapeFromZomboidFirearms.A_5cadf6eeae921500134b2799,
         }
     }
 
@@ -344,7 +376,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 10 [EscapeFromZomboidFirearms.A_5cadf6eeae921500134b2799] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5cadf6eeae921500134b2799] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -364,7 +396,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 10 EscapeFromZomboidFirearms.A_5cadf6e5ae921500113bb973,
+            item 15 EscapeFromZomboidFirearms.A_5cadf6e5ae921500113bb973,
         }
     }
 
@@ -376,7 +408,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 10 [EscapeFromZomboidFirearms.A_5cadf6e5ae921500113bb973] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5cadf6e5ae921500113bb973] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -396,7 +428,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 5 EscapeFromZomboidFirearms.A_67dc212493ce32834b0fa446,
+            item 15 EscapeFromZomboidFirearms.A_67dc212493ce32834b0fa446,
         }
     }
 
@@ -408,7 +440,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 5 [EscapeFromZomboidFirearms.A_67dc212493ce32834b0fa446] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_67dc212493ce32834b0fa446] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -428,7 +460,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 5 EscapeFromZomboidFirearms.A_67dc255ee3028a8b120efc48,
+            item 15 EscapeFromZomboidFirearms.A_67dc255ee3028a8b120efc48,
         }
     }
 
@@ -440,7 +472,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 5 [EscapeFromZomboidFirearms.A_67dc255ee3028a8b120efc48] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_67dc255ee3028a8b120efc48] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -460,7 +492,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 5 EscapeFromZomboidFirearms.A_67dc2648ba5b79876906a166,
+            item 15 EscapeFromZomboidFirearms.A_67dc2648ba5b79876906a166,
         }
     }
 
@@ -472,7 +504,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 5 [EscapeFromZomboidFirearms.A_67dc2648ba5b79876906a166] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_67dc2648ba5b79876906a166] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -492,7 +524,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 5 EscapeFromZomboidFirearms.A_67d41936f378a36c4706eeb9,
+            item 15 EscapeFromZomboidFirearms.A_67d41936f378a36c4706eeb9,
         }
     }
 
@@ -504,7 +536,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 5 [EscapeFromZomboidFirearms.A_67d41936f378a36c4706eeb9] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_67d41936f378a36c4706eeb9] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -588,7 +620,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 5 EscapeFromZomboidFirearms.A_5c0d591486f7744c505b416f,
+            item 25 EscapeFromZomboidFirearms.A_5c0d591486f7744c505b416f,
         }
     }
 
@@ -600,7 +632,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 5 [EscapeFromZomboidFirearms.A_5c0d591486f7744c505b416f] flags[AllowFavorite;InheritFavorite],
+            item 25 [EscapeFromZomboidFirearms.A_5c0d591486f7744c505b416f] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -780,7 +812,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 5 EscapeFromZomboidFirearms.A_5f647f31b6238e5dd066e196,
+            item 25 EscapeFromZomboidFirearms.A_5f647f31b6238e5dd066e196,
         }
     }
 
@@ -792,7 +824,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 5 [EscapeFromZomboidFirearms.A_5f647f31b6238e5dd066e196] flags[AllowFavorite;InheritFavorite],
+            item 25 [EscapeFromZomboidFirearms.A_5f647f31b6238e5dd066e196] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -812,7 +844,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 5 EscapeFromZomboidFirearms.A_5e85aa1a988a8701445df1f5,
+            item 25 EscapeFromZomboidFirearms.A_5e85aa1a988a8701445df1f5,
         }
     }
 
@@ -824,7 +856,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 5 [EscapeFromZomboidFirearms.A_5e85aa1a988a8701445df1f5] flags[AllowFavorite;InheritFavorite],
+            item 25 [EscapeFromZomboidFirearms.A_5e85aa1a988a8701445df1f5] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -844,7 +876,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_59e6542b86f77411dc52a77a,
+            item 30 EscapeFromZomboidFirearms.A_59e6542b86f77411dc52a77a,
         }
     }
 
@@ -856,7 +888,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_59e6542b86f77411dc52a77a] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_59e6542b86f77411dc52a77a] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -876,7 +908,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_59e655cb86f77411dc52a77b,
+            item 30 EscapeFromZomboidFirearms.A_59e655cb86f77411dc52a77b,
         }
     }
 
@@ -888,7 +920,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_59e655cb86f77411dc52a77b] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_59e655cb86f77411dc52a77b] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -908,7 +940,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_5f0596629e22f464da6bbdd9,
+            item 30 EscapeFromZomboidFirearms.A_5f0596629e22f464da6bbdd9,
         }
     }
 
@@ -920,7 +952,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_5f0596629e22f464da6bbdd9] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_5f0596629e22f464da6bbdd9] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -940,7 +972,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_59e6658b86f77411d949b250,
+            item 30 EscapeFromZomboidFirearms.A_59e6658b86f77411d949b250,
         }
     }
 
@@ -952,7 +984,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_59e6658b86f77411d949b250] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_59e6658b86f77411d949b250] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -972,7 +1004,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 40 EscapeFromZomboidFirearms.A_64b6979341772715af0f9c39,
+            item 50 EscapeFromZomboidFirearms.A_64b6979341772715af0f9c39,
         }
     }
 
@@ -984,7 +1016,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 40 [EscapeFromZomboidFirearms.A_64b6979341772715af0f9c39] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_64b6979341772715af0f9c39] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1004,7 +1036,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 40 EscapeFromZomboidFirearms.A_5ba2678ad4351e44f824b344,
+            item 50 EscapeFromZomboidFirearms.A_5ba2678ad4351e44f824b344,
         }
     }
 
@@ -1016,7 +1048,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 40 [EscapeFromZomboidFirearms.A_5ba2678ad4351e44f824b344] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5ba2678ad4351e44f824b344] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1036,7 +1068,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 40 EscapeFromZomboidFirearms.A_5ba26835d4351e0035628ff5,
+            item 50 EscapeFromZomboidFirearms.A_5ba26835d4351e0035628ff5,
         }
     }
 
@@ -1048,7 +1080,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 40 [EscapeFromZomboidFirearms.A_5ba26835d4351e0035628ff5] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5ba26835d4351e0035628ff5] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1068,7 +1100,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 40 EscapeFromZomboidFirearms.A_5ba26812d4351e003201fef1,
+            item 50 EscapeFromZomboidFirearms.A_5ba26812d4351e003201fef1,
         }
     }
 
@@ -1080,7 +1112,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 40 [EscapeFromZomboidFirearms.A_5ba26812d4351e003201fef1] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5ba26812d4351e003201fef1] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1228,7 +1260,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 50 EscapeFromZomboidFirearms.A_54527a984bdc2d4e668b4567,
+            item 30 EscapeFromZomboidFirearms.A_54527a984bdc2d4e668b4567,
         }
     }
 
@@ -1240,7 +1272,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 50 [EscapeFromZomboidFirearms.A_54527a984bdc2d4e668b4567] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_54527a984bdc2d4e668b4567] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1260,7 +1292,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 50 EscapeFromZomboidFirearms.A_54527ac44bdc2d36668b4567,
+            item 30 EscapeFromZomboidFirearms.A_54527ac44bdc2d36668b4567,
         }
     }
 
@@ -1272,7 +1304,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 50 [EscapeFromZomboidFirearms.A_54527ac44bdc2d36668b4567] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_54527ac44bdc2d36668b4567] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1292,7 +1324,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 50 EscapeFromZomboidFirearms.A_601949593ae8f707c4608daa,
+            item 30 EscapeFromZomboidFirearms.A_601949593ae8f707c4608daa,
         }
     }
 
@@ -1304,7 +1336,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 50 [EscapeFromZomboidFirearms.A_601949593ae8f707c4608daa] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_601949593ae8f707c4608daa] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1324,7 +1356,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_5c0d5ae286f7741e46554302,
+            item 30 EscapeFromZomboidFirearms.A_5c0d5ae286f7741e46554302,
         }
     }
 
@@ -1336,7 +1368,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_5c0d5ae286f7741e46554302] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_5c0d5ae286f7741e46554302] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1472,6 +1504,134 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    craftRecipe TW_OpenAB_6a07208057b2695f9d001e63
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_6a07208057b2695f9d001e63] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 30 EscapeFromZomboidFirearms.A_6a07208057b2695f9d001e63,
+        }
+    }
+
+    craftRecipe TW_PackAB_6a07208057b2695f9d001e63
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 30 [EscapeFromZomboidFirearms.A_6a07208057b2695f9d001e63] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_6a07208057b2695f9d001e63,
+        }
+    }
+
+    craftRecipe TW_OpenAB_6a426637ddc63098d100ae67
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_6a426637ddc63098d100ae67] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 30 EscapeFromZomboidFirearms.A_6a426637ddc63098d100ae67,
+        }
+    }
+
+    craftRecipe TW_PackAB_6a426637ddc63098d100ae67
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 30 [EscapeFromZomboidFirearms.A_6a426637ddc63098d100ae67] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_6a426637ddc63098d100ae67,
+        }
+    }
+
+    craftRecipe TW_OpenAB_6a42662fcb506840dd053827
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_6a42662fcb506840dd053827] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 30 EscapeFromZomboidFirearms.A_6a42662fcb506840dd053827,
+        }
+    }
+
+    craftRecipe TW_PackAB_6a42662fcb506840dd053827
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 30 [EscapeFromZomboidFirearms.A_6a42662fcb506840dd053827] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_6a42662fcb506840dd053827,
+        }
+    }
+
+    craftRecipe TW_OpenAB_6a42661705016139300b2085
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_6a42661705016139300b2085] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 30 EscapeFromZomboidFirearms.A_6a42661705016139300b2085,
+        }
+    }
+
+    craftRecipe TW_PackAB_6a42661705016139300b2085
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 30 [EscapeFromZomboidFirearms.A_6a42661705016139300b2085] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_6a42661705016139300b2085,
+        }
+    }
+
     craftRecipe TW_OpenAB_6529302b8c26af6326029fb7
     {
         timedAction = OpenAmmoBox,
@@ -1548,7 +1708,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_5735ff5c245977640e39ba7e,
+            item 50 EscapeFromZomboidFirearms.A_5735ff5c245977640e39ba7e,
         }
     }
 
@@ -1560,7 +1720,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_5735ff5c245977640e39ba7e] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5735ff5c245977640e39ba7e] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1580,7 +1740,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_573603c924597764442bd9cb,
+            item 50 EscapeFromZomboidFirearms.A_573603c924597764442bd9cb,
         }
     }
 
@@ -1592,11 +1752,75 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_573603c924597764442bd9cb] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_573603c924597764442bd9cb] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
             item 1 EscapeFromZomboidFirearms.AB_573603c924597764442bd9cb,
+        }
+    }
+
+    craftRecipe TW_OpenAB_68c15a033173b556890b5959
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_68c15a033173b556890b5959] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 50 EscapeFromZomboidFirearms.A_68c15a033173b556890b5959,
+        }
+    }
+
+    craftRecipe TW_PackAB_68c15a033173b556890b5959
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 50 [EscapeFromZomboidFirearms.A_68c15a033173b556890b5959] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_68c15a033173b556890b5959,
+        }
+    }
+
+    craftRecipe TW_OpenAB_68c15b4bb30038a118088bd6
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_68c15b4bb30038a118088bd6] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 50 EscapeFromZomboidFirearms.A_68c15b4bb30038a118088bd6,
+        }
+    }
+
+    craftRecipe TW_PackAB_68c15b4bb30038a118088bd6
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 50 [EscapeFromZomboidFirearms.A_68c15b4bb30038a118088bd6] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_68c15b4bb30038a118088bd6,
         }
     }
 
@@ -1612,7 +1836,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_573603562459776430731618,
+            item 50 EscapeFromZomboidFirearms.A_573603562459776430731618,
         }
     }
 
@@ -1624,11 +1848,43 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_573603562459776430731618] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_573603562459776430731618] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
             item 1 EscapeFromZomboidFirearms.AB_573603562459776430731618,
+        }
+    }
+
+    craftRecipe TW_OpenAB_68c15f77ed3d7df9220debd6
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_68c15f77ed3d7df9220debd6] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 50 EscapeFromZomboidFirearms.A_68c15f77ed3d7df9220debd6,
+        }
+    }
+
+    craftRecipe TW_PackAB_68c15f77ed3d7df9220debd6
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 50 [EscapeFromZomboidFirearms.A_68c15f77ed3d7df9220debd6] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_68c15f77ed3d7df9220debd6,
         }
     }
 
@@ -1644,7 +1900,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_573602322459776445391df1,
+            item 50 EscapeFromZomboidFirearms.A_573602322459776445391df1,
         }
     }
 
@@ -1656,7 +1912,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_573602322459776445391df1] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_573602322459776445391df1] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1676,7 +1932,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 50 EscapeFromZomboidFirearms.A_5fbe3ffdf8b6a877a729ea82,
+            item 30 EscapeFromZomboidFirearms.A_5fbe3ffdf8b6a877a729ea82,
         }
     }
 
@@ -1688,7 +1944,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 50 [EscapeFromZomboidFirearms.A_5fbe3ffdf8b6a877a729ea82] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_5fbe3ffdf8b6a877a729ea82] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1708,7 +1964,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 50 EscapeFromZomboidFirearms.A_619636be6db0f2477964e710,
+            item 30 EscapeFromZomboidFirearms.A_619636be6db0f2477964e710,
         }
     }
 
@@ -1720,7 +1976,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 50 [EscapeFromZomboidFirearms.A_619636be6db0f2477964e710] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_619636be6db0f2477964e710] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1740,7 +1996,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 50 EscapeFromZomboidFirearms.A_5fd20ff893a8961fc660a954,
+            item 30 EscapeFromZomboidFirearms.A_5fd20ff893a8961fc660a954,
         }
     }
 
@@ -1752,7 +2008,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 50 [EscapeFromZomboidFirearms.A_5fd20ff893a8961fc660a954] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_5fd20ff893a8961fc660a954] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1772,7 +2028,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 50 EscapeFromZomboidFirearms.A_6196365d58ef8c428c287da1,
+            item 30 EscapeFromZomboidFirearms.A_6196365d58ef8c428c287da1,
         }
     }
 
@@ -1784,7 +2040,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 50 [EscapeFromZomboidFirearms.A_6196365d58ef8c428c287da1] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_6196365d58ef8c428c287da1] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1804,7 +2060,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.Bullets762x39,
+            item 30 EscapeFromZomboidFirearms.Bullets762x39,
         }
     }
 
@@ -1816,7 +2072,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.Bullets762x39] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.Bullets762x39] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1836,7 +2092,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_601aa3d2b2bcb34913271e6d,
+            item 30 EscapeFromZomboidFirearms.A_601aa3d2b2bcb34913271e6d,
         }
     }
 
@@ -1848,7 +2104,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_601aa3d2b2bcb34913271e6d] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_601aa3d2b2bcb34913271e6d] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1868,7 +2124,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_59e4d3d286f774176a36250a,
+            item 30 EscapeFromZomboidFirearms.A_59e4d3d286f774176a36250a,
         }
     }
 
@@ -1880,7 +2136,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_59e4d3d286f774176a36250a] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_59e4d3d286f774176a36250a] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -1900,7 +2156,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_59e4d24686f7741776641ac7,
+            item 30 EscapeFromZomboidFirearms.A_59e4d24686f7741776641ac7,
         }
     }
 
@@ -1912,7 +2168,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_59e4d24686f7741776641ac7] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_59e4d24686f7741776641ac7] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2176,6 +2432,70 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    craftRecipe TW_OpenAB_67c540c3d0538d12ec036c08
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_67c540c3d0538d12ec036c08] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 20 EscapeFromZomboidFirearms.A_67c540c3d0538d12ec036c08,
+        }
+    }
+
+    craftRecipe TW_PackAB_67c540c3d0538d12ec036c08
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 20 [EscapeFromZomboidFirearms.A_67c540c3d0538d12ec036c08] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_67c540c3d0538d12ec036c08,
+        }
+    }
+
+    craftRecipe TW_OpenAB_67c540cfb032bbdb530201b8
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_67c540cfb032bbdb530201b8] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 20 EscapeFromZomboidFirearms.A_67c540cfb032bbdb530201b8,
+        }
+    }
+
+    craftRecipe TW_PackAB_67c540cfb032bbdb530201b8
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 20 [EscapeFromZomboidFirearms.A_67c540cfb032bbdb530201b8] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_67c540cfb032bbdb530201b8,
+        }
+    }
+
     craftRecipe TW_OpenAB_5fc382c1016cce60e8341b20
     {
         timedAction = OpenAmmoBox,
@@ -2188,7 +2508,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_5fc382c1016cce60e8341b20,
+            item 15 EscapeFromZomboidFirearms.A_5fc382c1016cce60e8341b20,
         }
     }
 
@@ -2200,7 +2520,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_5fc382c1016cce60e8341b20] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5fc382c1016cce60e8341b20] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2220,7 +2540,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_5fc275cf85fd526b824a571a,
+            item 15 EscapeFromZomboidFirearms.A_5fc275cf85fd526b824a571a,
         }
     }
 
@@ -2232,7 +2552,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_5fc275cf85fd526b824a571a] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5fc275cf85fd526b824a571a] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2252,7 +2572,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_5fc382a9d724d907e2077dab,
+            item 15 EscapeFromZomboidFirearms.A_5fc382a9d724d907e2077dab,
         }
     }
 
@@ -2264,7 +2584,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_5fc382a9d724d907e2077dab] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5fc382a9d724d907e2077dab] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2284,7 +2604,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_5fc382b6d6fa9c00c571bbc3,
+            item 15 EscapeFromZomboidFirearms.A_5fc382b6d6fa9c00c571bbc3,
         }
     }
 
@@ -2296,11 +2616,107 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_5fc382b6d6fa9c00c571bbc3] flags[AllowFavorite;InheritFavorite],
+            item 15 [EscapeFromZomboidFirearms.A_5fc382b6d6fa9c00c571bbc3] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
             item 1 EscapeFromZomboidFirearms.AB_5fc382b6d6fa9c00c571bbc3,
+        }
+    }
+
+    craftRecipe TW_OpenAB_68bac6ca653ee6b1e406d978
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_68bac6ca653ee6b1e406d978] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 20 EscapeFromZomboidFirearms.A_68bac6ca653ee6b1e406d978,
+        }
+    }
+
+    craftRecipe TW_PackAB_68bac6ca653ee6b1e406d978
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 20 [EscapeFromZomboidFirearms.A_68bac6ca653ee6b1e406d978] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_68bac6ca653ee6b1e406d978,
+        }
+    }
+
+    craftRecipe TW_OpenAB_68bad8376cb22acf1107a586
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_68bad8376cb22acf1107a586] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 20 EscapeFromZomboidFirearms.A_68bad8376cb22acf1107a586,
+        }
+    }
+
+    craftRecipe TW_PackAB_68bad8376cb22acf1107a586
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 20 [EscapeFromZomboidFirearms.A_68bad8376cb22acf1107a586] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_68bad8376cb22acf1107a586,
+        }
+    }
+
+    craftRecipe TW_OpenAB_68aeed8a8906b00bc800fdd6
+    {
+        timedAction = OpenAmmoBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft;CanBeDoneInDark,
+        inputs
+        {
+            item 1 [EscapeFromZomboidFirearms.AB_68aeed8a8906b00bc800fdd6] flags[Prop2;AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 20 EscapeFromZomboidFirearms.A_68aeed8a8906b00bc800fdd6,
+        }
+    }
+
+    craftRecipe TW_PackAB_68aeed8a8906b00bc800fdd6
+    {
+        timedAction = PlaceAmmoInBox,
+        time = 15,
+        category = Packing,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 20 [EscapeFromZomboidFirearms.A_68aeed8a8906b00bc800fdd6] flags[AllowFavorite;InheritFavorite],
+        }
+        outputs
+        {
+            item 1 EscapeFromZomboidFirearms.AB_68aeed8a8906b00bc800fdd6,
         }
     }
 
@@ -2316,7 +2732,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 16 EscapeFromZomboidFirearms.A_5737207f24597760ff7b25f2,
+            item 50 EscapeFromZomboidFirearms.A_5737207f24597760ff7b25f2,
         }
     }
 
@@ -2328,7 +2744,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 16 [EscapeFromZomboidFirearms.A_5737207f24597760ff7b25f2] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5737207f24597760ff7b25f2] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2348,7 +2764,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 16 EscapeFromZomboidFirearms.A_573720e02459776143012541,
+            item 50 EscapeFromZomboidFirearms.A_573720e02459776143012541,
         }
     }
 
@@ -2360,7 +2776,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 16 [EscapeFromZomboidFirearms.A_573720e02459776143012541] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_573720e02459776143012541] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2380,7 +2796,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 16 EscapeFromZomboidFirearms.A_573719df2459775a626ccbc2,
+            item 50 EscapeFromZomboidFirearms.A_573719df2459775a626ccbc2,
         }
     }
 
@@ -2392,7 +2808,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 16 [EscapeFromZomboidFirearms.A_573719df2459775a626ccbc2] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_573719df2459775a626ccbc2] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2412,7 +2828,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 16 EscapeFromZomboidFirearms.A_57372140245977611f70ee91,
+            item 50 EscapeFromZomboidFirearms.A_57372140245977611f70ee91,
         }
     }
 
@@ -2424,7 +2840,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 16 [EscapeFromZomboidFirearms.A_57372140245977611f70ee91] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_57372140245977611f70ee91] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2476,7 +2892,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 16 EscapeFromZomboidFirearms.A_56d59d3ad2720bdb418b4577,
+            item 50 EscapeFromZomboidFirearms.A_56d59d3ad2720bdb418b4577,
         }
     }
 
@@ -2488,7 +2904,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 16 [EscapeFromZomboidFirearms.A_56d59d3ad2720bdb418b4577] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_56d59d3ad2720bdb418b4577] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2540,7 +2956,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_5c0d56a986f774449d5de529,
+            item 50 EscapeFromZomboidFirearms.A_5c0d56a986f774449d5de529,
         }
     }
 
@@ -2552,7 +2968,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_5c0d56a986f774449d5de529] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5c0d56a986f774449d5de529] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2572,7 +2988,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 30 EscapeFromZomboidFirearms.A_5a269f97c4a282000b151807,
+            item 50 EscapeFromZomboidFirearms.A_5a269f97c4a282000b151807,
         }
     }
 
@@ -2584,7 +3000,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 30 [EscapeFromZomboidFirearms.A_5a269f97c4a282000b151807] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5a269f97c4a282000b151807] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2604,7 +3020,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 30 EscapeFromZomboidFirearms.A_5a26ac0ec4a28200741e1e18,
+            item 50 EscapeFromZomboidFirearms.A_5a26ac0ec4a28200741e1e18,
         }
     }
 
@@ -2616,7 +3032,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 30 [EscapeFromZomboidFirearms.A_5a26ac0ec4a28200741e1e18] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5a26ac0ec4a28200741e1e18] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2636,7 +3052,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 30 EscapeFromZomboidFirearms.A_6576f4708ca9c4381d16cd9d,
+            item 50 EscapeFromZomboidFirearms.A_6576f4708ca9c4381d16cd9d,
         }
     }
 
@@ -2648,7 +3064,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 30 [EscapeFromZomboidFirearms.A_6576f4708ca9c4381d16cd9d] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_6576f4708ca9c4381d16cd9d] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2668,7 +3084,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 30 EscapeFromZomboidFirearms.A_5a26ac06c4a282000c5a90a8,
+            item 50 EscapeFromZomboidFirearms.A_5a26ac06c4a282000c5a90a8,
         }
     }
 
@@ -2680,7 +3096,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 30 [EscapeFromZomboidFirearms.A_5a26ac06c4a282000c5a90a8] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_5a26ac06c4a282000c5a90a8] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2700,7 +3116,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_62330bfadc5883093563729b,
+            item 50 EscapeFromZomboidFirearms.A_62330bfadc5883093563729b,
         }
     }
 
@@ -2712,7 +3128,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_62330bfadc5883093563729b] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_62330bfadc5883093563729b] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2732,7 +3148,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_62330c18744e5e31df12f516,
+            item 50 EscapeFromZomboidFirearms.A_62330c18744e5e31df12f516,
         }
     }
 
@@ -2744,7 +3160,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_62330c18744e5e31df12f516] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_62330c18744e5e31df12f516] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2764,7 +3180,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_62330b3ed4dc74626d570b95,
+            item 50 EscapeFromZomboidFirearms.A_62330b3ed4dc74626d570b95,
         }
     }
 
@@ -2776,7 +3192,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_62330b3ed4dc74626d570b95] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_62330b3ed4dc74626d570b95] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2796,7 +3212,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 25 EscapeFromZomboidFirearms.A_62330c40bdd19b369e1e53d1,
+            item 50 EscapeFromZomboidFirearms.A_62330c40bdd19b369e1e53d1,
         }
     }
 
@@ -2808,7 +3224,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 25 [EscapeFromZomboidFirearms.A_62330c40bdd19b369e1e53d1] flags[AllowFavorite;InheritFavorite],
+            item 50 [EscapeFromZomboidFirearms.A_62330c40bdd19b369e1e53d1] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2828,7 +3244,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_61962d879bb3d20b0946d385,
+            item 30 EscapeFromZomboidFirearms.A_61962d879bb3d20b0946d385,
         }
     }
 
@@ -2840,7 +3256,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_61962d879bb3d20b0946d385] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_61962d879bb3d20b0946d385] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2860,7 +3276,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 8 EscapeFromZomboidFirearms.A_5c0d688c86f77413ae3407b2,
+            item 30 EscapeFromZomboidFirearms.A_5c0d688c86f77413ae3407b2,
         }
     }
 
@@ -2872,7 +3288,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 8 [EscapeFromZomboidFirearms.A_5c0d688c86f77413ae3407b2] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_5c0d688c86f77413ae3407b2] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2892,7 +3308,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_6576f96220d53a5b8f3e395e,
+            item 30 EscapeFromZomboidFirearms.A_6576f96220d53a5b8f3e395e,
         }
     }
 
@@ -2904,7 +3320,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_6576f96220d53a5b8f3e395e] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_6576f96220d53a5b8f3e395e] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {
@@ -2924,7 +3340,7 @@ module EscapeFromZomboidFirearms
         }
         outputs
         {
-            item 20 EscapeFromZomboidFirearms.A_57a0dfb82459774d3078b56c,
+            item 30 EscapeFromZomboidFirearms.A_57a0dfb82459774d3078b56c,
         }
     }
 
@@ -2936,7 +3352,7 @@ module EscapeFromZomboidFirearms
         Tags = InHandCraft,
         inputs
         {
-            item 20 [EscapeFromZomboidFirearms.A_57a0dfb82459774d3078b56c] flags[AllowFavorite;InheritFavorite],
+            item 30 [EscapeFromZomboidFirearms.A_57a0dfb82459774d3078b56c] flags[AllowFavorite;InheritFavorite],
         }
         outputs
         {

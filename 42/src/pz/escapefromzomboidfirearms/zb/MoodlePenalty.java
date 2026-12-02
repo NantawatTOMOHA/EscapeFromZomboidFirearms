@@ -11,7 +11,7 @@ import zombie.inventory.types.HandWeapon;
 import zombie.scripting.objects.MoodleType;
 
 /**
- * W6 item 5 (the user's decision of 24.10.2026): in the first person of Viewpoint stress and panic
+ * In the first person of Viewpoint stress and panic
  * make the hands and the weapon float a little, but they must not lower accuracy - the bullet flies
  * where the sight points. The mod's own live shot never used PZ's hit chance; only a shot that falls
  * back to PZ does (an admission or prepare rejection, or a claimed multiplayer round the server will
@@ -28,17 +28,17 @@ public final class MoodlePenalty {
     static final String PREFIX = "EscapeFromZomboidFirearms.";
     private MoodlePenalty() { }
 
-    /** The local shooter holds one of this mod's weapons and Viewpoint draws the world. */
+    /** Exempt only in Viewpoint first-person ADS while visual PanicSway is actively displacing the sight. */
     public static boolean exempt(IsoGameCharacter actor) {
         if (!(actor instanceof IsoPlayer player) || !player.isLocalPlayer()) return false;
         if (!(player.getPrimaryHandItem() instanceof HandWeapon weapon)) return false;
         if (weapon.getFullType() == null || !weapon.getFullType().startsWith(PREFIX)) return false;
-        return ViewpointBridge.perspective();
+        return ViewpointBridge.state() == 1 && FpAdsCamera.aiming(player) && PanicSway.visualActive(player);
     }
 
     /** The panic + stress part of PZ's own moodle penalty, with PZ's own config and sandbox multiplier.
      * Public: a ZombieBuddy patch inlines its body into another package (zombie.CombatManager), so a
-     * package-private method is an IllegalAccessError there (in game, 24.10.2026). */
+     * package-private method is an IllegalAccessError there (in game). */
     public static float removed(CombatManager manager, IsoGameCharacter actor, float distance) {
         Moodles moodles = actor.getMoodles();
         CombatConfig config = manager == null ? null : manager.getCombatConfig();

@@ -21,7 +21,7 @@ public final class ScopePip {
     private static volatile Request request;
     private static volatile boolean enabled = true;
     /**
-     * Player report of 24.10.2026 (a black scope and dead collimators): one failure of the picture latched the whole
+     * (a black scope and dead collimators): one failure of the picture latched the whole
      * Viewpoint scope bridge off (ViewpointPipBridge.fail), and the collimators, the lens glass, the rangefinder, the iron
      * probe and the thermal/night-vision sensors went with it for the session. A failure of the picture itself, with
      * Viewpoint's state put back (ViewpointPipBridge.restored), now turns off this picture alone (the reason, printed
@@ -30,7 +30,7 @@ public final class ScopePip {
     private static volatile String pictureOff;
     /** The scope world's smallest picture under the main view's pipeline (ViewpointPipBridge.minimumSize), QA. */
     private static volatile int minimumSize = 1;
-    /** QA (A/B in one run): false - the eyepiece's size alone, as before the player report of 24.10.2026. */
+    /** QA (A/B in one run): false - the eyepiece's size alone, as before. */
     static volatile boolean floor = true;
     /** QA: the eyepiece's size replaced by this many pixels (a 1080p eyepiece on a 4K QA screen); 0 - the eyepiece's own. */
     static volatile int qaSize;
@@ -44,14 +44,14 @@ public final class ScopePip {
      */
     static volatile boolean lensFit = true;
     /**
-     * The user's choice (23.10.2026, "take the final size at once"): the picture starts at the eyepiece's size at full
+     * The user's choice: the picture starts at the eyepiece's size at full
      * ADS (finalSize: the sight's own eye point, the ADS FOV), not at the cap shrunk 30 frames later - one reallocation
      * of the targets on a new sight instead of a frame at the cap and a second one in ADS. The rules above stay for an
      * eyepiece drawn larger than predicted; it is never shrunk below the prediction. QA: false - as before.
      */
     static volatile boolean predictFit = true;
     /**
-     * The user's request (23.10.2026): the scope's second world built ahead of the first raise (ViewpointPipBridge.prewarm)
+     * The scope's second world built ahead of the first raise (ViewpointPipBridge.prewarm)
      * on a Viewpoint frame with the main targets and shadow maps, not in the raise. QA: false - in the first raise, as
      * before (set before the world starts).
      */
@@ -91,7 +91,7 @@ public final class ScopePip {
     private static volatile String drawnKey = "";
     private static volatile String reason = "idle";
     /**
-     * Performance pass 23.10.2026: the inputs of the drawn frame's camera diagnostics (copies, as ScopePipCamera takes);
+     * The inputs of the drawn frame's camera diagnostics (copies, as ScopePipCamera takes);
      * the ScopePipCamera itself - matrix inversions and a dozen vectors - is built when QA reads info(), not every frame.
      */
     private record CameraInputs(ScopePipWeaponSnapshot snapshot, long frame, Matrix4f view, Matrix4f mainView,
@@ -186,7 +186,7 @@ public final class ScopePip {
         }
     }
 
-    /** W10 nopip2: the resolution option's share of the screen (kept while the picture is off, as the camera zoom's sensor picture takes it). */
+    /** The resolution option's share of the screen (kept while the picture is off, as the camera zoom's sensor picture takes it). */
     static float resolution() {
         return resolutionScale;
     }
@@ -257,24 +257,24 @@ public final class ScopePip {
         final float fov;
         final ReticleProfile reticle;
         /**
-         * The player's brightness dial of this sight (user's item 14, 26.10.2026), a linear gain over the
+         * The player's brightness dial of this sight, a linear gain over the
          * authored Tarkov illumination; 1 is the untouched source brightness. Kept with the request so the
          * render thread never reads live Lua.
          */
         final float reticleBrightness;
         final float[] camera, ocular, objective, edgeX, edgeY, eye, forward, up;
-        /** FB7 item 5: the active sight's front end on the line of sight; the picture's near plane is set there. */
+        /** The active sight's front end on the line of sight; the picture's near plane is set there. */
         final float[] front;
         final float[][] boundary;
         final boolean planeDepth, screen;
-        /** FB4 item 15: part templates of the active sight, its subtree and mounts (kept out of the picture). */
+        /** Part templates of the active sight, its subtree and mounts (kept out of the picture). */
         final java.util.Set<String> hide;
 
         Request(IsoPlayer player, KahluaTable table, float fov) {
             this(player, table, fov, null);
         }
 
-        /** FB8 item 5: a sight other than the selected one brings its own reticle (SightGlassExtras), not the shared cache's. */
+        /** A sight other than the selected one brings its own reticle (SightGlassExtras), not the shared cache's. */
         Request(IsoPlayer player, KahluaTable table, float fov, ReticleProfile own) {
             this.player = player;
             weapon = player.getPrimaryHandItem();
@@ -323,15 +323,16 @@ public final class ScopePip {
 
     static final class Image {
         final String key;
-        final long frame;
+        final long frame, drawFrame;
         final int texture, depth, size;
         final float fov;
         final boolean debug;
         final Matrix4f matrix, view, projection;
         final Vector3f origin;
 
-        Image(Request request, long frame, Matrix4f view, Matrix4f projection, Vector3f origin, int depth, float fov, boolean debug) {
-            key = request.key; this.frame = frame; this.fov = fov; this.debug = debug;
+        Image(Request request, long frame, long drawFrame, Matrix4f view, Matrix4f projection, Vector3f origin,
+                int depth, float fov, boolean debug) {
+            key = request.key; this.frame = frame; this.drawFrame = drawFrame; this.fov = fov; this.debug = debug;
             this.view = new Matrix4f(view); this.projection = new Matrix4f(projection);
             matrix = new Matrix4f(projection).mul(view);
             this.origin = new Vector3f(origin);
@@ -372,7 +373,7 @@ public final class ScopePip {
         if (!enabled || pictureOff != null || current == null || ViewpointBridge.state() != 1 || !ViewpointPipBridge.detect()) {
             // Optical 1x uses the PIP reticle too. Only the non-PIP path
             // schedules the main-image glass mark, avoiding a second reticle.
-            // W10 item 11: the camera-zoom eyepiece owns its frames (no glass mark under it, also while it ramps out).
+            // The camera-zoom eyepiece owns its frames (no glass mark under it, also while it ramps out).
             if (!ScopePipZoom.afterWorld()) SightGlass.afterWorld();
             return;
         }
@@ -454,7 +455,7 @@ public final class ScopePip {
         return String.format(java.util.Locale.ROOT, " lensPx=%.0fx%.0f", Math.max(a, b), Math.min(a, b));
     }
 
-    /** FB7 item 5, QA: the last scope picture's near plane (scene units; Viewpoint's own is 0.05). */
+    /** The last scope picture's near plane (scene units; Viewpoint's own is 0.05). */
     static volatile float pictureNear;
 
     public static String info() {
@@ -499,7 +500,8 @@ public final class ScopePip {
                     throw new IllegalStateException("QA picture failure");
                 }
                 ScopePipWeaponSnapshot snapshot = this.snapshot.forRender();
-                frames++;
+                // FrameBetween can draw the same scene again with a newer camera and interpolated models.
+                long drawFrame = ++frames;
                 Request r = snapshot.request;
                 drawnKey = r.key;
                 Matrix4f mainMatrix = ViewpointBridge.viewProjection();
@@ -535,7 +537,7 @@ public final class ScopePip {
                 Object context = ViewpointPipBridge.context();
                 int cap = ScopePipGeometry.resolution(saved.viewport[2], saved.viewport[3], resolutionScale);
                 // The eyepiece's size (and the option's cap) never below the scope world's own smallest picture:
-                // Viewpoint's reflections pyramid (ViewpointPipBridge.minimumSize, player report of 24.10.2026).
+                // Viewpoint's reflections pyramid.
                 minimumSize = floor ? ViewpointPipBridge.minimumSize() : 1;
                 int eyepiece = fit(cap, lens, finalSize(snapshot, r, mainMatrix, saved.viewport, cap));
                 int targetSize = Math.max(minimumSize, qaSize > 0 ? qaSize : eyepiece);
@@ -543,7 +545,9 @@ public final class ScopePip {
                 float override = debugFov;
                 boolean debug = override > 0;
                 float currentFov = debug ? override : r.fov;
-                boolean changed = previous == null || !r.key.equals(previous.key) || targetSize != size
+                boolean cut = previous != null && (snapshot.number < previous.frame
+                        || (snapshot.number != previous.frame && (boolean) ViewpointPipBridge.get("SceneData.cameraCut", snapshot.scene)));
+                boolean changed = previous == null || cut || !r.key.equals(previous.key) || targetSize != size
                         || previous.fov != currentFov || previous.debug != debug;
                 float near = ScopePipGeometry.frontNear((float) ViewpointPipBridge.get("WorldRenderer.NEAR", null),
                         snapshot.camera, snapshot.front, snapshot.forward);
@@ -555,7 +559,7 @@ public final class ScopePip {
                 // Reuse only a stationary camera. Moving objects can still step at the selected rate.
                 changed |= interval > 1 && previous != null
                         && !ScopePipGeometry.stationary(view, snapshot.origin, previous.view, previous.origin);
-                if (ScopePipGeometry.update(snapshot.number, previous == null ? Long.MIN_VALUE : previous.frame, interval, changed)) {
+                if (ScopePipGeometry.update(drawFrame, previous == null ? Long.MIN_VALUE : previous.drawFrame, interval, changed)) {
                     ensure(targetSize);
                     Vector3f camera = debug ? ScopePipCamera.eye(view) : snapshot.camera;
                     Matrix4f projection = ScopePipGeometry.projection(currentFov, near, far);
@@ -579,10 +583,10 @@ public final class ScopePip {
                                     + "\n" + ViewpointPipBridge.info());
                             }
                             try (PerfProbe.Scope perf = PerfProbe.render(PerfProbe.PIP_HISTORY)) {
-                                history.resolve(texture, ViewpointPipBridge.depth(), fbo, size, r.key, snapshot.number,
-                                        view, projection, snapshot.origin, (boolean) ViewpointPipBridge.get("SceneData.cameraCut", snapshot.scene));
+                                history.resolve(texture, ViewpointPipBridge.depth(), fbo, size, r.key, drawFrame,
+                                        view, projection, snapshot.origin, cut);
                             }
-                            // W8 item 12 (rain/snow missing from the scopes): Viewpoint's falling precipitation is a
+                            // (rain/snow missing from the scopes): Viewpoint's falling precipitation is a
                             // pass of its own frame end - after the temporal resolve and the tone mapping, over the
                             // finished picture. The scope's picture ends at PostPass.composite and this history
                             // resolve, so it is drawn here, at the picture's size and with the scope camera; a thermal
@@ -607,7 +611,8 @@ public final class ScopePip {
                     rendered++;
                     averageMillis += (millis - averageMillis) / Math.min(rendered, 120);
                     // The secondary depth belongs to the bank, not to the restored main targets.
-                    image = new Image(r, snapshot.number, view, projection, snapshot.origin, ViewpointPipBridge.depth(), currentFov, debug);
+                    image = new Image(r, snapshot.number, drawFrame, view, projection, snapshot.origin,
+                            ViewpointPipBridge.depth(), currentFov, debug);
                     fresh = true;
                 } else {
                     skipped++;
@@ -770,7 +775,7 @@ public final class ScopePip {
 
     /**
      * Timestamp pairs can nest Viewpoint's own elapsed-time queries. Never wait for the GPU.
-     * Performance pass 23.10.2026: only while the perf probe runs (PerfProbe.enable) - the timings are read by info()
+     * Only while the perf probe runs (PerfProbe.enable) - the timings are read by info
      * alone, and the result-available poll is a query of the driver every scope frame.
      */
     private static boolean beginTiming() {
@@ -818,6 +823,9 @@ public final class ScopePip {
         composite.setVector3("OtherAxis", lens[4], lens[5], lens[6]);
         composite.setVector2("DepthSlope", depthSlope[0], depthSlope[1]);
         composite.setValue("GlassCount", boundary == null ? 0 : boundary.length / 2);
+        // Apply the low-light correction only to passive optical pictures, after the sensor stage.
+        float night = "optic".equals(snapshot.request.kind) ? (float) ViewpointPipBridge.get("SceneData.night", snapshot.scene) : 0f;
+        composite.setValue("NightShadowGain", 0.65f * Math.clamp(night, 0f, 1f));
         if (boundary != null) GLCompat.uniform2(composite.locations(glassUniform), boundary);
         composite.setVector2("ImageOrigin", imageOrigin[0], imageOrigin[1]);
         float[] basis = ScopePipComposite.imageBasis(image.view, snapshot.ocular, snapshot.edgeX, snapshot.edgeY);
@@ -881,7 +889,11 @@ public final class ScopePip {
         private static int pbo, readFbo, sampleSize, mask, lightFbo, outputFbo, picture, compositeFbo;
         private static FloatBuffer data;
         private static String sampleKey;
-        private static float exposure, offsetX, offsetY;
+        private static float exposure, offsetX, offsetY, mainExposure;
+        private static int mainFbo, mainWidth, mainHeight;
+        private static long nativeFrame;
+        private static boolean matchedView, mainSample;
+        private static String mainContext = "unmeasured";
         private static final int[] outputViewport = new int[4];
 
         static synchronized void options(boolean on, int interval) {
@@ -935,10 +947,17 @@ public final class ScopePip {
             samples++;
             result = String.format(java.util.Locale.ROOT,
                     "samples=%d frame=%d key=%s size=%d exposure=%.6f light=%s output=%s image=%s"
-                    + " eyeOffset=%.4f,%.4f legacyFullBlack=%s fbo=%d/%d/%d picture=%d outputViewport=%d,%d,%d,%d",
+                    + " eyeOffset=%.4f,%.4f legacyFullBlack=%s fbo=%d/%d/%d picture=%d outputViewport=%d,%d,%d,%d"
+                    + " nativeFrame=%d matchedView=%s mainLight=%s mainExposure=%.6f mainFbo=%d mainSize=%dx%d",
                     samples, sampleFrame, sampleKey, sampleSize, exposure, mean(0), mean(1), mean(2),
                     offsetX, offsetY, Math.hypot(offsetX, offsetY) >= 2, lightFbo, outputFbo, compositeFbo, picture,
-                    outputViewport[0], outputViewport[1], outputViewport[2], outputViewport[3]);
+                    outputViewport[0], outputViewport[1], outputViewport[2], outputViewport[3],
+                    nativeFrame, matchedView, mainSample ? mean(3) : "unavailable", mainExposure, mainFbo, mainWidth, mainHeight);
+            String postInputs = ScopePipPostInputs.report(data);
+            result += " spatialLight=" + ScopePipPostInputs.statistics(data, 0, PIXELS, 4)
+                    + " spatialOutput=" + ScopePipPostInputs.statistics(data, VALUES, PIXELS, 4)
+                    + " postInputs={" + postInputs + "}";
+            ScopePipPostInputs.publish(data, postInputs);
         }
 
         private static String mean(int stage) {
@@ -958,11 +977,11 @@ public final class ScopePip {
             if (pbo == 0) {
                 pbo = GL15.glGenBuffers();
                 readFbo = GL30.glGenFramebuffers();
-                data = BufferUtils.createFloatBuffer(3 * VALUES);
+                data = BufferUtils.createFloatBuffer(ScopePipPostInputs.BLOCKS * VALUES);
                 int pack = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
                 try {
                     GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pbo);
-                    GL15.glBufferData(GL21.GL_PIXEL_PACK_BUFFER, 3L * BYTES, GL15.GL_STREAM_READ);
+                    GL15.glBufferData(GL21.GL_PIXEL_PACK_BUFFER, (long) ScopePipPostInputs.BLOCKS * BYTES, GL15.GL_STREAM_READ);
                 } finally {
                     GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pack);
                 }
@@ -970,9 +989,53 @@ public final class ScopePip {
             sampleKey = drawnKey;
             sampleFrame = frames;
             sampleSize = size;
+            mainContext = "unmeasured";
+            ScopePipPostInputs.reset();
+            mainSample = false;
+            nativeFrame = Long.MIN_VALUE;
+            matchedView = false;
+            mainExposure = Float.NaN;
+            mainFbo = mainWidth = mainHeight = 0;
             mask = 0;
             active = true;
             nextFrame = frames + every;
+        }
+
+        /** Capture the existing main context before the bridge temporarily changes its dimensions/projection. */
+        static void mainContext(Object context) {
+            if (!active()) return;
+            try { mainContext = ScopePipSceneState.fields(context); }
+            catch (Throwable failure) { mainContext = "UNAVAILABLE:" + failure.getClass().getSimpleName(); }
+        }
+
+        /** Arm one exact scope post/context identity. No changes to native inputs or their producer. */
+        static void post(Object bank, Object post, Object context, Object targets) {
+            if (!active()) return;
+            try {
+                String lifetime = "bank=" + System.identityHashCode(bank) + " targets=" + System.identityHashCode(targets)
+                        + " requestFrame=" + sampleFrame + " key=" + sampleKey + " scopeSize=" + sampleSize
+                        + " mainSize=" + mainWidth + "x" + mainHeight + " matchedView=" + matchedView
+                        + " history={" + history.info() + "} mainContext={" + mainContext
+                        + "} scopeContext={" + ScopePipSceneState.fields(context) + "}";
+                ScopePipPostInputs.arm(true, post, context, nativeFrame,
+                        (int) ViewpointPipBridge.get("Targets.hdr", targets),
+                        (int) ViewpointPipBridge.get("Targets.depth", targets), pbo, readFbo, lifetime);
+            } catch (Throwable failure) {
+                ScopePipPostInputs.unavailable(failure);
+            }
+        }
+
+        /** Main and scope central rays are comparable only when their actual views match. */
+        static void main(int framebuffer, int width, int height, float value, long frame, boolean sameView) {
+            if (active()) {
+                mainFbo = framebuffer;
+                mainWidth = width; mainHeight = height;
+                mainExposure = value;
+                nativeFrame = frame;
+                matchedView = sameView;
+                ScopePipGL.readCenter(framebuffer, 0, width, height, pbo, 3L * BYTES);
+                mainSample = true;
+            }
         }
 
         static void light(int framebuffer) {

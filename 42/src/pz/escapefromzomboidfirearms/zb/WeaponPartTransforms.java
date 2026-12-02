@@ -30,7 +30,7 @@ import zombie.scripting.objects.ScriptModule;
 /** One render point for instance-local rigid changes. Producers never edit shared attachments. */
 public final class WeaponPartTransforms {
     /**
-     * Immersive Snow compatibility (bug wave W7, 25.10.2026): the model scripts the snow mod copies from the text of
+     * Immersive Snow compatibility: the model scripts the snow mod copies from the text of
      * ours (its ISnowItem_* copies) and the model each copy was made from, registered by TW_SnowCompat. Its copy is
      * made once and never updated, while our pool copy is re-placed for another assembly: an anchor the copy does
      * not have is read from our own model at draw time instead of being lost.
@@ -45,7 +45,7 @@ public final class WeaponPartTransforms {
     }
 
     private static final Map<String, Source> sources = new LinkedHashMap<>();
-    /** The sources in registration order, republished on every change (performance pass 23.10.2026): the advice
+    /** The sources in registration order, republished on every change: the advice
      * runs for every model of every drawn character on the engine's slot-init threads and takes no lock. */
     private static volatile Source[] active = new Source[0];
 
@@ -151,7 +151,7 @@ public final class WeaponPartTransforms {
         }
     }
 
-    // W9-anchors: lock-free item -> published pool script fallback and hand-model state inspection.
+    // Lock-free item -> published pool script fallback and hand-model state inspection.
     private static final String MOD_NAME = "EscapeFromZomboidFirearms";
     private static final String MOD_PREFIX = MOD_NAME + ".";
     private static final int MOD_PREFIX_LEN = MOD_PREFIX.length();
@@ -560,7 +560,7 @@ public final class WeaponPartTransforms {
     /**
      * Resolves a missing attachment anchor on parent without mutating any script:
      * 1) snowBases (Immersive Snow text copy -> our pool script);
-     * 2) W9-anchors: for our part (EscapeFromZomboidFirearms P_* / M_* / ZR_* / snow part) and a t_* anchor, reads
+     * 2) : for our part (EscapeFromZomboidFirearms P_* / M_* / ZR_* / snow part) and a t_* anchor, reads
      *    the anchor from this item's published pool copy when parent.modelScript.getMeshName() matches the pool copy's.
      */
     public static ModelAttachment poolAttachment(ModelInstance parent, ModelInstance child, String id) {

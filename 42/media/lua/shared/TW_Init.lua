@@ -1,6 +1,7 @@
 require('TW/Runtime')
 require('TW/Launchers')
 require('TW/Mechanics')
+require('TW/LeverAction')
 require('TW/MagazineSounds')
 require('TW/AmmoKind')
 require('TW/MeleeSurface').install()
@@ -176,3 +177,90 @@ local function installChamberless()
     end
 end
 Events.OnGameBoot.Add(installChamberless)
+
+-- Dedicated servers run ISEjectMagazine/ISInsertMagazine via serverStart without client start(),
+-- and SyncHandWeaponFields reaches only the weapon owner. Populate _actualMagType on server ejects
+-- and broadcast sendEquip on reload/eject completion so nearby observers receive the new Clip part.
+local function installMagazineSync()
+    if TWMagazineSyncInstalled then return end
+    TWMagazineSyncInstalled=true
+    pcall(require,'TimedActions/ISInsertMagazine')
+    pcall(require,'TimedActions/ISEjectMagazine')
+    pcall(require,'WeaponSystems/Hooks/CustomSystemHooks')
+    local animationsHookReady=pcall(require,'WeaponSystems/Hooks/AnimationsHooks')
+    if animationsHookReady then require('TW/GunworksCycle').installTriggerRecovery() end
+    local function broadcastHeldEquip(action)
+        local player,gun=action and action.character,action and action.gun
+        if isServer() and sendEquip and player and gun and TWRuntime.key(gun)
+            and (player:getPrimaryHandItem()==gun or player:getSecondaryHandItem()==gun) then
+            sendEquip(player)
+        end
+    end
+    local function wrapActionEnd(cls,method)
+        local orig=cls and cls[method]
+        if not orig then return end
+        cls[method]=function(self,...)
+            local res=orig(self,...)
+            broadcastHeldEquip(self)
+            return res
+        end
+    end
+    local function wrapPreSync(cls,method)
+        local orig=cls and cls[method]
+        if not orig then return end
+        cls[method]=function(self,...)
+            local gun=self and self.gun
+            if gun and TWRuntime.key(gun) then TWRuntime.syncMagazine(gun) end
+            return orig(self,...)
+        end
+    end
+    wrapPreSync(ISInsertMagazine,'isValid')
+    wrapPreSync(ISInsertMagazine,'loadAmmo')
+    wrapPreSync(ISEjectMagazine,'isValid')
+    if ISEjectMagazine and ISEjectMagazine.unloadAmmo then
+        local unload=ISEjectMagazine.unloadAmmo
+        ISEjectMagazine.unloadAmmo=function(self,...)
+            local gun=self and self.gun
+            if gun and TWRuntime.key(gun) then
+                local actual=TWRuntime.syncMagazine(gun)
+                if gun:isContainsClip() and actual then self._actualMagType=self._actualMagType or actual end
+            end
+            return unload(self,...)
+        end
+    end
+    wrapActionEnd(ISInsertMagazine,'complete')
+    wrapActionEnd(ISInsertMagazine,'stop')
+    wrapActionEnd(ISEjectMagazine,'complete')
+    wrapActionEnd(ISEjectMagazine,'stop')
+    local serverPlayers,serverTick={},0
+    Events.OnTick.Add(function()
+        if not isServer() then return end
+        serverTick=serverTick+1
+        if serverTick<15 then return end
+        serverTick=0
+        local list=getOnlinePlayers and getOnlinePlayers()
+        if not list then return end
+        local seen={}
+        for i=0,list:size()-1 do
+            local p=list:get(i)
+            local id=p and (p.getUsername and p:getUsername() or p:getOnlineID())
+            if p and id~=nil then
+                seen[id]=true
+                if serverPlayers[id]~=p then
+                    serverPlayers[id]=p
+                    TWRuntime.eachItem(p,function(item)
+                        if TWRuntime.key(item) then TWRuntime.refresh(item,nil) end
+                    end)
+                else
+                    local pri,sec=p:getPrimaryHandItem(),p:getSecondaryHandItem()
+                    if pri and TWRuntime.key(pri) then TWRuntime.syncMagazine(pri) end
+                    if sec and sec~=pri and TWRuntime.key(sec) then TWRuntime.syncMagazine(sec) end
+                end
+            end
+        end
+        for id in pairs(serverPlayers) do
+            if not seen[id] then serverPlayers[id]=nil end
+        end
+    end)
+end
+Events.OnGameBoot.Add(installMagazineSync)

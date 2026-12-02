@@ -20,8 +20,7 @@ import zombie.core.skinnedmodel.model.ModelInstance;
 import zombie.core.textures.TextureDraw;
 
 /**
- * W10 item 11 (27.10.2026, the player: "add a way to turn PIP off and make a plain zoom of the whole camera, as in other
- * games, for performance"): the camera-zoom picture of a magnifying optic (option ScopePicture, default the picture in
+ * The camera-zoom picture of a magnifying optic (option ScopePicture, default the picture in
  * the eyepiece as before). No second world render at all:
  *   - the main camera narrows by the sight's own current magnification M (fixed, a discrete mode, the wheel of a
  *     variable optic) from the aimed view's FOV: tan(zoom/2) = tan(ads/2) / M (FpAdsCamera.forPlayer calls fov()).
@@ -34,17 +33,15 @@ import zombie.core.textures.TextureDraw;
  *     and the ocular's disk grows to the eyepiece; lowering runs it back. An in-aim switch to a channel without the zoom
  *     (a 1x mode) ramps out over MODE_SECONDS with the last channel's reticle;
  *   - the eyepiece is the ocular's own shape (its axes' ratio, or its source polygon), the field stop's shadow where the
- *     sight's axis leaves the eyepiece's centre (the picture's own field stop, FB5 item 8), and the reticle - its
+ *     sight's axis leaves the eyepiece's centre (the picture's own field stop), and the reticle - its
  *     illumination, the player's brightness dial, FFP/SFP by the sight's FOV - on the sight's axis at infinity, in the
- *     eyepiece's space as the picture draws it (QA trueScale: at the world's angular scale instead). 30.10.2026 (the
- *     player, with a Tarkov and a S.T.A.L.K.E.R. frame: W11 nopipzoom had taken the black off both values and put the
- *     eyepiece across the screen in both): eye to the eyepiece (value 3) - the eyepiece grows from the ocular to FILL
+ *     eyepiece's space as the picture draws it (QA trueScale: at the world's angular scale instead).  The two modes differ: eye to the eyepiece (value 3) - the eyepiece grows from the ocular to FILL
  *     of the screen's shorter side at its centre, black outside, as in Tarkov; by magnification (value 2) - the camera
  *     zooms but does not enter the scope: the eyepiece stays the ocular as the aimed view shows it, black only on its
  *     housing ring (HOUSING), the zoomed world round it; the weapon and the hands stay in view at their aimed size
  *     (FpViewLatch narrows the frame's own records by the zoom), the sight with its mounts leaves the image.
  * Collimators and irons keep their glass marks (Lua: TW_ScopePipOptions); every optical mode zooms, its 1x too (at the
- * aimed FOV: the weapon leaves the image, the eyepiece's ring and reticle stay). W10 nopip2 (the rest of the
+ * aimed FOV: the weapon leaves the image, the eyepiece's ring and reticle stay). nopip2 (the rest of the
  * class): night vision and thermal sights - each of their modes, the 1x screens too - zoom the same way, and their
  * device's image is the sensor stage of the picture (VpSensor, VpSensorGL.scope: palette, gain, noise, pixelation,
  * bloom, aberration, the sensor's frame rate, the heat) run over the zoomed frame inside the eyepiece instead of over a
@@ -63,8 +60,7 @@ public final class ScopePipZoom {
     /** The eyepiece's larger extent over the screen's shorter side. */
     static final float FILL = .96f;
     /**
-     * Value 2: the outer radius of the black housing round the eyepiece, in eyepiece radii (the player's S.T.A.L.K.E.R.
-     * frame, 30.10.2026: housing about 570 px across an eyepiece of about 450 px).
+     * Value 2: the outer radius of the black housing round the eyepiece, in eyepiece radii (about 570 px across a 450 px eyepiece).
      */
     static final float HOUSING = 1.3f;
     /** A sample of fov() older than this is not this frame's (the camera did not zoom). */
@@ -72,7 +68,7 @@ public final class ScopePipZoom {
 
     static volatile boolean enabled;
     /**
-     * The coordinator's variant C (27.10.2026, option value 3): the picture's own field fills the eyepiece - the zoom
+     * The coordinator's variant C (option value 3): the picture's own field fills the eyepiece - the zoom
      * goes to tan(zoom/2) = tan(sightFov/2) / (eyepiece radius / half the screen height), stronger than M, as if the eye
      * were pressed to the scope - so every mark of the reticle (range, holdover, mil) matches the world as in the
      * picture. false: the view zooms by the sight's magnification M (value 2, the default of the camera zoom).
@@ -80,7 +76,7 @@ public final class ScopePipZoom {
     static volatile boolean field;
     /** QA (A/B in one run): the reticle at the world's angular scale instead of the eyepiece's space. */
     static volatile boolean trueScale;
-    /** QA (A/B in one run, 02.11.2026): the zoom about the camera's axis, not the sight's (axisShift off: the code before). */
+    /** QA (A/B in one run): the zoom about the camera's axis, not the sight's (axisShift off: the code before). */
     static volatile boolean qaLegacyAxis;
     /** QA: a world point (PZ x, y, z) whose screen position each drawn frame records (an impact against the reticle). */
     static volatile double[] watch;
@@ -200,7 +196,7 @@ public final class ScopePipZoom {
             double magnification = m instanceof Number n ? n.doubleValue() : Double.NaN;
             float fov = f instanceof Number n ? n.floatValue() : Float.NaN;
             String kind = String.valueOf(value.rawget("kind"));
-            // Every optical mode, its 1x too (30.10.2026, the player: the 1x of an optic in the camera zoom showed the
+            // Every optical mode, its 1x too (the 1x of an optic in the camera zoom showed the
             // scope's opaque 3D tube with the reticle on it - the main image has no picture in the lens).
             if (!("optic".equals(kind) || Request.sensor(kind)) || !(magnification >= 1)
                     || !Double.isFinite(magnification) || !(fov > 0 && fov < 179)) {
@@ -348,7 +344,7 @@ public final class ScopePipZoom {
                 return true;
             }
             frames++;
-            // 30.10.2026 (the player: by magnification the weapon model was gone): by magnification the weapon and the
+            // (the player: by magnification the weapon model was gone): by magnification the weapon and the
             // hands stay at their aimed size - FpViewLatch narrows the frame's own records about the view axis by the
             // shown zoom (narrowing) - and only the sight with its mounts leaves the image (the picture's hide list), so
             // the eyepiece shows the zoomed world. Eye to the eyepiece, or a sight on the weapon's root (no list):
@@ -478,7 +474,7 @@ public final class ScopePipZoom {
     }
 
     /**
-     * 02.11.2026 (the player: by magnification the glass and the reticle float apart from the weapon in the idle sway and
+     * (the player: by magnification the glass and the reticle float apart from the weapon in the idle sway and
      * the reticle is cut at the eyepiece's edges): the camera zoomed about its own axis, so a turn of the weapon by d
      * moved the sight's axis k*d on the screen while the narrowed weapon, its eyepiece and the field stop moved d. As the
      * picture does (its world rendered along the sight's axis), the zoomed world is now centred on the sight: this
@@ -749,7 +745,7 @@ public final class ScopePipZoom {
     }
 
     /**
-     * W11 nopipzoom (S1): the full-screen sensor square (GL pixels: x, y, side) centered on the viewport and covering both
+     * Nopipzoom (S1): the full-screen sensor square (GL pixels: x, y, side) centered on the viewport and covering both
      * the entire viewport and the eyepiece lens so thermal/NV sensor modes fill 100% of the screen in Modes 2 and 3.
      */
     static float[] screenBox(float[] lens, int[] viewport) {
@@ -769,7 +765,7 @@ public final class ScopePipZoom {
     }
 
     /**
-     * nopip2 + W11 nopipzoom (S1): the full-screen device image of a night vision or thermal channel before the ring and
+     * nopip2 + nopipzoom (S1): the full-screen device image of a night vision or thermal channel before the ring and
      * the reticle. The zoomed frame inside the full-screen square (screenBox) is the sensor stage's picture
      * (VpSensorGL.zoomFrame); letterbox strips outside the rectangular viewport are filled with mirrored viewport strips
      * so automatic gain (VpSensorGL.mean) and edge filtering match the scene's luminance without dark border bias.
@@ -846,8 +842,8 @@ public final class ScopePipZoom {
     }
 
     /**
-     * nopip2 + W11 nopipzoom (S1): the device image (its full-screen square box, GL pixels x, y, side) inside the
-     * eyepiece's shape (30.10.2026: outside it is black or the naked eye's world), over the bound framebuffer. The image
+     * nopip2 + nopipzoom (S1): the device image (its full-screen square box, GL pixels x, y, side) inside the
+     * eyepiece's shape (outside it is black or the naked eye's world), over the bound framebuffer. The image
      * is imageSize texels a side (the zoom frame's sensor picture).
      */
     private static void drawPicture(int image, int imageSize, float[] box, float[] lens, float[] boundary, float fade) {

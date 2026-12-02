@@ -1,4 +1,4 @@
--- The zero of a standalone launcher's sight mark (W10 launchersight, 27.10.2026; found in item 14: the FN40GL landed
+-- The zero of a standalone launcher's sight mark (standalone launchers): the FN40GL landed
 -- about 6 m short of its 25 m mark, the RShG-2 about 5 m beyond it). Tarkov zeroes a sight at its calibration distance
 -- with the weapon's default round: an iron sight (mod_align_rear/front) turns the shot itself - the iron branch of
 -- ProceduralWeaponAnimation, Weapon.CalculateShotDirectionForIron, launched as Fireport.TransformDirection(

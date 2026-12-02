@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="bd0dd520-1f40-51e0-9051-320ad28c6c8d">
+	<m_Name>TWInspect_eft1x_type20_Chamber_TW_Contact_P121_F</m_Name>
+	<m_AnimName>TWInspect_eft1x_type20_Chamber_TW_Contact_P121_F</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:type20:Chamber</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P121</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="30461346-fb72-5dd4-9ed0-950ab7ec578e"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.071267</m_TimePc><m_ParameterValue>eft1x:type20:Chamber|1|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="e9cb001c-f549-5335-b82b-b875decd7f07"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.261743</m_TimePc><m_ParameterValue>eft1x:type20:Chamber|2|SndBoltOutSlow</m_ParameterValue></m_Events>
+	<m_Events x_name="f818df73-9f2c-5252-b160-c41bc65d3c91"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.496275</m_TimePc><m_ParameterValue>eft1x:type20:Chamber|3|SndBoltInSlow</m_ParameterValue></m_Events>
+	<m_Events x_name="6aba3a37-83d3-5c5d-acf8-58679dce110d"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.707483</m_TimePc><m_ParameterValue>eft1x:type20:Chamber|4|SndHandOn</m_ParameterValue></m_Events>
+	<m_Events x_name="78e406a3-95ed-53ec-b931-34a544547f61"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:type20:Chamber</m_ParameterValue></m_Events>
+</animNode>

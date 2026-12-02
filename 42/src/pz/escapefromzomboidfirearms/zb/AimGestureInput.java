@@ -7,8 +7,7 @@ import zombie.input.GameKeyboard;
 import zombie.inventory.types.HandWeapon;
 
 /**
- * Player report of 03.11.2026: "from the third person the magnification cannot be changed: after a short right click
- * into the sight, Alt takes the character out of it at once, so Alt + mouse wheel never zooms".
+ *
  *
  * The wheel gestures of the mod are held modifiers: the zoom modifier (TW_SightInput, default Left Alt) and the
  * reticle brightness row (default Left Alt + Left Shift + wheel). B42's default Sprint is Left Alt and Run is Left
@@ -25,9 +24,9 @@ import zombie.inventory.types.HandWeapon;
 public final class AimGestureInput {
     private static final String MOD_PREFIX = "EscapeFromZomboidFirearms.";
     private static final int KEY_LSHIFT = 42, KEY_RSHIFT = 54, KEY_LCONTROL = 29, KEY_RCONTROL = 157, KEY_LMENU = 56, KEY_RMENU = 184;
-    /** The zoom modifier's key (0: unbound) and the brightness wheel row (shift, ctrl, alt; none: unbound). */
-    static volatile int zoomKey = KEY_LMENU;
-    static volatile boolean rowShift = true, rowCtrl = false, rowAlt = true;
+    /** Legacy zoom modifier and one bit per exact enabled Shift/Ctrl/Alt wheel combination. */
+    private record Bindings(int legacyZoom, int wheelRows, boolean leftShiftBreath) { }
+    private static volatile Bindings bindings = new Bindings(KEY_LMENU, 1 << 5, false);
     public static volatile boolean enabled = true, broken;
     public static volatile long kept, errors;
     public static volatile String lastError = "";
@@ -36,14 +35,21 @@ public final class AimGestureInput {
 
     /** TW_SightInput: the options' keys (the zoom modifier's key code; the brightness row's modifiers). */
     static void keys(int key, boolean shift, boolean ctrl, boolean alt) {
-        zoomKey = Math.max(0, key);
-        rowShift = shift;
-        rowCtrl = ctrl;
-        rowAlt = alt;
+        int row = modifierRow(shift, ctrl, alt);
+        rows(key, row == 0 ? 0 : 1 << row, false);
+    }
+
+    static void rows(int key, int wheelRows, boolean leftShiftBreath) {
+        bindings = new Bindings(Math.max(0, key), wheelRows & 0xfe, leftShiftBreath);
+    }
+
+    private static int modifierRow(boolean shift, boolean ctrl, boolean alt) {
+        return (shift ? 1 : 0) | (ctrl ? 2 : 0) | (alt ? 4 : 0);
     }
 
     static String describe() {
-        return "enabled=" + enabled + " zoomKey=" + zoomKey + " row=" + (rowShift ? "S" : "") + (rowCtrl ? "C" : "") + (rowAlt ? "A" : "")
+        Bindings b = bindings;
+        return "enabled=" + enabled + " zoomKey=" + b.legacyZoom + " wheelRows=" + b.wheelRows
                 + " kept=" + kept + " errors=" + errors + " broken=" + broken + (lastError.isEmpty() ? "" : " last=" + lastError);
     }
 
@@ -56,12 +62,12 @@ public final class AimGestureInput {
         return down.test(key);
     }
 
-    /** One of the mod's wheel gestures is held: the zoom modifier, or the brightness row exactly (TW_KeyCombo.wheelHeld). */
+    /** One of the mod's wheel gestures is held, or the previous profile's zoom modifier. */
     static boolean gesture(java.util.function.IntPredicate down) {
-        if (keyDown(zoomKey, down)) return true;
-        if (!(rowShift || rowCtrl || rowAlt)) return false;
-        boolean shift = keyDown(KEY_LSHIFT, down), ctrl = keyDown(KEY_LCONTROL, down), alt = keyDown(KEY_LMENU, down);
-        return shift == rowShift && ctrl == rowCtrl && alt == rowAlt;
+        Bindings b = bindings;
+        if (keyDown(b.legacyZoom, down)) return true;
+        int row = modifierRow(keyDown(KEY_LSHIFT, down), keyDown(KEY_LCONTROL, down), keyDown(KEY_LMENU, down));
+        return (b.wheelRows & (1 << row)) != 0 || b.leftShiftBreath && row == 1 && down.test(KEY_LSHIFT);
     }
 
     /** The rule without the engine: the button's own answer, kept up only for an aiming mod weapon with a gesture held. */

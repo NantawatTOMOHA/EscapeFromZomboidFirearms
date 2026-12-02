@@ -105,7 +105,7 @@ public final class GrenadeThrowPose {
      */
     public static void onModel(Object self) {
         if (failed || requests.isEmpty()) return;
-        if (AnimOptOut.blocks(self)) return; // W8 animopt: the grenade throw pose belongs to vanilla/other mods
+        if (AnimOptOut.blocks(self)) return; // The grenade throw pose belongs to vanilla/other mods
         try { apply((AnimationPlayer)self); }
         catch (Throwable failure) { stop(failure); }
     }

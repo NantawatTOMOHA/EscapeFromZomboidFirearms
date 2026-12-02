@@ -1,4 +1,4 @@
--- Round-by-round reloads at Tarkov's own tempo (bug wave 324, item 1, 24.10.2026). User: "У Винтовки Мосина крайне
+-- Round-by-round reloads at Tarkov's own tempo. "У Винтовки Мосина крайне
 -- быстрая скорость перезарядки" (the Mosin reloads extremely fast) - and the whole class: the Mosin and SKS boxes, the
 -- tube shotguns, the revolvers, the break-action doubles. They load through vanilla ISReloadWeaponAction, one round per
 -- loadFinished of the node's animation (Gunworks AmmoList path); the grip-class nodes played vanilla 0.7 s clips, the
@@ -17,7 +17,7 @@
 -- The round shows in the loading hand between the clip's TWRoundPropShow / TWRoundPropHide (the ammo item's model).
 -- Ammo, queues and the server's authority stay vanilla / Gunworks; no state is stored on items.
 pcall(require,'TimedActions/ISReloadWeaponAction') -- absent in the offline runtime mocks (tools/check_runtime.py)
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local M={}
 TWRoundReload=M
 local DATA
@@ -58,7 +58,7 @@ function M.begin(action,spent)
     if not row or not action.bullets then return end -- no rounds: vanilla start has already stopped it
     local character=action.character
     action.twRound=row
-    -- W8 animopt (the user's item 9): with "vanilla animations" on in this view, the vanilla round-load node plays: no
+    -- With "vanilla animations" on in this view, the vanilla round-load node plays: no
     -- Tarkov round kind, first-round or spent-shell selection and no class speed of ours. Timing follows the clip.
     if not Anim.poses(character) then return end
     action:setAnimVariable('TWRoundKind',row.family)
@@ -77,7 +77,14 @@ function M.begin(action,spent)
 end
 
 local function hideProp(action)
-    if action.twRoundProp then action.twRoundProp=nil;action:setOverrideHandModels(action.gun,nil) end
+    if not action.twRoundProp then return end
+    action.twRoundProp=nil
+    if action.twRoundNativeProp then
+        action.twRoundNativeProp=nil
+        TWRoundReloadPropNative.clear(action.character,action.gun)
+    else
+        action:setOverrideHandModels(action.gun,nil)
+    end
 end
 
 -- The client's own loadFinished: the next rounds play the loop (TWRoundFirst false). An MP client loads nothing here
@@ -117,7 +124,7 @@ local function calibreTpl(key)
     return calibreRound[key]
 end
 
--- The round's model in the hand (bug wave 324: only Tarkov rounds A_<tpl> had one, so the calibres' standard rounds
+-- The round's model in the hand (only Tarkov rounds A_<tpl> had one, so the calibres' standard rounds
 -- - EscapeFromZomboidFirearms.Bullets762x54R, vanilla Base.ShotgunShells - loaded with an empty hand): a Tarkov round,
 -- else the item's own Tarkov world model, else the first Tarkov round of its calibre.
 function M.roundModel(action)
@@ -137,7 +144,7 @@ function M.roundModel(action)
     return tpl and require('TW/ReloadVisual').handModel(tpl) or nil
 end
 
--- The node's tag is family:action; the doubles' shells ride in the hand of their load (Load / LoadSpent), bug wave 324.
+-- The node's tag is family:action; the doubles' shells ride in the hand of their load (Load / LoadSpent).
 local function phaseName(action,row)
     if row.loadMs then return action.twRoundSpent and 'LoadSpent' or 'Load' end
     return action.twRoundFirst and 'Open' or 'Loop'
@@ -146,13 +153,21 @@ end
 function M.prop(action,show,tag)
     local row=action.twRound
     if not row then return end
-    -- W8 animopt: no round model in the hand while this view's animations are vanilla; a prop already shown is cleared.
+    -- No round model in the hand while this view's animations are vanilla; a prop already shown is cleared.
     if not Anim.poses(action.character) then hideProp(action);return end
     -- A blended-out first-round clip can deliver its hide after the loop's show.
     if tag and tag~=row.family..':'..phaseName(action,row) then return end
     if not show then hideProp(action);return end
     local model=M.roundModel(action)
-    if model then action.twRoundProp=true;action:setOverrideHandModels(action.gun,model) end
+    if model then
+        local native=rawget(_G,'TWRoundReloadPropNative')
+        action.twRoundProp=true
+        if native and native.show(action.character,action.gun,model) then
+            action.twRoundNativeProp=true
+        else
+            action:setOverrideHandModels(action.gun,model)
+        end
+    end
 end
 
 function M.finish(action)
@@ -193,7 +208,7 @@ end
 function M.observe(player)
     local gun=player:getPrimaryHandItem()
     local row=M.info(gun)
-    -- W8 animopt: a remote body drawn with vanilla animations gets no round variables of ours (a stale set is cleared).
+    -- A remote body drawn with vanilla animations gets no round variables of ours (a stale set is cleared).
     local anim=Anim.poses(player)
     local loading=anim and row and player:getVariableBoolean('isLoading')
     local state=M.observed[player]

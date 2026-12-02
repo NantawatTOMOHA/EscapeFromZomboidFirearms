@@ -13,7 +13,7 @@ import zombie.network.GameServer;
 import zombie.vehicles.BaseVehicle;
 import zombie.vehicles.VehiclePart;
 
-/** The vanilla shot path's pane (W10 carglass, coordinator's option b): client JAR only, inert without the mod's Lua. */
+/** The vanilla shot path's pane (carglass, coordinator's option b): client JAR only, inert without the mod's Lua. */
 public final class ShotVehicleGlassNative {
     private ShotVehicleGlassNative() {}
     /**
@@ -52,7 +52,7 @@ public final class ShotVehicleGlassNative {
         double reach=Math.hypot(transform.origin.x+sim.offsetX-sx,transform.origin.z+sim.offsetY-sy)
                 +Math.sqrt(extents.x*extents.x+extents.y*extents.y+extents.z*extents.z)+1;
         Vec3 a=local(transform,sim,sx,sy,sz),b=local(transform,sim,sx+dx*reach,sy+dy*reach,sz+dz*reach);
-        // The owner path's own geometry decides (W10 glasspass): the pane is the line's first contact on the vehicle.
+        // The owner path's own geometry decides: the pane is the line's first contact on the vehicle.
         List<Contact> contacts=contacts(vehicle,a,b);
         if (contacts==null || contacts.isEmpty()) return null;
         Contact first=contacts.getFirst();

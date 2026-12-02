@@ -18,7 +18,7 @@ import zombie.gameStates.ChooseGameInfo;
 import zombie.network.GameClient;
 
 /**
- * A joined server without this mod while its Java part runs (W10 task host). The report: a server started with Host
+ * A joined server without this mod while its Java part runs (task host). The report: a server started with Host
  * from the main menu with an empty WorkshopItems found none of the Workshop mods, the client reloaded its Lua with no
  * mods ("loadMods(0 mods)") and only vanilla weapons were there, while the Java parts loaded at the game start
  * (Viewpoint, this mod) made it look as if the mods ran. When the game starts as a client and ModLua.present() is

@@ -170,7 +170,7 @@ public class MagazineLoading {
     /** Final native pose, after all arm layers. AnimEvents precede these bones and
      * their loop latches can lag the authored track; neither is a pose clock. */
     public static void afterPose(Object object) {
-        if (AnimOptOut.blocks(object)) return; // W8 animopt: the cartridge in the hand belongs to vanilla/other mods
+        if (AnimOptOut.blocks(object)) return; // The cartridge in the hand belongs to vanilla/other mods
         if (enabled && anyRequest) afterPoseLocked(object);
     }
 

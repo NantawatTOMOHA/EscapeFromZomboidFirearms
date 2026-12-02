@@ -19,6 +19,7 @@ import java.util.Properties;
 
 import org.lwjgl.opengl.GL32;
 import zombie.characters.IsoGameCharacter;
+import zombie.characters.IsoPlayer;
 
 /**
  * Optional bridge to Viewpoint (first-person renderer on ZombieBuddy,
@@ -27,7 +28,7 @@ import zombie.characters.IsoGameCharacter;
  * calls public WorldRenderer.bindTarget, CombatHooks.muzzleFlash,
  * Impulses.shot and OwnedLight.modelLightAt, and has one advice on Viewpoint
  * (PatchViewpoint: the exit of WorldRenderer.drawWeather, allowed by the user
- * with this guard, 16.10.2026). Viewpoint's fields are written only for the
+ * with this guard). Viewpoint's fields are written only for the
  * Tarkov lights (VpLights, allowed with the same guard): our point-light
  * records after its own in a frame's scene, and its flashlight's origin moved
  * to a Tarkov lens; and for Tarkov's camera recoil (FpRecoil): added to a
@@ -127,14 +128,14 @@ public final class ViewpointBridge {
         {"viewpoint.core.CameraShot", "addPitch", "F", ""},
         {"viewpoint.core.CameraShot", "addRoll", "F", ""},
         // the shot's camera kick Viewpoint has queued for the frame (private static, cleared only): the Tarkov camera
-        // is the only kick of a shot whatever the mod order (FpRecoil, W8 user item 10)
+        // is the only kick of a shot whatever the mod order
         {"viewpoint.camera.Impulses", "ownKick", "Lviewpoint/camera/Recoil$Gun;", "static"},
-        // Viewpoint's free look (bug wave 324, the user's item 2, 24.10.2026): Look.yaw at the press while its key is held,
+        // Viewpoint's free look: Look.yaw at the press while its key is held,
         // NaN released (private static volatile, read only) - the first-person pose keeps the weapon there (FpFreeLook)
         {"viewpoint.input.FreeLook", "anchor", "F", "static"},
         // QA only (FpFreeLook.describe): the mouse is Viewpoint's (its free look needs it), read only
         {"viewpoint.input.Look", "captured", "Z", "static"},
-        // W9 user item 8 (26.10.2026): aiming from Viewpoint's third person enters its real first person. The
+        // Aiming from Viewpoint's third person enters its real first person. The
         // camera is Viewpoint's own view, so its own third-person preference is turned off for the aim and put
         // back afterwards (CameraSettings.ON_FOOT, the persisted setting its key edits), and its view-change
         // bookkeeping runs as on any switch. Without these members the feature refuses and the bridge stays on.
@@ -142,10 +143,10 @@ public final class ViewpointBridge {
         {"viewpoint.platform.LiveSettings$Toggle", "get", "()Z", ""},
         {"viewpoint.platform.LiveSettings$Toggle", "set", "(Z)V", ""},
         {"viewpoint.input.CrosshairAim", "switched", "()V", "static"},
-        // W10 user item 2 (27.10.2026): in its third person the weapon's kick is Tarkov's (FpRecoil.thirdPerson); Viewpoint's
+        // In its third person the weapon's kick is Tarkov's (FpRecoil.thirdPerson); Viewpoint's
         // arm kick of that update is set to zero (public static, re-set by its GunKick every frame). Without it the arm kick stays.
         {"viewpoint.input.ArmsPitch", "kick", "(FFFFF)V", "static"},
-        // W11 camera2 (items 2, 17, 29.10.2026): the crosshair pick (MousePick: one PBO and one fence; aimHit, the gbuffer it
+        // The crosshair pick (MousePick: one PBO and one fence; aimHit, the gbuffer it
         // reads) tagged with the frame each aim read was taken from, and QA per-frame telemetry (Look.yaw/heldYaw,
         // CrosshairAim.shown/holding/place/held, CameraSettings.SEATED).
         {"viewpoint.render.MousePick", "fence", "J", "static"},
@@ -164,7 +165,7 @@ public final class ViewpointBridge {
         {"viewpoint.render.MousePick$Hit", "x", "D", ""},
         {"viewpoint.render.MousePick$Hit", "y", "D", ""},
         {"viewpoint.render.MousePick$Hit", "z", "D", ""},
-        // 03.11.2026 (user's report: in the third person the bullet flies along the laser past the reticle): the point
+        // (in the third person the bullet flies along the laser past the reticle): the point
         // its third-person crosshair marks - CrosshairAim's switch, camera place (placeX/Y above) and look of the frame
         // (crosshairAim). Without them our third-person shot keeps the drawn launch.
         {"viewpoint.input.CrosshairAim", "on", "Z", "static"},
@@ -179,7 +180,7 @@ public final class ViewpointBridge {
 
     private static boolean detected;
     /**
-     * Performance pass 23.10.2026: the detection is over (set last, after every member below): detect() and the
+     * The detection is over (set last, after every member below): detect and the
      * per-object hooks answer without the class lock (it was taken on every call, every frame, from two threads).
      */
     private static volatile boolean settled;
@@ -193,17 +194,17 @@ public final class ViewpointBridge {
     private static final List<String> missingOptional = new ArrayList<>();
     private static MethodHandle liftScene, cameraDirection, muzzleFlash, paniniOn, bindTarget, restoreOutput, cameraEye, cellLight, shotKick;
     private static MethodHandle thirdPersonFlip;
-    /** W9 user item 8: Viewpoint's own third-person toggle (get/set) and its view-change bookkeeping. */
+    /** Viewpoint's own third-person toggle (get/set) and its view-change bookkeeping. */
     private static MethodHandle toggleGet, toggleSet, crosshairSwitched;
-    /** W10 user item 2: Viewpoint's arm kick (ArmsPitch.kick, five floats). */
+    /** Viewpoint's arm kick (ArmsPitch.kick, five floats). */
     private static MethodHandle armKick;
-    /** Performance pass 23.10.2026: View.enabled / View.thirdPerson getters, ()boolean - read by many per-object hooks. */
+    /** View.enabled / View.thirdPerson getters, boolean - read by many per-object hooks. */
     private static MethodHandle viewEnabled, viewThirdPerson;
     // static final objects of Viewpoint (the same instance every frame)
     private static Object viewProjection, view, frameContext, jitteredViewProjection;
 
     public static volatile long flashCalls, kicks, kicksReplaced, kicksDropped, errors, eyes;
-    /** W10 user item 2: animation updates whose Viewpoint arm kick was set to zero (third person, Tarkov's kick). */
+    /** Animation updates whose Viewpoint arm kick was set to zero (third person, Tarkov's kick). */
     public static volatile long armKicksDropped;
     public static volatile String lastError = "";
 
@@ -413,7 +414,7 @@ public final class ViewpointBridge {
     }
 
     /**
-     * Performance pass 23.10.2026: the jar is hashed once per path (both bridges log the same Viewpoint.jar; the PIP
+     * The jar is hashed once per path (both bridges log the same Viewpoint.jar; the PIP
      * bridge's detection came at the first ADS, mid-game) and streamed in 64 KB blocks, not read whole (a 34 MB array).
      */
     private static final Map<Path, String> jarShas = new HashMap<>();
@@ -478,7 +479,7 @@ public final class ViewpointBridge {
     /**
      * A frame whose Viewpoint data one of our own checks could not prove (a matrix block that is
      * ambiguous for a frame, a record reused before its capture completed): not a changed member,
-     * so that use skips the frame and the bridge stays on (FB1, 17.10.2026: one such frame right
+     * so that use skips the frame and the bridge stays on (one such frame right
      * after the world map turned the whole bridge off for the rest of a session).
      */
     public static final class DataMiss extends IllegalArgumentException {
@@ -573,7 +574,7 @@ public final class ViewpointBridge {
 
     /**
      * 0 isometric (or no bridge), 1 Viewpoint first person, 2 Viewpoint third person or another mod's camera that is not
-     * the first person the mod's rules belong to. W11 oldpoint: OldPoint's rotating overhead camera keeps Viewpoint's own
+     * the first person the mod's rules belong to. oldpoint: OldPoint's rotating overhead camera keeps Viewpoint's own
      * view flags (its overhead entry sets third person itself, and a short right click of the mod's own aim-from-third
      * person can leave Viewpoint's flag at first person under it) while it overrides the camera, so a first-person flag
      * under that camera is not first person here. The whole class of first-person-only rules stands down then -
@@ -687,7 +688,7 @@ public final class ViewpointBridge {
         }
     }
 
-    /** QA (FB2 item 13): the current look yaw in radians, or null. */
+    /** QA: the current look yaw in radians, or null. */
     static Double lookYaw() {
         if (!ready) return null;
         try {
@@ -700,7 +701,7 @@ public final class ViewpointBridge {
     }
 
     /**
-     * Bug wave 324 (the user's item 2, 24.10.2026): Viewpoint's free look held - the yaw its body keeps (FreeLook.anchor,
+     * Viewpoint's free look held - the yaw its body keeps (FreeLook.anchor,
      * Look.yaw at the press; radians, any thread), NaN when released, without the bridge or the optional member. Only
      * read: Viewpoint's own FreeLook.update owns it (its key, its gate: first person on foot, the mouse captured, not
      * aiming). A failed read is NaN and leaves the bridge on.
@@ -714,7 +715,7 @@ public final class ViewpointBridge {
         }
     }
 
-    /** QA (bug wave 324): Viewpoint holds the mouse (Look.captured: its free look needs it), or null without the member. */
+    /** QA: Viewpoint holds the mouse (Look.captured: its free look needs it), or null without the member. */
     static Boolean lookCaptured() {
         Field f = ready ? field("viewpoint.input.Look.captured") : null;
         try {
@@ -766,7 +767,7 @@ public final class ViewpointBridge {
         }
     }
 
-    // ------------------------------------------------------------------ third person aim (W9 user item 8)
+    // ------------------------------------------------------------------ third person aim
 
     /** Viewpoint's own third-person preference on foot (CameraSettings.ON_FOOT), or null: absent member or read error. */
     static Boolean thirdPersonSetting() {
@@ -862,11 +863,11 @@ public final class ViewpointBridge {
         }
     }
 
-    /** QA (W11 camera2, A/B in one run): true keeps an aim hit read before a vehicle enter/exit, as before. */
+    /** QA (camera2, A/B in one run): true keeps an aim hit read before a vehicle enter/exit, as before. */
     public static volatile boolean qaLegacyVehiclePick;
 
     /**
-     * W11 camera2 (C), pure (check_camera_yaw drives it on stubs): the Viewpoint frame whose depth each aim hit's read
+     * Camera2 (C), pure (check_camera_yaw drives it on stubs): the Viewpoint frame whose depth each aim hit's read
      * requested. MousePick keeps one pixel-pack buffer and one fence it polls without waiting: read() first collects the
      * read in flight (publishing its hit), then may issue a new one for the frame it draws - so a hit's frame is the frame
      * of the read issued before it, however many frames the GPU took. On the main thread, before CrosshairAim.snapshot
@@ -985,7 +986,7 @@ public final class ViewpointBridge {
     /**
      * Entry of MousePick.read (render thread): its fence (signaled: collect() publishes the read in flight) and aim hit.
      * The fence is polled with glClientWaitSync(fence, 0, 0) - no flush, no wait - which every context with sync objects
-     * answers (macOS, 02.11.2026: the Metal shim answered nothing to glGetSynci); signaled exactly as SYNC_STATUS was.
+     * answers (the Metal shim answered nothing to glGetSynci); signaled exactly as SYNC_STATUS was.
      */
     public static void pickEnter(Object frameContext) {
         Field fence = field("viewpoint.render.MousePick.fence");
@@ -1201,15 +1202,33 @@ public final class ViewpointBridge {
      * player's and nothing is skipped.
      */
     private static volatile IsoGameCharacter aimLatch;
+    private static volatile zombie.characters.component.CharacterInputComponent firstPersonAim;
+
+    static boolean firstPersonAimControl(IsoGameCharacter c, boolean on) {
+        if (!(c instanceof IsoPlayer player) || (on && (!player.isLocalPlayer() || player.isDead()))) return false;
+        var input = c.getCharacterInputComponent();
+        if (input == null) return false;
+        if (on) {
+            firstPersonAim = input;
+        } else if (firstPersonAim == input) {
+            firstPersonAim = null;
+        }
+        return true;
+    }
+
+    public static boolean controlledAim(Object input, boolean original) {
+        var active = firstPersonAim;
+        return active != null && input == active ? active.isForceAim() : original;
+    }
 
     /**
-     * W9 item 8: the game's own latched aim (forceAim - the flag its "toggle to aim" option edits) for the aim
+     * The game's own latched aim (forceAim - the flag its "toggle to aim" option edits) for the aim
      * started from third person, and the latch that keeps the game from clearing it in the plain hold mode.
      * Main thread, from Lua. False when the player or the call refused.
      */
     public static boolean aimForce(IsoGameCharacter c, boolean on) {
         try {
-            if (c == null || c.isDead()) {
+            if (c == null || (on && c.isDead())) {
                 return false;
             }
             if (on) {
@@ -1231,9 +1250,10 @@ public final class ViewpointBridge {
     /**
      * PatchViewpoint.AimLatch (CharacterInputComponent.updateToggleToAim, main thread): true while the input's
      * character is the latched one and the game's own toggle-to-aim is off - that call would only clear the latch.
-     * Never true with the game's option on: its toggle handler is the player's own.
+     * The first-person toggle also owns this handler while its input override is active.
      */
     public static boolean holdsAim(Object input) {
+        if (input != null && input == firstPersonAim) return true;
         IsoGameCharacter c = aimLatch;
         if (c == null || input == null) {
             return false;
@@ -1259,7 +1279,7 @@ public final class ViewpointBridge {
     }
 
     /**
-     * QA (W9 item 8): the drawn camera's horizontal offset from the frame's eye in the newest Viewpoint frame,
+     * QA: the drawn camera's horizontal offset from the frame's eye in the newest Viewpoint frame,
      * scene units (tiles); -1 without a frame. Third person's distance is a setting, so it must read the same before
      * and after an aim from third person.
      */
@@ -1369,7 +1389,7 @@ public final class ViewpointBridge {
      * relief lift removed as ViewpointPass.eye), the camera's offset ahead of it
      * at the current Look.yaw (Camera.eye, public), and Look.yaw/pitch. Immutable;
      * the latest one is also published in lastEye for any other thread.
-     * Bug wave 324 (the user's item 2, 24.10.2026): freeYaw - Viewpoint's free look held, the yaw the body keeps
+     * FreeYaw - Viewpoint's free look held, the yaw the body keeps
      * (FreeLook.anchor, Look.yaw at the press), NaN released or without the optional member.
      */
     public static final class Eye {
@@ -1395,7 +1415,7 @@ public final class ViewpointBridge {
         }
 
         /**
-         * Bug wave 324: the same eye looking along another yaw and pitch (the weapon's frame of a free look): Camera.eye
+         * The same eye looking along another yaw and pitch (the weapon's frame of a free look): Camera.eye
          * puts the camera on a level circle ahead of the frame's eye (0.12 + the lean, at the yaw), so its offset turns
          * about the vertical by the yaw's difference; the height stays. This eye itself when nothing differs.
          */
@@ -1457,7 +1477,7 @@ public final class ViewpointBridge {
     }
 
     /**
-     * One camera kick per shot whatever the mod order (W8, user item 10). As the outer advice on
+     * One camera kick per shot whatever the mod order. As the outer advice on
      * EffectsManager.startMuzzleFlash (we load after Viewpoint) our skip also skips Viewpoint's hook, so
      * Impulses.shot never queues its kick for a shot we take; loaded before it, its hook has already queued one
      * (Impulses.ownKick, private static, added to the frame's additive later) and it is dropped here, so Tarkov's
@@ -1483,7 +1503,7 @@ public final class ViewpointBridge {
     }
 
     /**
-     * W10 user item 2 (tprecoil): Viewpoint's arm kick of this animation update set to zero for the local player whose
+     * (tprecoil): Viewpoint's arm kick of this animation update set to zero for the local player whose
      * third-person weapon carries Tarkov's recoil (FpRecoil.thirdPerson, called from GripIK.apply: the same update's
      * updateModelTransforms, where ArmsPitch applies its kick, comes after it; its GunKick sets the kick again every frame).
      * Viewpoint's camera kick of the shot stays. False without the optional member: its arm kick then stays as before.

@@ -5,7 +5,7 @@ import zombie.characters.IsoPlayer;
 import zombie.core.skinnedmodel.animation.AnimationPlayer;
 
 /**
- * W8 animopt (the user's item 9, 25.10.2026): two client options that give the weapon animations back to
+ * Two client options that give the weapon animations back to
  * vanilla and to other animation mods - one for the third person (the isometric view and Viewpoint's third
  * person), one for Viewpoint's first person. TW_AnimOptOut.lua registers and reads them, keeps them across a
  * restart and calls {@link #set} through TWZB.animOptOut; every pose layer asks {@link #blocks} at its entry
@@ -26,7 +26,7 @@ public final class AnimOptOut {
     /** "First person: vanilla animations" - Viewpoint's first person. */
     public static volatile boolean first;
     /**
-     * W9-inertia (Hardship Inertia): characters whose animation another mod owns right now (lying, crawling),
+     * (Hardship Inertia): characters whose animation another mod owns right now (lying, crawling),
      * pushed from Lua by TWZB.animOptOutYield. The same yield as the options, but for one character; weak keys,
      * so a character that leaves the world is forgotten.
      */
@@ -49,7 +49,7 @@ public final class AnimOptOut {
     }
 
     /**
-     * W9-inertia: TWZB.animOptOutYield - another mod owns this character's animation now (Hardship Inertia's
+     * TWZB.animOptOutYield - another mod owns this character's animation now (Hardship Inertia's
      * floor postures). Every layer yields for that character exactly as if its view's option were on; Lua clears
      * it when the character is back on its feet. Returns the value now in force.
      */
@@ -65,7 +65,7 @@ public final class AnimOptOut {
         return on;
     }
 
-    /** Another mod owns this character's animation now (W9-inertia). */
+    /** Another mod owns this character's animation now. */
     public static boolean yielded(IsoGameCharacter c) {
         return c != null && !YIELDS.isEmpty() && YIELDS.containsKey(c);
     }
@@ -99,7 +99,7 @@ public final class AnimOptOut {
         return false;
     }
 
-    /** Do the two W8 "vanilla animations" options themselves forbid posing this character now (excluding per-character yields)? */
+    /** Do the two  "vanilla animations" options themselves forbid posing this character now (excluding per-character yields)? */
     public static boolean optionsBlock(IsoGameCharacter c) {
         if (!third && !first) {
             return false;
@@ -119,7 +119,7 @@ public final class AnimOptOut {
         return third;
     }
 
-    /** The option that governs this character now (see the class comment); W9-inertia: a yielded character yields. */
+    /** The option that governs this character now (see the class comment): a yielded character yields. */
     public static boolean blocks(IsoGameCharacter c) {
         if (yielded(c)) {
             yields++;

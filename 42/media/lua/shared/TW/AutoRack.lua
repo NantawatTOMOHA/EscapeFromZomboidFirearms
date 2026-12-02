@@ -1,5 +1,4 @@
--- W10 rack (the user's item 7, 27.10.2026): "Затвор иногда автоматически не передёргивается при полном опустошении
--- магазина и патронника" - the automatic rack after a reload, for every mechanism of the mod, and the state of the new
+-- The automatic rack after a reload, for every mechanism of the mod, and the state of the new
 -- option "rack automatically after a reload" (on by default: today's behaviour).
 --
 -- The automatic rack is queued by the reload action itself, and each place has its own condition:
@@ -9,7 +8,7 @@
 -- Both add the rack with ISTimedActionQueue.addAfter(self, ...), which returns nothing when the action is no longer in
 -- the queue, and both skip it when the condition does not hold at the instant the event fires (a trailing animation
 -- event, a cancelled or re-entered action, an empty magazine model at TWMagSeat). The weapon then keeps a loaded
--- magazine, an empty chamber and no rack: the bug the player reports.
+-- magazine, an empty chamber and no rack.
 --
 -- This module is the one place the mod reconciles that, at the end of its own reload actions (TW_AutoRack.lua, client):
 --   on    a completed reload with an empty chamber and rounds to chamber and no rack already queued => queue the rack;
@@ -19,13 +18,12 @@
 -- Gunworks and vanilla keep owning ammo, the queue and the action; nothing is stored on items and no state is synced:
 -- the option is a client setting, the chamber state travels as it does today.
 --
--- The rack after a shot (the player's report of 30.10.2026 on the W11 build: "pump shotguns and bolt-action rifles
--- stopped racking the bolt automatically after each shot", also without Unlimited Ammo). The game queues it in one
+-- The game queues the rack after a shot in one
 -- place only, ISReloadWeaponAction.OnPlayerAttackFinished (a listener of Events.OnPlayerAttackFinished: a ranged weapon
 -- with RackAfterShoot racks after every attack), and another mod can take that listener out: Hardship: Inertia
 -- (Workshop 3816083168, 1.18.19 and 1.19.0, HI_Guns.lua) removes it at OnGameStart and adds its own, which returns
 -- without a rack for every such weapon while its sandbox option ManualCycling ("Manual cycling (recommended)", default
--- on) is on - the player's world has it on (map_sand.bin). The weapon then fires once and keeps the spent case in the
+-- on) is on. The weapon then fires once and keeps the spent case in the
 -- chamber. With the option on, the mod's own weapons rack after a shot as in Tarkov whatever another mod did:
 --   noteShot     the attack-finished event of the local player's weapon is noted (the listener of TW_AutoRack.lua);
 --   reconcileShots  on the next tick, after every listener of that event has run, a noted weapon that racks after a

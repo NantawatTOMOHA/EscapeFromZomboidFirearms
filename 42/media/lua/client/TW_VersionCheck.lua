@@ -1,4 +1,4 @@
--- Version check at the main menu (player request 27.10.2026, item 10; the idea is PZ_Optimization's main menu notice).
+-- Version check at the main menu (the idea is PZ_Optimization's main menu notice).
 -- The mod updates in parts that can end up from different builds: the Lua and scripts of the item, mod.info, and the
 -- Java part inside its JAR (ZeD's ZombieBuddy). Steam can update only some of them, a stale copy in Zomboid\mods or
 -- Zomboid\Workshop can shadow the subscription, or the JAR loaded in memory can be older than the Lua. Then features

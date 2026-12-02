@@ -4465,6 +4465,246 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model ML_6889f1c4f7a5d7de7b089550
+    {
+        mesh = TW/6889f1c4f7a5d7de7b089550,
+        texture = TW/ecd0b176ce8d,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.03446200,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06699078 0.00281826 0.03084289,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_68916701bd91cc17c109c758
+    {
+        mesh = TW/68916701bd91cc17c109c758,
+        texture = TW/57b06aba0924,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.01027900,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07726537 -0.01826489 0.02494792,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_68935269af943a06e8038c58
+    {
+        mesh = TW/68935269af943a06e8038c58,
+        texture = TW/faa44ac85d00,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.00995400,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07740346 -0.01854823 0.02486869,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_68a63b73c92ee33ffa01bf57
+    {
+        mesh = TW/68a63b73c92ee33ffa01bf57,
+        texture = TW/e98569b3c40c,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.00367300,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.08007206 -0.02402412 0.02333760,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_68aef9bf4efeccb5220d25c6
+    {
+        mesh = TW/68aef9bf4efeccb5220d25c6,
+        texture = TW/bc36581980b0,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.01012100,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07733250 -0.01840264 0.02490940,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_68d566b2aa07af2e14059e01
+    {
+        mesh = TW/68d566b2aa07af2e14059e01,
+        texture = TW/15e01fad3a43,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.01073800,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07707036 -0.01786473 0.02505981,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_69f9ec5a7596e93e340c0a1e
+    {
+        mesh = TW/69f9ec5a7596e93e340c0a1e,
+        texture = TW/4dedd90a82cf,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.01080200,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07704317 -0.01780893 0.02507541,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_6a1579afcbb8d0c82606c541
+    {
+        mesh = TW/6a1579afcbb8d0c82606c541,
+        texture = TW/f9f68128ef6f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.00332500,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.08021991 -0.02432751 0.02325277,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_6a1579bfb507e45a68038d7f
+    {
+        mesh = TW/6a1579bfb507e45a68038d7f,
+        texture = TW/5cce20f6cd58,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.00332500,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.08021991 -0.02432751 0.02325277,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model ML_6a16f3a28873771c3704a132
+    {
+        mesh = TW/6a16f3a28873771c3704a132,
+        texture = TW/7cab7d33fceb,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingFeed
+        {
+            offset = 0.00000000 0.00000000 0.00322000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.08026452 -0.02441905 0.02322718,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
     model MLA_Base_Bullets45
     {
         mesh = TW/5e81f423763d9f754677bf2e,
@@ -4701,6 +4941,35 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/668fe62ac62660a5d8071446,
         texture = TW/2ee481976be1,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01181650 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07685274 0.04513868 0.00531176,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07204517 -0.02515154 0.01473315,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_6a60f36fb3d057447a095aee
+    {
+        mesh = TW/6a60f36fb3d057447a095aee,
+        texture = TW/223e13178e2f,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -6089,6 +6358,122 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model MLA_EscapeFromZomboidFirearms_A_6a07208057b2695f9d001e63
+    {
+        mesh = TW/6a07208057b2695f9d001e63,
+        texture = TW/4799f98197fe,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01661650 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07795693 0.04889919 0.00254060,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06926298 -0.02659122 0.01096343,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_6a426637ddc63098d100ae67
+    {
+        mesh = TW/6a426637ddc63098d100ae67,
+        texture = TW/7dcc612333f3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01661650 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07795693 0.04889919 0.00254060,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06926298 -0.02659122 0.01096343,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_6a42662fcb506840dd053827
+    {
+        mesh = TW/6a42662fcb506840dd053827,
+        texture = TW/e7da7657829c,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01661650 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07795693 0.04889919 0.00254060,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06926298 -0.02659122 0.01096343,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_6a42661705016139300b2085
+    {
+        mesh = TW/6a42661705016139300b2085,
+        texture = TW/7a1010ca45b8,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01661650 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07795693 0.04889919 0.00254060,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06926298 -0.02659122 0.01096343,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
     model MLA_EscapeFromZomboidFirearms_A_6529302b8c26af6326029fb7
     {
         mesh = TW/6529302b8c26af6326029fb7,
@@ -6234,6 +6619,64 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model MLA_EscapeFromZomboidFirearms_A_68c15a033173b556890b5959
+    {
+        mesh = TW/68c15a033173b556890b5959,
+        texture = TW/c7a669e1cfdd,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01011500 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07646133 0.04380566 0.00629408,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07366090 -0.02593292 0.01570827,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_68c15b4bb30038a118088bd6
+    {
+        mesh = TW/68c15b4bb30038a118088bd6,
+        texture = TW/ffcb53e72c25,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01011500 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07646133 0.04380566 0.00629408,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07366090 -0.02593292 0.01570827,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
     model MLA_EscapeFromZomboidFirearms_A_573603562459776430731618
     {
         mesh = TW/573603562459776430731618,
@@ -6259,6 +6702,35 @@ module EscapeFromZomboidFirearms
         attachment Bip01_L_Hand
         {
             offset = 0.07364728 -0.02593252 0.01569540,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_68c15f77ed3d7df9220debd6
+    {
+        mesh = TW/68c15f77ed3d7df9220debd6,
+        texture = TW/8d77d5b2d754,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01011500 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07646133 0.04380566 0.00629408,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.07366090 -0.02593292 0.01570827,
             rotate = 105.62129630 25.14234105 -47.50048547,
         }
     }
@@ -6843,6 +7315,64 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model MLA_EscapeFromZomboidFirearms_A_67c540c3d0538d12ec036c08
+    {
+        mesh = TW/67c540c3d0538d12ec036c08,
+        texture = TW/3e7c5e3db37b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01910750 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07852996 0.05085074 0.00110249,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06730216 -0.02627752 0.00930372,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_67c540cfb032bbdb530201b8
+    {
+        mesh = TW/67c540cfb032bbdb530201b8,
+        texture = TW/8cecd28d82d0,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.01877000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07845232 0.05058633 0.00129734,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06752741 -0.02623710 0.00955177,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
     model MLA_EscapeFromZomboidFirearms_A_5fc382c1016cce60e8341b20
     {
         mesh = TW/5fc382c1016cce60e8341b20,
@@ -6955,6 +7485,93 @@ module EscapeFromZomboidFirearms
         attachment Bip01_L_Hand
         {
             offset = 0.06177434 -0.02672615 0.00362419,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_68bac6ca653ee6b1e406d978
+    {
+        mesh = TW/68bac6ca653ee6b1e406d978,
+        texture = TW/03a224986af7,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.02473900 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07982543 0.05526268 -0.00214871,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06358177 -0.02703040 0.00514274,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_68bad8376cb22acf1107a586
+    {
+        mesh = TW/68bad8376cb22acf1107a586,
+        texture = TW/8816df9b3c43,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.02473900 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07982543 0.05526268 -0.00214871,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06358177 -0.02703040 0.00514274,
+            rotate = 105.62129630 25.14234105 -47.50048547,
+        }
+    }
+
+    model MLA_EscapeFromZomboidFirearms_A_68aeed8a8906b00bc800fdd6
+    {
+        mesh = TW/68aeed8a8906b00bc800fdd6,
+        texture = TW/4afb94181072,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment loadingCentre
+        {
+            offset = 0.00000000 0.02463300 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment Bip01_R_Hand
+        {
+            offset = 0.07980105 0.05517964 -0.00208752,
+            rotate = 173.87096964 -64.86836441 32.79632603,
+        }
+        attachment Bip01_L_Hand
+        {
+            offset = 0.06365252 -0.02701771 0.00522064,
             rotate = 105.62129630 25.14234105 -47.50048547,
         }
     }

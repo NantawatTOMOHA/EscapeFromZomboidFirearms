@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="c7472571-4fb1-5347-a888-f5948fda1b6a">
+	<m_Name>TWInspect_eft1x_sr25_Inspect_TW_Contact_P026</m_Name>
+	<m_AnimName>TWInspect_eft1x_sr25_Inspect_TW_Contact_P026</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:sr25:Inspect</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P026</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>false</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="35cc1341-b37c-54ec-89e1-c1595ed64897"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.060301</m_TimePc><m_ParameterValue>eft1x:sr25:Inspect|1|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="21e2b71a-e5fb-5760-8aa3-2386d283ccae"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.096659</m_TimePc><m_ParameterValue>eft1x:sr25:Inspect|2|SndGunFlip</m_ParameterValue></m_Events>
+	<m_Events x_name="e3acfd9c-9cc2-5ff4-b8f7-dbc0b4735268"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.399051</m_TimePc><m_ParameterValue>eft1x:sr25:Inspect|3|SndGunFlip1</m_ParameterValue></m_Events>
+	<m_Events x_name="8f526453-03bf-5066-b9be-160ad593b44a"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.751103</m_TimePc><m_ParameterValue>eft1x:sr25:Inspect|4|SndGunFlip2</m_ParameterValue></m_Events>
+	<m_Events x_name="9e097580-3dbb-5483-8db9-44f5548d1ce4"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.810517</m_TimePc><m_ParameterValue>eft1x:sr25:Inspect|5|SndHandOn</m_ParameterValue></m_Events>
+	<m_Events x_name="619c94a9-d31f-5f3b-b630-e2d9bdc85cc3"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:sr25:Inspect</m_ParameterValue></m_Events>
+</animNode>

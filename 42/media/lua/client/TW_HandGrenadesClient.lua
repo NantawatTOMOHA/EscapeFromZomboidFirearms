@@ -43,7 +43,7 @@ local function syncVisual(s)
     local dirtyLook=false
     if not s.model then
         local item=instanceItem('EscapeFromZomboidFirearms.HGV_'..s.tpl)
-        -- Bug wave 324 (24.10.2026, the user's item 4: items floating above the ground): the held model MHG_ has the
+        -- (items floating above the ground): the held model MHG_ has the
         -- body ~0.2 units from its hand datum, so the thrown grenade flew and lay ~35 cm above its physics point. In
         -- the air the visual's own copy (MHG_<tpl>_Air, the HGV_ script model) has the body's centre on the physics
         -- point, where the throw starts it (emitPoint); come to rest (or smoking) it lies on the floor (_Ground, as a
@@ -152,7 +152,7 @@ function C.event(command,args)
             end
             show(args)
         else
-            -- A smoke grenade keeps lying while it emits (bug wave 324, item 4: every packet erased it above and
+            -- A smoke grenade keeps lying while it emits (every packet erased it above and
             -- nothing drew it again - the smoking grenade was not shown at all).
             if args.phase=='smoke' then show(args) end
             if not C.seen[args.id] then
@@ -204,7 +204,7 @@ function C.input(player,left,weak)
 end
 -- Multiplayer: a client command sent before the client is in game (GameClient.ingame) never leaves
 -- it (LuaManager.sendClientCommand), and OnGameStart comes before that: the single Hello sent there
--- was lost, the client never became ready and no hand grenade could be thrown (21.10.2026 MP run).
+-- was lost, the client never became ready and no hand grenade could be thrown (MP run).
 -- Hello is repeated until the server answers, as TW_GrenadeFlight's handshake.
 local function handshake()
     if not isClient() or C.answered then return end

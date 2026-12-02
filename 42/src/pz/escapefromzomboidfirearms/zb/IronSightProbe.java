@@ -91,7 +91,7 @@ public final class IronSightProbe {
     }
 
     /**
-     * Called after ModelDraws.add; all calls from advice are public. Performance pass 23.10.2026: without a QA request
+     * Called after ModelDraws.add; all calls from advice are public. Without a QA request
      * (always, outside QA) every model draw returns here without taking the class lock.
      */
     public static void added(Object draws, ModelInstance instance, Matrix4f transform, int index) {

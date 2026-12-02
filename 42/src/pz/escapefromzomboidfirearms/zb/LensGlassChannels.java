@@ -110,9 +110,11 @@ final class LensGlassChannels {
         rows.put("5cf638cbd7f00c06595bc936", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 684))));
         rows.put("5d0a3a58d7ad1a669c15ca14", Map.ofEntries(
-            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388))));
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388)),
+            Map.entry("c0_m1", new Channel(-1, 0.0, false, 388))));
         rows.put("5d0a3e8cd7ad1a6f6a3d35bd", Map.ofEntries(
-            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388))));
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388)),
+            Map.entry("c0_m1", new Channel(-1, 0.0, false, 388))));
         rows.put("5d1b5e94d7ad1a2b865a96b0", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 688))));
         rows.put("5d2da1e948f035477b1ce2ba", Map.ofEntries(
@@ -190,10 +192,34 @@ final class LensGlassChannels {
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 240))));
         rows.put("67641b461c2eb66ade05dba6", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 144))));
+        rows.put("688a0b38467521f9080693a3", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 46))));
+        rows.put("688b44cb28bf8d85cd0ff108", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 197))));
+        rows.put("688b4bd81cef2a61d0052738", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 197))));
         rows.put("68a5ab09c44fa287ba0a97b5", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 50))));
         rows.put("68a5ac69b55a6b93c20a2bc7", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 78))));
+        rows.put("68caad7f933990601c07f47c", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 320))));
+        rows.put("6985beb1812f88c79b0eed39", Map.ofEntries(
+            Map.entry("cNone_m0", new Channel(-1, 0.0, false, 10))));
+        rows.put("6985bebd812f88c79b0eed3b", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 4))));
+        rows.put("69f9f0e4df2c2358a904186b", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 320))));
+        rows.put("6a16dec146b811b32d0583ef", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 106))));
+        rows.put("6a18508bae175e037a0be420", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 248))));
+        rows.put("6a19487a4afae114f106ba39", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 320))));
+        rows.put("6a3ceaff7047a606b90f5321", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 320))));
+        rows.put("6a675e25dfb2de5e320d454e", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 246))));
         rows.put("States/570fd721d2720bc5458b4596_mode1", Map.ofEntries(
             Map.entry("c0_m1", new Channel(-1, 0.0, false, 332))));
         rows.put("States/570fd721d2720bc5458b4596_mode2", Map.ofEntries(
@@ -240,10 +266,6 @@ final class LensGlassChannels {
             Map.entry("c0_m1", new Channel(-1, 0.0, false, 684))));
         rows.put("States/5c82343a2e221644f31c0611_mode1", Map.ofEntries(
             Map.entry("c0_m1", new Channel(-1, 0.0, false, 684))));
-        rows.put("States/5d0a3a58d7ad1a669c15ca14_mode1", Map.ofEntries(
-            Map.entry("c0_m1", new Channel(-1, 0.0, false, 388))));
-        rows.put("States/5d0a3e8cd7ad1a6f6a3d35bd_mode1", Map.ofEntries(
-            Map.entry("c0_m1", new Channel(-1, 0.0, false, 388))));
         rows.put("States/5d1b5e94d7ad1a2b865a96b0_mode1", Map.ofEntries(
             Map.entry("c0_m1", new Channel(-1, 0.0, false, 688))));
         rows.put("States/5d2dc3e548f035404a1a4798_mode1", Map.ofEntries(
@@ -287,6 +309,8 @@ final class LensGlassChannels {
         rows.put("States/655f13e0a246670fb0373245_mode3", Map.ofEntries(
             Map.entry("c0_m3", new Channel(-1, 0.0, false, 12)),
             Map.entry("s1_m0_aim", new Channel(-1, 0.0, false, 0))));
+        rows.put("States/6a18508bae175e037a0be420_mode1", Map.ofEntries(
+            Map.entry("c0_m1", new Channel(-1, 0.0, false, 248))));
         rows.put("ZoomRings/56ea70acd2720b844b8b4594_base_body", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 560))));
         rows.put("ZoomRings/57c5ac0824597754771e88a9_base_body", Map.ofEntries(
@@ -300,12 +324,10 @@ final class LensGlassChannels {
         rows.put("ZoomRings/5b3b99475acfc432ff4dcbee_base_body", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 320))));
         rows.put("ZoomRings/5d0a3a58d7ad1a669c15ca14_base_body", Map.ofEntries(
-            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388))));
-        rows.put("ZoomRings/5d0a3a58d7ad1a669c15ca14_mode1_body", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388)),
             Map.entry("c0_m1", new Channel(-1, 0.0, false, 388))));
         rows.put("ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_base_body", Map.ofEntries(
-            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388))));
-        rows.put("ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_mode1_body", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 388)),
             Map.entry("c0_m1", new Channel(-1, 0.0, false, 388))));
         rows.put("ZoomRings/5dfe6104585a0c3e995c7b82_base_body", Map.ofEntries(
             Map.entry("c0_m0", new Channel(1, -0.011781644095659054, false, 366)),
@@ -322,6 +344,10 @@ final class LensGlassChannels {
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 136))));
         rows.put("ZoomRings/676175789dcee773150c6925_base_body", Map.ofEntries(
             Map.entry("c0_m0", new Channel(-1, 0.0, false, 240))));
+        rows.put("ZoomRings/68caad7f933990601c07f47c_base_body", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 320))));
+        rows.put("ZoomRings/6a3ceaff7047a606b90f5321_base_body", Map.ofEntries(
+            Map.entry("c0_m0", new Channel(-1, 0.0, false, 320))));
         return Map.copyOf(rows);
     }
 }

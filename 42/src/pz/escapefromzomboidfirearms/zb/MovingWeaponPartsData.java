@@ -23,7 +23,7 @@ public final class MovingWeaponPartsData {
     static String status = "not loaded";
     final Map<String, Weapon> weapons = new LinkedHashMap<>(), byTpl = new LinkedHashMap<>();
     final Map<String, Map<String, Track>> families = new LinkedHashMap<>();
-    /** Every family holding a track name: a REFERENCE_TRANSFER weapon's hands play another family's clip (wave 1488). */
+    /** Every family holding a track name: a REFERENCE_TRANSFER weapon's hands play another family's clip. */
     final Map<String, List<String>> owners = new HashMap<>();
     /**
      * A family's own check clip kept under the transferred clip's name, where the hands' clip leaves this family's
@@ -103,6 +103,12 @@ public final class MovingWeaponPartsData {
         double start(String bone) {
             float[] f = bone == null ? null : bones.get(bone);
             return f == null ? Double.POSITIVE_INFINITY : length(f, 0);
+        }
+
+        /** A bone's translation from its idle at the clip's last frame (model units); infinite without the bone. */
+        double end(String bone) {
+            float[] f = bone == null ? null : bones.get(bone);
+            return f == null ? Double.POSITIVE_INFINITY : length(f, f.length / 12 - 1);
         }
 
         /** The largest translation any bone reaches (model units). */

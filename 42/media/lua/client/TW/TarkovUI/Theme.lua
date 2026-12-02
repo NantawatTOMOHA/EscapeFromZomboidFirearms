@@ -1,5 +1,5 @@
 -- Escape from Tarkov look of the weapon screens (modding, builds, inspect). Colours are measured on
--- the user's reference screenshots (EFT 0.16 / SPT 3.11.4, Lightshot "SPT MENU", 20.10.2026); sizes
+-- the user's reference screenshots (EFT 0.16 / SPT 3.11.4, Lightshot "SPT MENU"); sizes
 -- are the reference's at 3840x2160 and scale with the screen height, as Tarkov's UI does. Text uses
 -- the game's SDF fonts (Open Sans), which stay sharp at any size. Drawing only; no state.
 local Theme={}
@@ -22,10 +22,12 @@ Theme.OWNED_TINT=rgb(30,62,88)
 Theme.MISSING_BORDER=rgb(150,52,40)
 Theme.MISSING_TINT=rgb(70,18,14)
 Theme.BAG_BORDER=rgb(170,128,48)
--- Part grid (the slot's drop-down): dark navy cells, olive cells for parts the player has.
+-- Part grid: olive for available parts, amber for parts mounted on another weapon.
 Theme.GRID_CELL=rgb(8,20,26)
 Theme.GRID_BORDER=rgb(73,81,84)
 Theme.GRID_OWNED=rgb(107,114,16)
+Theme.GRID_DONOR=rgb(133,67,26)
+Theme.DONOR_TEXT=rgb(241,178,99)
 Theme.GRID_STRIP=rgb(4,6,7)
 Theme.GRID_REFUSED=rgb(96,14,12)
 -- Leader lines and mount points.
@@ -87,7 +89,7 @@ local function isSdf(font) return font==UIFont.SdfRegular or font==UIFont.SdfBol
 -- font of the closest size instead, scaled so that its line height is the SDF one at the same px.
 local Glyphs=require('TW/SdfGlyphs')
 local Text=require('TW/Text')
-local FALLBACK={UIFont.Small,UIFont.Medium,UIFont.Large}
+local FALLBACK={UIFont.Small,UIFont.Medium,UIFont.Large,UIFont.NewSmall,UIFont.NewMedium,UIFont.NewLarge}
 -- A string is one character per element in Kahlua (UTF-16 code unit) and one to four bytes in plain Lua
 -- (UTF-8, the offline tests): TW/Text reads both, this turns the character into its code point.
 local function codepoint(char)
@@ -107,7 +109,51 @@ local function holds(ranges,c)
     end
     return false
 end
+-- AngelCodeFont.getHeight(text,false,true) returns the minimum glyph yoffset.
+-- In PZ 42.22 an absent glyph leaves the sentinel 1000000 unchanged; unlike render,
+-- this public API does not substitute '?'. Space and LF are layout, skipped by that API.
+-- Cache by the loaded font object, not by UIFont: TextManager.Init()
+-- replaces the objects when the player changes the language or the font size.
+local bitmapCoverage={}
+local bitmapCount=0
+local function eastAsian(c)
+    return (c>=0x2E80 and c<=0xA4CF) or (c>=0xAC00 and c<=0xD7AF) or (c>=0xF900 and c<=0xFAFF)
+end
+local function bitmapScore(font,text)
+    local ok,native=pcall(function() return getTextManager():getFontFromEnum(font) end)
+    if not ok or not native then return -1,0,0 end
+    local bucket=bitmapCoverage[font]
+    if not bucket or bucket.native~=native then
+        bucket={native=native,texts={}}
+        bitmapCoverage[font]=bucket
+    end
+    local known=bucket.texts[text]
+    if known then return known[1],known[2],known[3] end
+    local checked,hits,total,east=pcall(function()
+        local chars=Text.chars(text)
+        if native:getLineHeight()<=0 then return -1,#chars,0 end
+        local count,eastCount=0,0
+        for _,char in ipairs(chars) do
+            if char==' ' or char=='\n' or native:getHeight(char,false,true)<1000000 then
+                count=count+1
+                if eastAsian(codepoint(char)) then eastCount=eastCount+1 end
+            end
+        end
+        return count,#chars,eastCount
+    end)
+    -- Do not remember an API/load failure; a later frame must be able to retry.
+    if not checked then return -1,0,0 end
+    if bitmapCount>=400 then bitmapCoverage={}; bitmapCount=0; bitmapCoverage[font]=bucket; bucket.texts={} end
+    bucket.texts[text]={hits,total,east}
+    bitmapCount=bitmapCount+1
+    return hits,total,east
+end
+local function bitmapHolds(font,text)
+    local hits,total=bitmapScore(font,text)
+    return hits==total
+end
 local function fontHolds(font,text)
+    if not isSdf(font) then return bitmapHolds(font,text) end
     local ranges=font==Theme.FONT_BOLD and Glyphs.SdfBold or Glyphs.SdfRegular
     for _,char in ipairs(Text.chars(text)) do
         if not holds(ranges,codepoint(char)) then return false end
@@ -134,7 +180,7 @@ end
 -- Can the font draw every character of the string?
 function Theme.covers(value,font)
     font=font or Theme.FONT
-    if not isSdf(font) then return true end
+    if not isSdf(font) then return bitmapHolds(font,tostring(value)) end
     return sdfHolds(font,tostring(value))
 end
 -- The font and zoom a string is drawn with: the requested SDF font, or the game's bitmap font whose own
@@ -143,19 +189,28 @@ end
 function Theme.face(value,px,font)
     font=font or Theme.FONT
     value=tostring(value)
-    if not isSdf(font) or sdfHolds(font,value) then return font,zoomOf(px) end
+    if Theme.covers(value,font) then return font,zoomOf(px) end
     local tm=getTextManager()
     local want=tm:getFontHeight(font)*zoomOf(px)
     local best,bestFont,covering,coveringFont
+    local partial,partialDistance,partialFont,partialEast
     for _,f in ipairs(FALLBACK) do
         local h=tm:getFontHeight(f)
         if h>0 then
             local d=math.abs(h-px)
             if not best or d<best then best,bestFont=d,f end
-            if not covering and fontHolds(f,value) then covering,coveringFont=true,f end
+            local hits,total,east=bitmapScore(f,value)
+            if hits==total and (not covering or d<covering) then covering,coveringFont=d,f end
+            -- If any fallback can draw East Asian text, exclude zero-East-Asian alternatives.
+            -- Then maximize covered characters and use the closest height as the tie-breaker.
+            local hasEast=east>0
+            if not partial or (hasEast and not partialEast) or (hasEast==partialEast and
+                    (hits>partial or (hits==partial and d<partialDistance))) then
+                partial,partialDistance,partialFont,partialEast=hits,d,f,hasEast
+            end
         end
     end
-    local f=coveringFont or bestFont
+    local f=coveringFont or partialFont or bestFont
     if not f then return font,zoomOf(px) end
     return f,want/tm:getFontHeight(f)
 end

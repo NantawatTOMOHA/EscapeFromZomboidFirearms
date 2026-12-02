@@ -1,4 +1,4 @@
--- Buttstroke (Workshop 3394044313, mod id Buttstroke, by SportXAI) compatibility (W11, the user 29.10.2026).
+-- Buttstroke (Workshop 3394044313, mod id Buttstroke, by SportXAI) compatibility.
 --
 -- Buttstroke turns an aimed shove with a firearm into a gun-stock strike: its AnimSets play Bob_GSA_Rifle /
 -- Bob_GSA_Pistol with its swing sound, its Lua (OnHitZombie, server folder) applies the damage, the endurance and

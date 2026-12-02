@@ -1,7 +1,7 @@
 -- Native PZ smoke supplies LOS and zombie perception. VP imagery is L2's API.
 local D=require('TW/Data/HandGrenades')
 local M={clouds={},index={},keys={},native={},indexedClouds=0,shape={}}
--- Performance pass 23.10.2026: a cloud is indexed every tick for 90-120 s and LOS queries step through
+-- A cloud is indexed every tick for 90-120 s and LOS queries step through
 -- cells; the key strings of a cell are made once (the same tostring text). Zero and NaN are formatted each
 -- time (-0 and 0 are one table key, NaN none); the cache starts over past 8192 keys.
 local keyCache,keyCount={},0
@@ -60,7 +60,7 @@ function M.indexCloud(s)
     if s.phase~='smoke' then unindex(s.id);configure();return end
     local radius=M.radius(s.tpl,s.smokeElapsed or 0)/D.throw.metresPerCell
     local cells=math.ceil(radius)
-    -- Performance pass 23.10.2026: the indexed cells are every cell whose centre lies within the radius
+    -- The indexed cells are every cell whose centre lies within the radius
     -- (the loop's box always holds them), so about one centre they grow or shrink as nested sets: the
     -- same centre and floor with the same count is the same set, kept as indexed instead of rebuilt.
     local count=0

@@ -192,7 +192,7 @@ public final class ShotContactsPz implements World {
                     // A loaded chunk always has its level-0 square; PZ creates a square above the
                     // ground only where a floor or a room exists. A missing square above loaded
                     // ground is therefore air, not missing world: a shot from an upper floor or a
-                    // roof leaves the building through it (user's report of 24.10.2026, item 3).
+                    // roof leaves the building through it.
                     if (!legacyTrace && visit.z()!=0 && current.getGridSquare(visit.x(),visit.y(),0)!=null) {
                         if (!ro) {
                             airSquares++;lastAir=visit.x()+":"+visit.y()+":"+visit.z();
@@ -587,19 +587,21 @@ public final class ShotContactsPz implements World {
         // NaN/Inf: the old envelope built NaN capsules from it and the whole contact collection
         // threw, so the isometric MP round was spent with no claim (REPORT-integiso 8.1).
         if (!placed(target)) { if (!readOnly(shot)) unplaced(target,"contacts");return; }
+        DrawnPlacement dp=drawnPlacement(target);
+        double tx=dp!=null?dp.x():target.getX(), ty=dp!=null?dp.y():target.getY();
         // This bound comes from the entire original body height (under 1 model
         // unit) transformed by native 1.5 tiles/unit, rounded outward to 2 tiles.
         // Only the supported unscaled native skeletons use this broad phase.
         Pz a=shot.pose().muzzlePz().offset(segment.from()), b=shot.pose().muzzlePz().offset(segment.to());
-        if (target.getX()<Math.min(a.x(),b.x())-2 || target.getX()>Math.max(a.x(),b.x())+2
-                || target.getY()<Math.min(a.y(),b.y())-2 || target.getY()>Math.max(a.y(),b.y())+2) return;
-        // W11 corpses: a dead body is a contact of the round (Tarkov's dead-body layer), not a target to wound.
+        if (tx<Math.min(a.x(),b.x())-2 || tx>Math.max(a.x(),b.x())+2
+                || ty<Math.min(a.y(),b.y())-2 || ty>Math.max(a.y(),b.y())+2) return;
+        // A dead body is a contact of the round (Tarkov's dead-body layer), not a target to wound.
         if (target.isDead()) { corpse(out,shot,target);return; }
-        // An animal (W10 srvlive): its own drawn bones, or its own coarse body - never a person's 1.75 m column.
+        // An animal: its own drawn bones, or its own coarse body - never a person's 1.75 m column.
         if (target instanceof IsoAnimal animal) { animal(out,shot,animal);return; }
         AnimationPlayer animation=target.getAnimationPlayer();
         boolean nativeBody=target.getClass()==IsoPlayer.class || target.getClass()==IsoZombie.class || target.getClass()==IsoSurvivor.class;
-        // User's report of 24.10.2026, item 3: a zombie whose skeleton is not posed on this side got a
+        // A zombie whose skeleton is not posed on this side got a
         // 4x4-cell, two-level box of kind WORLD - the bullet was eaten by a wall around it and the
         // zombie took no damage, and that box also stopped shots aimed at anything near it. Such a
         // body now gets its own coarse envelope of CHARACTER kind (envelope()): a bullet that
@@ -622,7 +624,7 @@ public final class ShotContactsPz implements World {
         }
     }
     /**
-     * W11 corpses: a dead body is a contact of the round, never a target to wound. Tarkov's bullet hit mask includes
+     * A dead body is a contact of the round, never a target to wound. Tarkov's bullet hit mask includes
      * the dead-body layer (EFT.Ballistics HitMask; Corpse re-layers the whole body and ApplyDeath keeps its colliders
      * enabled), and a corpse collider is the same BodyPartCollider a living body has: a round with enough penetration
      * power passes the flesh, one without stops (client.cs BodyPartCollider.IsPenetrated / EBulletState.StopHit).
@@ -652,7 +654,7 @@ public final class ShotContactsPz implements World {
         if (!readOnly(shot)) { corpseEnvelopes++;lastCorpseBody=corpseName(target)+" envelope";corpseBodies++; }
     }
     /** A dead animal: its own drawn bones when this side has them, else the lying trunk sized by PZ's own collision
-     * width of the species - never a person's 1.75 m body. A species with no size is skipped and counted (W11). */
+     * width of the species - never a person's 1.75 m body. A species with no size is skipped and counted. */
     private void corpseAnimal(List<Collider> out,ShotSnapshot shot,IsoAnimal target) {
         List<ShotBodies.Zone> capsules=animalZones(shot,target);
         if (capsules!=null) {
@@ -766,29 +768,63 @@ public final class ShotContactsPz implements World {
     /** Characters whose drawn pose was not finite (counted, never a fault), and the last one. */
     static volatile long unreadyPoses;
     static volatile String lastUnreadyPose="none";
-    /** Missing squares above loaded ground that the trace passes as air (item 3), and the last one. */
+    /** Missing squares above loaded ground that the trace passes as air, and the last one. */
     static volatile long airSquares;
     static volatile String lastAir="none";
     /** Characters traced by the coarse envelope instead of their drawn skeleton, and the last one. */
     static volatile long fallbackBodies;
     static volatile String lastFallbackBody="none";
-    /** W11 corpses: corpse colliders built per shot (drawn death bones, coarse envelope, settled dead body). */
+    /** Corpse colliders built per shot (drawn death bones, coarse envelope, settled dead body). */
     static volatile long corpseBodies,corpseBones,corpseEnvelopes,corpseSkipped;
     static volatile String lastCorpseBody="none";
     /**
      * Bodies and vehicles this side could not place: a custom body (animal, corpse), a remote
      * character the server has not positioned yet, or a vehicle whose transform is not finite.
-     * They are skipped, never fatal, and never reported as an MP fallback body (MP isometric,
-     * 26.10.2026). Counted so a QA run tells a skipped body apart from a body that was not there.
+     * They are skipped, never fatal, and never reported as an MP fallback body (MP isometric). Counted so a QA run tells a skipped body apart from a body that was not there.
      */
     static volatile long unplacedBodies;
     static volatile String lastUnplacedBody="none";
+    /** Rendered world coordinates + facing yaw (radians) when client-side blending/throttling differs from PZ entity fields. */
+    public record DrawnPlacement(double x,double y,double z,float yawRad) {
+        public DrawnPlacement {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !Float.isFinite(yawRad))
+                throw new IllegalArgumentException("Non-finite DrawnPlacement");
+        }
+    }
+    @FunctionalInterface public interface DrawnPlacementSource { DrawnPlacement get(IsoGameCharacter character); }
+    private static volatile DrawnPlacementSource drawnPlacementSource;
+    private static volatile long drawnPlacementLookups,drawnPlacementHits;
+    private static volatile double drawnPlacementLastShiftM;
+    /** Client pose/blend registration (VpBlend registers cleanly without making ShotContactsPz depend on Viewpoint). */
+    public static void drawnPlacementSource(DrawnPlacementSource source) { drawnPlacementSource=source; }
+    /** Lookup without mutating diagnostics counters (for per-shot body reporting & preview probes). */
+    public static DrawnPlacement drawnPlacement(IsoGameCharacter target) {
+        DrawnPlacementSource src=drawnPlacementSource;
+        return src==null || target==null ? null : src.get(target);
+    }
+    /** Trace lookup that updates poseInfo diagnostics only for non-read-only shots. */
+    private static DrawnPlacement drawnPlacement(ShotSnapshot shot,IsoGameCharacter target) {
+        DrawnPlacementSource src=drawnPlacementSource;
+        if (src==null || target==null) return null;
+        boolean track=!readOnly(shot);
+        if (track) drawnPlacementLookups++;
+        DrawnPlacement p=src.get(target);
+        if (p!=null && track) {
+            drawnPlacementHits++;
+            double dx=(p.x()-target.getX())*TarkovBallistics.METRES_PER_CELL;
+            double dy=(p.y()-target.getY())*TarkovBallistics.METRES_PER_CELL;
+            double dz=(p.z()-target.getZ())*TarkovBallistics.METRES_PER_LEVEL;
+            drawnPlacementLastShiftM=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        }
+        return p;
+    }
+
     /** True when a PZ position can be placed in the shot's frame. */
     static boolean placed(double x,double y,double z) {
         return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
     }
     public static boolean placed(IsoGameCharacter target) {
-        return target!=null && placed(target.getX(),target.getY(),target.getZ());
+        return target!=null && (placed(target.getX(),target.getY(),target.getZ()) || drawnPlacement(target)!=null);
     }
     private static void unplaced(IsoGameCharacter target,String where) {
         unplacedBodies++;
@@ -805,7 +841,7 @@ public final class ShotContactsPz implements World {
     static volatile long shotAir;
     static volatile String shotLastAir="none";
     /**
-     * W6 item 3, second pass: how close the shot's own line came to each body's hit volume. The health of
+     * How close the shot's own line came to each body's hit volume. The health of
      * one target cannot tell a plain miss (the line passed outside the drawn body) from a hit that
      * registered no damage (the line went through the body, so the trace must wound it). This records
      * both distances per character: the launch line before any contact (ideal) and the traced segments
@@ -843,7 +879,8 @@ public final class ShotContactsPz implements World {
     private void near(List<Collider> out,ShotSnapshot shot,int from,IsoGameCharacter target,IsoGameCharacter attacker,Segment segment) {
         if (out.size()<=from) return;
         Near record=probe.computeIfAbsent(out.get(from).target(),Near::new);
-        record.x=target.getX();record.y=target.getY();record.z=target.getZ();
+        DrawnPlacement dp=drawnPlacement(target);
+        record.x=dp!=null?dp.x():target.getX();record.y=dp!=null?dp.y():target.getY();record.z=dp!=null?dp.z():target.getZ();
         // The launch line is measured on the first segment that actually draws this body: the point
         // blank scout (eye to muzzle) of prepare() traces the same shot but no capsule of a distant
         // target, so it must not consume the one measurement.
@@ -880,7 +917,8 @@ public final class ShotContactsPz implements World {
     /** Bearing of the launch from the shooter's position to the target's position, degrees (negative: left). */
     static double yawError(IsoGameCharacter target,IsoGameCharacter shooter) {
         if (probeLaunch==null) return Double.NaN;
-        double dx=target.getX()-shooter.getX(),dy=target.getY()-shooter.getY();
+        DrawnPlacement dp=drawnPlacement(target);
+        double dx=(dp!=null?dp.x():target.getX())-shooter.getX(),dy=(dp!=null?dp.y():target.getY())-shooter.getY();
         if (Math.abs(dx)<1e-6 && Math.abs(dy)<1e-6) return Double.NaN;
         double bearing=Math.toDegrees(Math.atan2(probeLaunch.z(),probeLaunch.x()));
         double wanted=Math.toDegrees(Math.atan2(dy,dx));
@@ -894,9 +932,11 @@ public final class ShotContactsPz implements World {
         if (probeLaunch==null || shot==null) return Double.NaN;
         double flat=Math.hypot(probeLaunch.x(),probeLaunch.z());
         if (flat<1e-4) return Double.NaN;
-        double range=Math.hypot(target.getX()-shooter.getX(),target.getY()-shooter.getY())*TarkovBallistics.METRES_PER_CELL;
+        DrawnPlacement dp=drawnPlacement(target);
+        double tx=dp!=null?dp.x():target.getX(), ty=dp!=null?dp.y():target.getY(), tz=dp!=null?dp.z():target.getZ();
+        double range=Math.hypot(tx-shooter.getX(),ty-shooter.getY())*TarkovBallistics.METRES_PER_CELL;
         double atRange=range/flat*probeLaunch.y();
-        double chest=(target.getZ()-shot.pose().muzzlePz().z())*TarkovBallistics.METRES_PER_LEVEL+1.3;
+        double chest=(tz-shot.pose().muzzlePz().z())*TarkovBallistics.METRES_PER_LEVEL+1.3;
         return atRange-chest;
     }
     /** Distance from a ray (origin, unit direction) to the segment a-b, and the ray distance of the closest point. */
@@ -963,7 +1003,7 @@ public final class ShotContactsPz implements World {
     private static String centimetres(double value) {
         return Double.isFinite(value)?String.format(java.util.Locale.ROOT,"%.1f",value*100):"nan";
     }
-    /** QA (W6 item 3, A/B in one run): the trace as it was before 24.10.2026 - a missing square above
+    /** QA (A/B in one run): the trace as it was before  - a missing square above
      * loaded ground stops the bullet, and a character whose skeleton cannot be measured is a 4x4-cell,
      * two-level box of kind WORLD that blocks the bullet and cannot be wounded. */
     static volatile boolean legacyTrace;
@@ -975,6 +1015,9 @@ public final class ShotContactsPz implements World {
                 +" unplacedBodies="+unplacedBodies+" lastUnplacedBody={"+lastUnplacedBody+"}"
                 +" corpseBodies="+corpseBodies+" corpseBones="+corpseBones+" corpseEnvelopes="+corpseEnvelopes
                 +" corpseSkipped="+corpseSkipped+" lastCorpse={"+lastCorpseBody+"}"
+                +" drawnPlacement="+(drawnPlacementSource!=null?"active":"off")
+                +" drawnPlacementLookups="+drawnPlacementLookups+" drawnPlacementHits="+drawnPlacementHits
+                +String.format(java.util.Locale.ROOT," drawnPlacementLastShiftM=%.3f",drawnPlacementLastShiftM)
                 +" "+probeInfo();
     }
     /** One capsule of the coarse body, with the native zone it stands for. */
@@ -989,17 +1032,18 @@ public final class ShotContactsPz implements World {
      */
     public static List<EnvelopeZone> envelope(ShotSnapshot shot,IsoGameCharacter target) {
         // No placement, no capsules: a body at NaN would make every zone NaN and the metric
-        // constructor would throw (MP isometric, 26.10.2026). Skipped and counted.
-        if (!placed(target)) { if (!readOnly(shot)) unplaced(target,"envelope");return List.of(); }
+        // constructor would throw (MP isometric). Skipped and counted.
+        DrawnPlacement dp=drawnPlacement(shot,target);
+        if (dp==null && !placed(target)) { if (!readOnly(shot)) unplaced(target,"envelope");return List.of(); }
         boolean female=target.isFemale();
         var zones=female?ShotZonesData.F:ShotZonesData.M;
         ArrayList<EnvelopeZone> out=new ArrayList<>(5);
         boolean sitting=(target instanceof IsoZombie sz && sz.isSitAgainstWall())
                 || target.isSitOnGround() || target.isSittingOnFurniture();
-        // W11 corpses: a dead body that ragdolls is down even before PZ's knocked/prone flags say so.
+        // A dead body that ragdolls is down even before PZ's knocked/prone flags say so.
         boolean lying=!sitting && (target.isKnockedDown() || target instanceof IsoZombie zombie && (zombie.isProne() || zombie.isCrawling())
                 || target.isDead() && (target.isRagdoll() || target.isRagdollFall() || target.isRagdollSimulationActive()));
-        double x=target.getX(),y=target.getY(),z=target.getZ();
+        double x=dp!=null?dp.x():target.getX(),y=dp!=null?dp.y():target.getY(),z=dp!=null?dp.z():target.getZ();
         if (sitting) {
             add(out,shot,zones,female,"Bip01_L_Thigh",x,y,z+0.05/TarkovBallistics.METRES_PER_LEVEL,x,y,z+0.42/TarkovBallistics.METRES_PER_LEVEL,0.20f);
             add(out,shot,zones,female,"Bip01_Spine",x,y,z+0.42/TarkovBallistics.METRES_PER_LEVEL,x,y,z+0.68/TarkovBallistics.METRES_PER_LEVEL,0.20f);
@@ -1011,9 +1055,14 @@ public final class ShotContactsPz implements World {
         if (lying) {
             // Along the facing direction, on the floor: torso and head.
             double dx=0,dy=0;
-            var facing=target.getForwardDirection();
-            double length=facing==null?0:Math.hypot(facing.x,facing.y);
-            if (Double.isFinite(length) && length>1e-4) { dx=facing.x/length;dy=facing.y/length; }
+            if (dp!=null) {
+                double animAngle=dp.yawRad()-Math.PI/2.0;
+                dx=Math.cos(animAngle);dy=Math.sin(animAngle);
+            } else {
+                var facing=target.getForwardDirection();
+                double length=facing==null?0:Math.hypot(facing.x,facing.y);
+                if (Double.isFinite(length) && length>1e-4) { dx=facing.x/length;dy=facing.y/length; }
+            }
             add(out,shot,zones,female,"Bip01_Spine",x+dx*0.10,y+dy*0.10,z+0.18/TarkovBallistics.METRES_PER_LEVEL,x+dx*1.05,y+dy*1.05,z+0.18/TarkovBallistics.METRES_PER_LEVEL,0.20f);
             add(out,shot,zones,female,"Bip01_Head",x+dx*1.05,y+dy*1.05,z+0.20/TarkovBallistics.METRES_PER_LEVEL,x+dx*1.30,y+dy*1.30,z+0.20/TarkovBallistics.METRES_PER_LEVEL,0.11f);
             return List.copyOf(out);
@@ -1068,7 +1117,7 @@ public final class ShotContactsPz implements World {
             new AnimalSegment("Bip01_R_Thigh","Bip01_R_Thigh","Bip01_R_Calf"),new AnimalSegment("Bip01_R_Calf","Bip01_R_Calf","Bip01_R_Foot"),
             new AnimalSegment("Bip01_L_UpperArm","Bip01_L_UpperArm","Bip01_L_Forearm"),new AnimalSegment("Bip01_L_Forearm","Bip01_L_Forearm","Bip01_L_Hand"),
             new AnimalSegment("Bip01_R_UpperArm","Bip01_R_UpperArm","Bip01_R_Forearm"),new AnimalSegment("Bip01_R_Forearm","Bip01_R_Forearm","Bip01_R_Hand"));
-    /** Animals, W10 srvlive: the body radius from PZ's own collision width of the animal (AnimalDefinitions.collisionSize
+    /** The body radius from PZ's own collision width of the animal (AnimalDefinitions.collisionSize
      * cells times its model size, IsoAnimal width), else from its drawn trunk (chicks have no collision size). */
     static float animalRadius(IsoAnimal target,float trunkMetres) {
         var adef=target.getAdef();
@@ -1080,27 +1129,30 @@ public final class ShotContactsPz implements World {
     }
     /**
      * The drawn body of an animal as metric capsules relative to the shot's muzzle, or null when this side has not
-     * posed its skeleton (W10 srvlive: Live shots never hit animals). Every B42 species is rigged with the Biped bone
+     * posed its skeleton (Live shots never hit animals). Every B42 species is rigged with the Biped bone
      * names (pelvis, spine, neck, head, thighs, calves, feet; front legs or wings as arms); a bone's origin is where
      * PZ's own Model.boneToWorldCoords puts it, its model transform scaled by IsoAnimal.getAnimalSize. Capsules run along
      * the chains pelvis-spine(-spine1)-neck-head-snout and along each leg; each carries the zone of the person's bone of
      * the same name (a head shot is a head shot for PZ's damage), with radii from the animal's collision width.
      */
     public static List<ShotBodies.Zone> animalZones(ShotSnapshot shot,IsoAnimal target) {
-        if (!placed(target)) return null;
+        DrawnPlacement dp=drawnPlacement(shot,target);
+        if (dp==null && !placed(target)) return null;
         AnimationPlayer animation=target.getAnimationPlayer();
         float size=target.getAnimalSize();
         if (animation==null || !animation.isReady() || !(size>0) || !Float.isFinite(size)) return null;
-        Vec3 pelvis=animalBone(shot,target,animation,size,"Bip01_Pelvis"),spine=animalBone(shot,target,animation,size,"Bip01_Spine");
-        Vec3 neck=animalBone(shot,target,animation,size,"Bip01_Neck"),head=animalBone(shot,target,animation,size,"Bip01_Head");
+        double tx=dp!=null?dp.x():target.getX(), ty=dp!=null?dp.y():target.getY(), tz=dp!=null?dp.z():target.getZ();
+        float yaw=dp!=null?dp.yawRad():animation.getRenderedAngle();
+        Vec3 pelvis=animalBone(shot,animation,size,"Bip01_Pelvis",tx,ty,tz,yaw),spine=animalBone(shot,animation,size,"Bip01_Spine",tx,ty,tz,yaw);
+        Vec3 neck=animalBone(shot,animation,size,"Bip01_Neck",tx,ty,tz,yaw),head=animalBone(shot,animation,size,"Bip01_Head",tx,ty,tz,yaw);
         if (pelvis==null || spine==null || neck==null || head==null) {
             if (!readOnly(shot)) {
                 unreadyPoses++;
-                lastUnreadyPose="IsoAnimal#"+target.getOnlineID()+" "+target.getAnimalType()+" at="+target.getX()+","+target.getY()+","+target.getZ();
+                lastUnreadyPose="IsoAnimal#"+target.getOnlineID()+" "+target.getAnimalType()+" at="+tx+","+ty+","+tz;
             }
             return null;
         }
-        Vec3 spine1=animalBone(shot,target,animation,size,"Bip01_Spine1"),snout=animalBone(shot,target,animation,size,"Bip01_HeadNub");
+        Vec3 spine1=animalBone(shot,animation,size,"Bip01_Spine1",tx,ty,tz,yaw),snout=animalBone(shot,animation,size,"Bip01_HeadNub",tx,ty,tz,yaw);
         if (snout==null || snout.minus(head).length()<1e-3f) snout=head.plus(head.minus(neck).times(0.6f));
         float r=animalRadius(target,pelvis.minus(neck).length());
         // The rump reaches behind the pelvis bone by about half the body's thickness.
@@ -1110,7 +1162,7 @@ public final class ShotContactsPz implements World {
         // The spine bones run along the top of the back: the trunk is a second tier of capsules 1.2 radii below them
         // (kept above the animal's floor), so the belly is body too (measured in game: a cow was hit only when aimed at
         // its back, 1.0-1.2 m; rounds at 0.4-0.8 m passed under it, sp-scan-1).
-        float floor=metric(shot,target.getX(),target.getY(),target.getZ()).y();
+        float floor=metric(shot,tx,ty,tz).y();
         animalZone(out,"Bip01_Pelvis",rump,spine,r);
         animalZone(out,"Bip01_Pelvis",belly(rump,r,floor),belly(spine,r,floor),r);
         if (spine1!=null) {
@@ -1124,7 +1176,7 @@ public final class ShotContactsPz implements World {
         animalZone(out,"Bip01_Head",head,snout,Math.max(0.03f,0.55f*r));
         float limb=Math.max(0.02f,0.25f*r);
         for (AnimalSegment segment:ANIMAL_LIMBS) {
-            Vec3 a=animalBone(shot,target,animation,size,segment.from()),b=a==null?null:animalBone(shot,target,animation,size,segment.to());
+            Vec3 a=animalBone(shot,animation,size,segment.from(),tx,ty,tz,yaw),b=a==null?null:animalBone(shot,animation,size,segment.to(),tx,ty,tz,yaw);
             if (b!=null) animalZone(out,segment.zoneBone(),a,b,limb);
         }
         return out;
@@ -1133,15 +1185,16 @@ public final class ShotContactsPz implements World {
     private static Vec3 belly(Vec3 spine,float r,float floor) {
         return new Vec3(spine.x(),Math.max(floor+0.9f*r,spine.y()-1.2f*r),spine.z());
     }
-    private static Vec3 animalBone(ShotSnapshot shot,IsoAnimal target,AnimationPlayer animation,float size,String bone) {
+    private static Vec3 animalBone(ShotSnapshot shot,AnimationPlayer animation,float size,String bone,
+            double tx,double ty,double tz,float yawRad) {
         int index=animation.getSkinningBoneIndex(bone,-1);
         if (index<0) return null;
         Matrix4f m=drawnBone(animation,index);
         if (!finite(m)) return null;
         Vector3 p=new Vector3(m.m03*size,m.m13*size,m.m23*size);
-        Model.vectorToWorldCoords(0,0,0,animation.getRenderedAngle(),p);
+        Model.vectorToWorldCoords(0,0,0,yawRad,p);
         if (!Float.isFinite(p.x) || !Float.isFinite(p.y) || !Float.isFinite(p.z)) return null;
-        return metric(shot,(double)target.getX()+p.x,(double)target.getY()+p.y,(double)target.getZ()+p.z);
+        return metric(shot,tx+p.x,ty+p.y,tz+p.z);
     }
     private static void animalZone(List<ShotBodies.Zone> out,String bone,Vec3 a,Vec3 b,float radius) {
         ShotZonesData.Zone zone=null;
@@ -1153,13 +1206,20 @@ public final class ShotContactsPz implements World {
     /** The coarse body of an animal whose skeleton this side has not posed: a trunk along its facing at the height of a
      * standing animal, legs under it and a head in front, sized from its collision width (animalRadius). */
     public static List<ShotBodies.Zone> animalEnvelope(ShotSnapshot shot,IsoAnimal target) {
-        if (!placed(target) || target.isDead()) { if (!placed(target) && !readOnly(shot)) unplaced(target,"animal-envelope");return List.of(); }
+        DrawnPlacement dp=drawnPlacement(shot,target);
+        boolean hasPos=dp!=null || placed(target);
+        if (!hasPos || target.isDead()) { if (!hasPos && !readOnly(shot)) unplaced(target,"animal-envelope");return List.of(); }
         float r=animalRadius(target,0);
         double dx=1,dy=0;
-        var facing=target.getForwardDirection();
-        double length=facing==null?0:Math.hypot(facing.x,facing.y);
-        if (Double.isFinite(length) && length>1e-4) { dx=facing.x/length;dy=facing.y/length; }
-        double x=target.getX(),y=target.getY(),z=target.getZ();
+        if (dp!=null) {
+            double animAngle=dp.yawRad()-Math.PI/2.0;
+            dx=Math.cos(animAngle);dy=Math.sin(animAngle);
+        } else {
+            var facing=target.getForwardDirection();
+            double length=facing==null?0:Math.hypot(facing.x,facing.y);
+            if (Double.isFinite(length) && length>1e-4) { dx=facing.x/length;dy=facing.y/length; }
+        }
+        double x=dp!=null?dp.x():target.getX(),y=dp!=null?dp.y():target.getY(),z=dp!=null?dp.z():target.getZ();
         double half=3*r/TarkovBallistics.METRES_PER_CELL,trunk=3*r/TarkovBallistics.METRES_PER_LEVEL;
         double back=3.6*r/TarkovBallistics.METRES_PER_LEVEL,belly=2.4*r/TarkovBallistics.METRES_PER_LEVEL;
         double headTop=(3*r+0.6*r)/TarkovBallistics.METRES_PER_LEVEL,snout=(3*r+1.2*r)/TarkovBallistics.METRES_PER_CELL;
@@ -1172,7 +1232,7 @@ public final class ShotContactsPz implements World {
                 Math.max(0.03f,0.55f*r));
         return out;
     }
-    /** QA A/B only: the fabricated 4x4-cell, two-level box of the trace before 24.10.2026. */
+    /** QA A/B only: the fabricated 4x4-cell, two-level box of the trace before. */
     private void legacyBox(List<Collider> out,ShotSnapshot shot,IsoGameCharacter target) {
         Vec3 min=metric(shot,target.getX()-2,target.getY()-2,target.getZ()-1);
         Vec3 max=metric(shot,target.getX()+2,target.getY()+2,target.getZ()+1);
@@ -1191,19 +1251,22 @@ public final class ShotContactsPz implements World {
     /** Null when the drawn pose is not finite: a skeleton PZ has not posed yet on this side (in MP a
      * remote character this client has not animated, mplive-04), the same as an unready one. */
     private static List<ShotBodies.Zone> zones(ShotSnapshot shot,IsoGameCharacter target,AnimationPlayer animation) {
+        DrawnPlacement dp=drawnPlacement(shot,target);
+        double tx=dp!=null?dp.x():target.getX(), ty=dp!=null?dp.y():target.getY(), tz=dp!=null?dp.z():target.getZ();
+        float yaw=dp!=null?dp.yawRad():animation.getRenderedAngle();
         ArrayList<ShotBodies.Zone> result=new ArrayList<>();
         for (ShotZonesData.Zone zone:target.isFemale()?ShotZonesData.F:ShotZonesData.M) {
             int index=animation.getSkinningBoneIndex(zone.bone(),-1);
             if (index<0) throw new IllegalStateException("Missing native body bone "+zone.bone());
             Matrix4f matrix=drawnBone(animation,index);
             if (!finite(matrix)) matrix=animation.getBoneModelTransform(index,new Matrix4f());
-            Vec3 start=finite(matrix)?bonePoint(shot,target,matrix,zone.a()):null;
-            Vec3 end=start==null?null:bonePoint(shot,target,matrix,zone.b());
+            Vec3 start=finite(matrix)?bonePoint(shot,tx,ty,tz,yaw,matrix,zone.a()):null;
+            Vec3 end=start==null?null:bonePoint(shot,tx,ty,tz,yaw,matrix,zone.b());
             if (end==null) {
                 if (!readOnly(shot)) {
                     unreadyPoses++;
                     lastUnreadyPose=target.getClass().getSimpleName()+"#"+target.getOnlineID()+" bone="+zone.bone()
-                            +" angle="+animation.getRenderedAngle()+" at="+target.getX()+","+target.getY()+","+target.getZ();
+                            +" angle="+yaw+" at="+tx+","+ty+","+tz;
                 }
                 return null;
             }
@@ -1222,21 +1285,21 @@ public final class ShotContactsPz implements World {
      * matrices are made. getBoneModelTransform rebuilds it from the local bone transforms, which PZ
      * leaves stale for a zombie on its shared-skeleton path (not blending, beyond the 20 nearest), so
      * its hit capsules stood in an older pose than the body drawn and bullets went through heads
-     * (user's report of 21.10.2026, item 8). The rebuilt transform only where there are none yet.
+     * . The rebuilt transform only where there are none yet.
      */
     static Matrix4f drawnBone(AnimationPlayer animation,int index) {
         Matrix4f drawn=index<animation.getModelTransformsCount()?animation.getModelTransformAt(index):null;
         return drawn!=null?new Matrix4f(drawn):animation.getBoneModelTransform(index,new Matrix4f());
     }
-    private static Vec3 bonePoint(ShotSnapshot shot,IsoGameCharacter target,Matrix4f m,Vec3 local) {
+    private static Vec3 bonePoint(ShotSnapshot shot,double tx,double ty,double tz,float yawRad,Matrix4f m,Vec3 local) {
         Vector3 p=new Vector3(m.m00*local.x()+m.m01*local.y()+m.m02*local.z()+m.m03,
                 m.m10*local.x()+m.m11*local.y()+m.m12*local.z()+m.m13,
                 m.m20*local.x()+m.m21*local.y()+m.m22*local.z()+m.m23);
         // Keep the large world origin out of the float native transform. It is
         // added in double only after the local vector has been transformed.
-        Model.vectorToWorldCoords(0,0,0,target.getAnimationPlayer().getRenderedAngle(),p);
+        Model.vectorToWorldCoords(0,0,0,yawRad,p);
         if (!Float.isFinite(p.x) || !Float.isFinite(p.y) || !Float.isFinite(p.z)) return null;
-        return metric(shot,(double)target.getX()+p.x,(double)target.getY()+p.y,(double)target.getZ()+p.z);
+        return metric(shot,tx+p.x,ty+p.y,tz+p.z);
     }
     private static boolean finite(Matrix4f m) {
         return Float.isFinite(m.m00) && Float.isFinite(m.m01) && Float.isFinite(m.m02) && Float.isFinite(m.m03)
@@ -1295,7 +1358,7 @@ public final class ShotContactsPz implements World {
     }
     /**
      * Receives the pieces of a vehicle's shot geometry: the part (or null with the identity suffix of a shell or fixed-glass
-     * piece of the vehicle), the vehicle-local shape, the material and the proof. W10 glasspass traces PZ's own shot
+     * piece of the vehicle), the vehicle-local shape, the material and the proof. glasspass traces PZ's own shot
      * against the same pieces (ShotVehicleGlassPass).
      */
     public interface VehiclePieces {
@@ -1314,7 +1377,7 @@ public final class ShotContactsPz implements World {
     private static final java.util.Map<String,String> FIXED_GLASS=new java.util.HashMap<>();
     static { for (String zone:ShotVehicleGlassData.ZONES) FIXED_GLASS.put(zone,"/glass/"+zone); }
     /**
-     * W10 glasspass: the owner path's pieces of a vehicle as it stands now (part states included: a broken, removed or open
+     * The owner path's pieces of a vehicle as it stands now (part states included: a broken, removed or open
      * pane is an opening), for PZ's own shot. False when the script has no usable box (the owner path skips it too).
      */
     public static boolean pieces(BaseVehicle vehicle,VehiclePieces sink) {
@@ -1327,7 +1390,7 @@ public final class ShotContactsPz implements World {
         pieces(vehicle,script,ext,centre,min,max,ShotVehicleGlass.measured(script),sink);
         return true;
     }
-    /** Every piece of a vehicle's shot geometry in vehicle-local cells (ShotContactsPz.vehicle before W10 glasspass). */
+    /** Every piece of a vehicle's shot geometry in vehicle-local cells (ShotContactsPz.vehicle before this change glasspass). */
     private static void pieces(BaseVehicle vehicle,VehicleScript script,Vector3f ext,Vector3f centre,Vec3 min,Vec3 max,
             ShotVehicleGlass.Measured glass,VehiclePieces sink) {
         float lowerTopY=max.y(),cabinMinZ=min.z(),cabinMaxZ=max.z();

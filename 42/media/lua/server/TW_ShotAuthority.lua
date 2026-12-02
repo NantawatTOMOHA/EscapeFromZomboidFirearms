@@ -1,4 +1,4 @@
--- W11 hostauth (variant B, docs/pending/HOST_CLIENT_AUTHORITY_RU.md, user decisions of 28.10.2026). On a server without
+-- Hostauth (variant B, docs/pending/HOST_CLIENT_AUTHORITY_RU.md, s). On a server without
 -- the mod's Java (a Host server, a dedicated server without ZombieBuddy) at Server ballistics = Live, the shooter's client
 -- flies its claimed round and reports each contact it applied (Hits). This module checks every contact against the
 -- server's own facts, applies it with PZ's own calls and relays the hit fields and marks to the other clients, as PZ's
@@ -6,6 +6,7 @@
 -- walls on the line are the shooter's word, as in vanilla MP.
 local N=require('TW/ShotOwnerNet')
 local Ammo=require('TW/Data/Ammo')
+local nextEpoch=0
 local A={peers=setmetatable({},{__mode='k'}),logged={},
     stats={hello=0,tickets=0,rows=0,contacts=0,applied=0,refused=0,relayed=0,marks=0,xp=0,expired=0,errors=0,kinds={},grenades=0,
         fragments={rows=0,contacts=0,applied=0,refused={}}},last='none'}
@@ -54,7 +55,9 @@ end
 function A.hello(player,challenge,policy)
     local p=peer(player)
     if p.challenge~=challenge or p.policy~=policy then
-        p.epoch=p.epoch+1;p.challenge=challenge;p.policy=policy;p.tickets={};p.shots={};p.pending={}
+        -- Shot and mark keys include this epoch. Never reuse it after Baseline or a reused player slot.
+        nextEpoch=nextEpoch+1
+        p.epoch=nextEpoch;p.challenge=challenge;p.policy=policy;p.tickets={};p.shots={};p.pending={}
         A.stats.hello=A.stats.hello+1
     end
     p.authority=true
@@ -126,7 +129,7 @@ local function number(v) return type(v)=='number' and v==v and v>-math.huge and 
 A.KINDS={zombie=true,animal=true,player=true,window=true,door=true,vehicle=true,['vehicle-glass']=true}
 -- A window or door borders its square; the round may meet it from either side: the square widened by one square.
 A.OBJECT_REACH=1.5
--- Who a client-flown bullet may hurt (W11, user decision of 28.10.2026: PvP when the admin and the server settings allow
+-- Who a client-flown bullet may hurt (PvP when the admin and the server settings allow
 -- it). ShotServerPvp ported (PZ checks PvP on the attacking client only): read at every hit, so an admin's change acts at
 -- once. Zombies and animals are always hittable; the god mode of the target is checked by every kind.
 function A.pvp(shooter,victim)
@@ -182,7 +185,7 @@ function A.vehicleReach(v)
     end)
     return (ok and type(reach)=='number' and reach or 3)+A.BODY.root
 end
--- The checks of one contact (the document's list, items 3-7); nil when it passes, else the refusal reason.
+-- The checks of one contact (the document's list, -7); nil when it passes, else the refusal reason.
 function A.check(player,p,ticket,row,c)
     if type(c)~='table' then return 'malformed' end
     if not A.KINDS[c.kind] then return 'kind' end

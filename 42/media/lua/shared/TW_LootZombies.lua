@@ -6,7 +6,7 @@
 -- OnPostDistributionMerge, where the options are known (checked in game, 0.9.0).
 --
 -- Both sides, explicitly. In a multiplayer client process the merge runs before GameClient.client
--- is set, so the table already came out with the twins (W6 mp_loot, 24.10.2026: a joining client
+-- is set, so the table already came out with the twins (a joining client
 -- logged 36 twins and the server's own weapons on its zombies) - but that is an accident of the
 -- join order: a world built while the client flag is already set (a reconnect or a world rebuilt
 -- in place) would keep the vanilla definitions and roll a vanilla pistol or shotgun for the zombie

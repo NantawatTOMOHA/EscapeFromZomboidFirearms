@@ -11,6 +11,7 @@
 -- of that kind and place (Loot.choose). Weight, density and resolution stay exactly vanilla.
 local D=require('TW/Data')
 local LD=require('TW/Data/Loot')
+local Companions=require('TW/LootCompanions')
 local Loot={data=LD}
 
 -- Options (D12) ----------------------------------------------------------------------------
@@ -125,12 +126,14 @@ Loot.calibreFactor=calibreFactor
 function Loot.militaryFactor(key,ctx,o)
     local w=LD.weapons[key]
     if LD.places.military[ctx] then return 1 end
-    if w.military then return o.MilitaryOutside end
-    if w.policeOnly and ctx~='police' then return o.MilitaryOutside end
+    local mo=o and o.MilitaryOutside
+    if mo==nil then mo=OPTION.MilitaryOutside and OPTION.MilitaryOutside.default or 1 end
+    if w.military then return mo end
+    if w.policeOnly and ctx~='police' then return mo end
     return 1
 end
 
--- Scope of a draw for the NATO / Warsaw Pact sliders (1.0.9, user 21.10.2026; they replace
+-- Scope of a draw for the NATO / Warsaw Pact sliders (they replace
 -- the old PactBalance and NatoOfficial): 'loot' (general loot), 'stateLoot' (loot at the places of state
 -- forces: police, SWAT, army), 'statePeople' (zombies of the police and army groups, A-Life police,
 -- military and special units), 'people' (every other zombie and A-Life NPC). people: nil for loot;
@@ -151,7 +154,7 @@ function Loot.pactBalance(ctx,o,people)
     return o[LD.pactOption[Loot.pactScope(ctx,people)]] or 0
 end
 
--- The Warsaw Pact share of a draw's scope (user 21.10.2026: "0 is 50/50"): 1/2 + b * pactStep, so -5
+-- The Warsaw Pact share of a draw's scope: 1/2 + b * pactStep, so -5
 -- gives NATO 75 / Warsaw Pact 25 and -9 NATO 95 / Warsaw Pact 5; 0 at -pactExtreme, 1 at +pactExtreme.
 function Loot.pactShare(ctx,o,people)
     local b=Loot.pactBalance(ctx,o,people)
@@ -206,7 +209,10 @@ end
 -- Launcher parts and shots outside military places, independently of the host (their side is shared
 -- like the weapons': Loot.applySides).
 function Loot.launcherOutside(ctx,o)
-    return LD.places.military[ctx or 'civil'] and 1 or o.MilitaryOutside
+    if LD.places.military[ctx or 'civil'] then return 1 end
+    local mo=o and o.MilitaryOutside
+    if mo==nil then mo=OPTION.MilitaryOutside and OPTION.MilitaryOutside.default or 1 end
+    return mo
 end
 
 local function pactRow(e) return LD.weapons[e.key].pact==true end
@@ -280,31 +286,58 @@ local function calibresOf(item,tpl)
     return list
 end
 
+local function weaponPactFraction(weapons)
+    local wp,total=0,0
+    for _,key in ipairs(weapons or {}) do
+        local w=LD.weapons[key]
+        if w then
+            total=total+1
+            if w.pact then wp=wp+1 end
+        end
+    end
+    if total<=0 then return nil end
+    return wp/total
+end
+
 local function buildParts()
     if PARTS then return end
     PARTS,MAGS={},{magPistol={},magRifle={}}
+    if LD.magazines then
+        local magTypes={}
+        for full in pairs(LD.magazines) do magTypes[#magTypes+1]=full end
+        table.sort(magTypes)
+        for _,full in ipairs(magTypes) do
+            local m=LD.magazines[full]
+            local kind=m.kind or (D.ammo.calibres[m.cal] and D.ammo.calibres[m.cal].class=='pistol' and 'magPistol' or 'magRifle')
+            table.insert(MAGS[kind],{type=full,tpl=m.tpl,cal=m.cal,w=m.w,pact=m.pact,tier=m.tier})
+        end
+    end
     local tpls={}
     for tpl,item in pairs(D.items) do if not item.isRoot and item.lw then tpls[#tpls+1]=tpl end end
     table.sort(tpls)
     for _,tpl in ipairs(tpls) do
         local item=D.items[tpl]
         if item.clip then
-            -- A shared magazine: one item type per calibre, the share split between them.
-            local variantCal={}
-            for cal in pairs(item.variants or {}) do variantCal[cal]=true end
-            local types={}
-            for _,cal in ipairs(calibresOf(item)) do
-                if not variantCal[cal] then types[#types+1]={type=item.pz,cal=cal} end
-            end
-            for cal,full in pairs(item.variants or {}) do types[#types+1]={type=full,cal=cal} end
-            table.sort(types,function(a,b) return a.type<b.type end)
-            for _,t in ipairs(types) do
-                local class=D.ammo.calibres[t.cal] and D.ammo.calibres[t.cal].class
-                local kind=class=='pistol' and 'magPistol' or 'magRifle'
-                table.insert(MAGS[kind],{type=t.type,tpl=tpl,cal=t.cal,w=item.lw/#types})
+            if not LD.magazines then
+                -- Legacy fallback when calibrated LD.magazines is absent.
+                local variantCal={}
+                for cal in pairs(item.variants or {}) do variantCal[cal]=true end
+                local types={}
+                for _,cal in ipairs(calibresOf(item)) do
+                    if not variantCal[cal] then types[#types+1]={type=item.pz,cal=cal} end
+                end
+                for cal,full in pairs(item.variants or {}) do types[#types+1]={type=full,cal=cal} end
+                table.sort(types,function(a,b) return a.type<b.type end)
+                local pact=weaponPactFraction(item.weapons)
+                for _,t in ipairs(types) do
+                    local class=D.ammo.calibres[t.cal] and D.ammo.calibres[t.cal].class
+                    local kind=class=='pistol' and 'magPistol' or 'magRifle'
+                    table.insert(MAGS[kind],{type=t.type,tpl=tpl,cal=t.cal,w=item.lw/#types,pact=pact})
+                end
             end
         else
-            local group=item.internalMagazine and 'other' or LD.partGroups[item.category]
+            local meta=LD.partMeta and LD.partMeta[tpl]
+            local group=(meta and meta.group) or (item.internalMagazine and 'other') or LD.partGroups[item.category]
             PARTS[group]=PARTS[group] or {}
             table.insert(PARTS[group],{tpl=tpl,type=item.pz,w=item.lw,cals=LD.calibreParts[item.category] and calibresOf(item,tpl) or nil})
         end
@@ -325,29 +358,171 @@ local function partCalibre(entry,o)
     return sum/#entry.cals
 end
 
+local function partModelKey(tpl)
+    local mapped=LD.partModels and LD.partModels[tpl]
+    if mapped then return mapped end
+    local meta=LD.partMeta and LD.partMeta[tpl]
+    if meta and meta.model then return meta.model end
+    return tpl
+end
+
+local function partModelSqrtW(modelKey,entry)
+    local partMeta=LD.partMeta
+    local meta=partMeta and (partMeta[modelKey] or (entry and partMeta[entry.tpl]))
+    if meta and meta.sqrtW then return meta.sqrtW end
+    if entry and entry.sqrtW then return entry.sqrtW end
+    local mw=LD.partModelWeights and LD.partModelWeights[modelKey]
+    if mw and mw>0 then return math.sqrt(mw) end
+    return math.sqrt(math.max(0,(entry and entry.w) or 0))
+end
+
+-- Build 3-step Role -> sqrt(Model) -> 1/K Colour tables.
+-- Each role carries weight from LD.roleWeights (scaled by surviving sqrt mass on shelves,
+-- or by average sandbox multiplier in weapon kits); within a role, models are weighted by
+-- sqrtW * avgScale (with mass-preserving mountModelFactors transfer inside Mount) and
+-- normalized so sum(model.w) == role.w; colour finishes share model.w equally at draw time.
+local function partRoles(group,list,nominalRoleSqrt)
+    local roles,byRole={},{}
+    local partMeta=LD.partMeta
+    for _,entry in ipairs(list) do
+        local item=D.items[entry.tpl]
+        local meta=partMeta and partMeta[entry.tpl]
+        local name=entry.role or (meta and meta.role) or (item and item.category) or group
+        local role=byRole[name]
+        if not role then
+            role={name=name,models={},byModel={},w=0}
+            byRole[name]=role
+            roles[#roles+1]=role
+        end
+        local modelKey=entry.model or partModelKey(entry.tpl)
+        local model=role.byModel[modelKey]
+        if not model then
+            model={key=modelKey,variants={},w=0,sqrtW=partModelSqrtW(modelKey,entry),scaleSum=0}
+            role.byModel[modelKey]=model
+            role.models[#role.models+1]=model
+        end
+        model.variants[#model.variants+1]=entry
+        local sc=entry.scale
+        if sc==nil then sc=(entry.w and entry.w>0) and 1 or 0 end
+        model.scaleSum=model.scaleSum+sc
+    end
+    table.sort(roles,function(a,b) return a.name<b.name end)
+    local roleWeights=LD.roleWeights
+    local mountFactors=LD.mountModelFactors
+    local total=0
+    for _,role in ipairs(roles) do
+        table.sort(role.models,function(a,b) return a.key<b.key end)
+        local rawSum,baseSqrtSum,wanted,available=0,0,0,0
+        for _,model in ipairs(role.models) do
+            local avgScale=#model.variants>0 and (model.scaleSum/#model.variants) or 0
+            model.w=model.sqrtW*avgScale
+            baseSqrtSum=baseSqrtSum+model.sqrtW
+            rawSum=rawSum+model.w
+            if role.name=='Mount' and mountFactors then
+                local change=model.w*((mountFactors[model.key] or 1)-1)
+                wanted=wanted+math.max(0,change)
+                available=available+math.max(0,-change)
+            end
+        end
+        local transfer=math.min(wanted,available)
+        if transfer>0 and mountFactors then
+            for _,model in ipairs(role.models) do
+                local change=model.w*((mountFactors[model.key] or 1)-1)
+                if change~=0 then model.w=model.w+change*transfer/(change>0 and wanted or available) end
+            end
+        end
+        if rawSum>0 then
+            local targetRoleW
+            local rw=roleWeights and roleWeights[role.name]
+            if rw and rw>0 then
+                if nominalRoleSqrt and nominalRoleSqrt[role.name] and nominalRoleSqrt[role.name]>0 then
+                    targetRoleW=rw*(rawSum/nominalRoleSqrt[role.name])
+                else
+                    local avgRoleScale=baseSqrtSum>0 and (rawSum/baseSqrtSum) or 1
+                    targetRoleW=rw*avgRoleScale
+                end
+            else
+                local avgRoleScale=baseSqrtSum>0 and (rawSum/baseSqrtSum) or 1
+                targetRoleW=math.sqrt(#role.models)*avgRoleScale
+            end
+            local norm=targetRoleW/rawSum
+            local start=0
+            for _,model in ipairs(role.models) do
+                model.w=model.w*norm
+                model.start=start
+                start=start+model.w
+            end
+            role.w=start
+            total=total+role.w
+        end
+    end
+    return roles,total
+end
+
 -- Parts of a group at a place; underbarrel launchers and hand grenades have a side, shared by the
 -- slider of the draw's scope among themselves (Loot.applySides).
 function Loot.groupWeights(group,o,ctx,people)
     ctx=ctx or 'civil'
     return cached(o,'group:'..group..':'..ctx..':'..Loot.pactScope(ctx,people),function()
-        local rows,sumW={},0
+        if group=='handGrenades' then
+            local rows,baseWeight={},0
+            for _,e in ipairs(Loot.parts(group)) do
+                local w=e.w
+                local p=e.policy
+                local pact
+                if p then
+                    pact=p.pact==true
+                    if not LD.places.military[ctx] and (p.military or p.police and ctx~='police') then w=w*o.MilitaryOutside end
+                end
+                baseWeight=baseWeight+e.w
+                if w>0 then rows[#rows+1]={type=e.type,tpl=e.tpl,w=w,pact=pact} end
+            end
+            local list,sumCW=Loot.applySides(rows,Loot.pactShare(ctx,o,people),function(e) return e.pact end)
+            return {list=list,total=sumCW,F=baseWeight>0 and sumCW/baseWeight or 0,roles={},roleWeight=sumCW}
+        end
+        local rows,nominalModels={},{}
+        local partMeta=LD.partMeta
         for _,e in ipairs(Loot.parts(group)) do
-            local w=e.w*partCalibre(e,o)
+            local item=D.items[e.tpl]
+            local meta=partMeta and partMeta[e.tpl]
+            local roleName=(meta and meta.role) or (item and item.category) or group
+            local modelKey=partModelKey(e.tpl)
+            local sqrtW=partModelSqrtW(modelKey,e)
+            nominalModels[roleName]=nominalModels[roleName] or {}
+            if not nominalModels[roleName][modelKey] then
+                nominalModels[roleName][modelKey]=sqrtW
+            end
+            local scale=partCalibre(e,o)
             local launcher=LD.launcherParts and LD.launcherParts[e.tpl]
             local pact
             if launcher then
                 pact=launcher.pact==true
-                w=w*Loot.launcherOutside(ctx,o)
+                scale=scale*Loot.launcherOutside(ctx,o)
             elseif e.policy then
                 local p=e.policy
                 pact=p.pact==true
-                if not LD.places.military[ctx] and (p.military or p.police and ctx~='police') then w=w*o.MilitaryOutside end
+                if not LD.places.military[ctx] and (p.military or p.police and ctx~='police') then scale=scale*o.MilitaryOutside end
             end
-            sumW=sumW+e.w
-            rows[#rows+1]={type=e.type,tpl=e.tpl,w=w,pact=pact}
+            local w=sqrtW*scale
+            if w>0 then
+                rows[#rows+1]={type=e.type,tpl=e.tpl,w=w,scale=scale,sqrtW=sqrtW,role=roleName,model=modelKey,pact=pact}
+            end
+        end
+        local nominalRoleSqrt,baseWeight={},0
+        local roleWeights=LD.roleWeights
+        for roleName,models in pairs(nominalModels) do
+            local sumSqrt,count=0,0
+            for _,sw in pairs(models) do sumSqrt=sumSqrt+sw; count=count+1 end
+            nominalRoleSqrt[roleName]=sumSqrt
+            local rw=roleWeights and roleWeights[roleName]
+            baseWeight=baseWeight+((rw and rw>0) and rw or math.sqrt(count))
         end
         local list,sumCW=Loot.applySides(rows,Loot.pactShare(ctx,o,people),function(e) return e.pact end)
-        return {list=list,total=sumCW,F=sumW>0 and sumCW/sumW or 0}
+        for _,e in ipairs(list) do
+            if e.pact~=nil and e.sqrtW and e.sqrtW>0 then e.scale=e.w/e.sqrtW end
+        end
+        local roles,roleWeight=partRoles(group,list,nominalRoleSqrt)
+        return {list=list,total=sumCW,F=baseWeight>0 and roleWeight/baseWeight or 0,roles=roles,roleWeight=roleWeight}
     end)
 end
 
@@ -363,40 +538,99 @@ function Loot.partDraw(kind,o,ctx,people)
         for _,group in ipairs(groups) do
             local gw=Loot.groupWeights(group,o,ctx,people)
             local w=split[group]/sum*o[LD.partOption[group]]*gw.F
-            if w>0 and #gw.list>0 then list[#list+1]={group=group,w=w,items=gw.list,total=gw.total}; total=total+w end
+            if w>0 and #gw.list>0 then
+                list[#list+1]={group=group,w=w,items=gw.list,total=gw.total,roles=gw.roles,roleWeight=gw.roleWeight}
+                total=total+w
+            end
         end
         return {list=list,total=total}
     end)
 end
 
-function Loot.magazineDraw(kind,o)
-    return cached(o,'mag:'..kind,function()
-        local list,sumW,sumCW={},0,0
+-- Detachable magazines on shelves: applies calibre sliders and NATO / Warsaw Pact balance
+-- (p * share + (1 - p) * (1 - share)) while preserving total anchor budget when non-empty.
+function Loot.magazineDraw(kind,o,ctx,people)
+    ctx=ctx or 'civil'
+    return cached(o,'mag:'..kind..':'..ctx..':'..Loot.pactScope(ctx,people),function()
+        local share=Loot.pactShare(ctx,o,people)
+        local list,sumW,sumBefore,sumAfter={},0,0,0
         for _,e in ipairs(Loot.magazines(kind)) do
-            local w=e.w*calibreFactor(e.cal,o)
+            local base=e.w*calibreFactor(e.cal,o)
             sumW=sumW+e.w
-            sumCW=sumCW+w
-            if w>0 then list[#list+1]={type=e.type,tpl=e.tpl,cal=e.cal,w=w} end
+            sumBefore=sumBefore+base
+            local p=e.pact
+            local pf=p~=nil and (p*share+(1-p)*(1-share)) or 1
+            local w=base*pf
+            if w>0 then
+                list[#list+1]={type=e.type,tpl=e.tpl,cal=e.cal,tier=e.tier,pact=e.pact,w=w}
+                sumAfter=sumAfter+w
+            end
         end
-        return {list=list,total=sumCW,F=sumW>0 and sumCW/sumW or 0}
+        if sumAfter>0 then
+            local scale=sumBefore/sumAfter
+            for _,e in ipairs(list) do e.w=e.w*scale end
+            return {list=list,total=sumBefore,F=sumW>0 and sumBefore/sumW or 0}
+        end
+        return {list={},total=0,F=0}
     end)
 end
 
 -- Rounds ---------------------------------------------------------------------------------------
--- Rounds of a calibre that may spawn: all of them, or with "Only plain rounds" (W9-ammoopt) just
--- the rows marked plain in the data (the FMJ or standard round; buckshot and slug for shotguns;
--- launcher shots always). Empty rows fall back to the whole list.
-function Loot.rows(cal,o)
-    return cached(o,'rows:'..cal,function()
+-- Rounds of a calibre that may spawn: context-weighted (civil vs state places via
+-- LD.ammoRoleCtx, dividing role weight by roleCount and normalizing present special roles
+-- to S_total; world weights when ctx is nil), and strictly plain rows when PlainAmmo is on.
+function Loot.rows(cal,o,ctx)
+    local cfg=LD.ammoRoleCtx
+    local bucket
+    if ctx~=nil and cfg and cfg.civil and cfg.state then
+        bucket=(cfg.statePlaces and cfg.statePlaces[ctx]) and 'state' or 'civil'
+    end
+    local cacheKey=bucket and ('rows:'..cal..':'..bucket) or ('rows:'..cal)
+    return cached(o,cacheKey,function()
         local list=LD.rounds[cal]
-        if not list or o.PlainAmmo~=true then return list end
+        if not list then return nil end
+        local weighted=list
+        if bucket then
+            local isLauncher=false
+            for _,r in ipairs(list) do if r.launcher then isLauncher=true; break end end
+            if not isLauncher then
+                local profile=cfg[bucket]
+                local roleMap=profile.roles or profile.bullet
+                local ordinary=cfg.ordinary or {STD=true,BUCK=true}
+                local counts,specialSeen,rawS={},{},0
+                for _,r in ipairs(list) do
+                    local role=r.role
+                    counts[role]=(counts[role] or 0)+1
+                    if not ordinary[role] and not specialSeen[role] then
+                        specialSeen[role]=true
+                        local rw=roleMap and roleMap[role]
+                        if rw and rw>0 then rawS=rawS+rw end
+                    end
+                end
+                local sTotal=profile.sTotal or 0
+                weighted={}
+                for _,r in ipairs(list) do
+                    local row={}
+                    for k,v in pairs(r) do row[k]=v end
+                    local role=r.role
+                    local rc=r.roleCount or counts[role] or 1
+                    local rw=roleMap and roleMap[role]
+                    if rw and rw>0 then
+                        if ordinary[role] then row.w=rw/rc
+                        elseif rawS>0 then row.w=(rw*sTotal/rawS)/rc end
+                    end
+                    weighted[#weighted+1]=row
+                end
+            end
+        end
+        if o.PlainAmmo~=true then return weighted end
         local out={}
-        for _,r in ipairs(list) do if r.launcher or r.plain then out[#out+1]=r end end
-        return #out>0 and out or list
+        for _,r in ipairs(weighted) do if r.launcher or r.plain then out[#out+1]=r end end
+        return #out>0 and out or weighted
     end)
 end
 
--- The ordinary round of a calibre whose vanilla item is the mod's ordinary round (D15): the
+-- The ordinary round of a calibre whose vanilla item is the mod's ordinary round: the
 -- vanilla item with VanillaAmmo 1-2, the mod's own copy with 3.
 local function ordinary(row,o,form)
     if row.vanilla and o.VanillaAmmo==3 then return form=='loose' and row.own.type or row.own.box end
@@ -445,35 +679,66 @@ function Loot.roundItem(row,form,o)
     return ordinary(row,o,form=='loose' and 'loose' or 'box')
 end
 
--- Rounds an anchor of vanilla calibre vc draws from: {cal,row,w} with w = share * Cal * round
--- share. With vanilla ammunition on, the anchor itself is the ordinary round of its own
--- calibre (D15), so that pair is left out. Launcher shots share their sides by the slider.
--- With "Only plain rounds" the pool is the calibre's plain rows (Loot.rows), renormalized over
--- them, so the calibre's share of the anchor stays the same.
+-- Rounds an anchor of vanilla calibre vc draws from: {cal,row,w} with context-aware role
+-- shares (Loot.rows), calibre multipliers and NATO / Warsaw Pact scaling (LD.calibrePact).
+-- With vanilla ammunition on, the anchor itself is the ordinary round of its own calibre, so
+-- that pair is left out. Launcher shots share their sides via Loot.applySides.
 function Loot.ammoDraw(vc,o,ctx,people)
     ctx=ctx or 'civil'
     return cached(o,'ammo:'..vc..':'..ctx..':'..Loot.pactScope(ctx,people),function()
         local rule=LD.vanillaCalibre[vc]
+        if not rule then return {list={},total=0} end
         local exclude=rule.own~=nil and o.VanillaAmmo~=3
         local cals,sum={},0
-        for cal,s in pairs(rule.shares) do cals[#cals+1]=cal; sum=sum+s end
+        for cal,s in pairs(rule.shares) do
+            if LD.rounds[cal] then cals[#cals+1]=cal; sum=sum+s end
+        end
         table.sort(cals)
-        local rows={}
+        if sum<=0 then return {list={},total=0} end
+        local share=Loot.pactShare(ctx,o,people)
+        local calPact=LD.calibrePact
+        local normalRows,launcherRows={},{}
+        local normalBefore,normalAfter=0,0
         for _,cal in ipairs(cals) do
-            local list=Loot.rows(cal,o)
-            local rw=0
-            for _,r in ipairs(list) do rw=rw+r.w end
-            local cf=calibreFactor(cal,o)
-            for _,r in ipairs(list) do
-                local w=rule.shares[cal]/sum*cf*r.w/rw
-                if r.launcher then w=w*(o['ClassLauncher'] or 1)*Loot.launcherOutside(ctx,o) end
-                if w>0 and not (exclude and cal==rule.own and r.vanilla) then rows[#rows+1]={cal=cal,row=r,w=w} end
+            local list=Loot.rows(cal,o,ctx)
+            if list and #list>0 then
+                local rw=0
+                for _,r in ipairs(list) do rw=rw+r.w end
+                local cf=calibreFactor(cal,o)
+                local p=calPact and calPact[cal]
+                local pf=p~=nil and (p*share+(1-p)*(1-share)) or 1
+                for _,r in ipairs(list) do
+                    local baseW=rw>0 and (rule.shares[cal]/sum*cf*r.w/rw) or 0
+                    if r.launcher then
+                        local w=baseW*(o['ClassLauncher'] or 1)*Loot.launcherOutside(ctx,o)
+                        if w>0 then launcherRows[#launcherRows+1]={cal=cal,row=r,w=w} end
+                    elseif baseW>0 and not (exclude and cal==rule.own and r.vanilla) then
+                        normalBefore=normalBefore+baseW
+                        local w=baseW*pf
+                        if w>0 then
+                            normalRows[#normalRows+1]={cal=cal,row=r,w=w}
+                            normalAfter=normalAfter+w
+                        end
+                    end
+                end
             end
         end
-        local list,total=Loot.applySides(rows,Loot.pactShare(ctx,o,people),function(e)
-            if e.row.launcher then return e.row.pact==true end
-            return nil
-        end)
+        local list,total={},0
+        if normalAfter>0 then
+            local scale=normalBefore/normalAfter
+            for _,e in ipairs(normalRows) do
+                e.w=e.w*scale
+                list[#list+1]=e
+                total=total+e.w
+            end
+        end
+        if #launcherRows>0 then
+            local lList,lTotal=Loot.applySides(launcherRows,share,function(e) return e.row.pact==true end)
+            for _,e in ipairs(lList) do
+                list[#list+1]=e
+                total=total+e.w
+            end
+        end
         return {list=list,total=total}
     end)
 end
@@ -488,7 +753,7 @@ function Loot.ticket(name,weight,ctx,flags,o)
     local f
     if a.family=='weapon' then f=o.Guns*Loot.weaponDraw(a.kind,ctx,o,people).total
     elseif a.family=='part' then f=o.Parts*Loot.partDraw(a.kind,o,ctx,people).total
-    elseif a.family=='magazine' then f=o.Magazines*Loot.magazineDraw(a.kind,o).F
+    elseif a.family=='magazine' then f=o.Magazines*Loot.magazineDraw(a.kind,o,ctx,people).F
     else f=o.Ammo*Loot.ammoDraw(a.vc,o,ctx,people).total end
     local w=weight*f*o.Loot*Loot.placeFactor(ctx,o)*(flags.vehicle and o.Vehicles or 1)*(flags.pocket and o.ZombiePockets or 1)
     if not (w>0) then return nil end
@@ -582,6 +847,84 @@ local function pick(list,total,rng)
 end
 Loot.pick=pick
 
+local function partModel(role,rng,seen)
+    -- A rotated uniform rank stays uniform. Successive rolls visit distant
+    -- model intervals without changing rare-model probabilities. Fresh ranks
+    -- keep duplicates possible; different colours occupy the same interval.
+    local prior=seen and seen[role.name]
+    local rank=prior and rng()<0.90 and (prior+0.618033988749895)%1 or rng()
+    local draw=rank*role.w
+    for _,model in ipairs(role.models) do
+        if draw<model.start+model.w then return model,rank end
+    end
+    return role.models[#role.models],rank
+end
+
+local function ordinaryPart(roles,total,rng,seen)
+    local role=pick(roles,total,rng)
+    local model,rank=partModel(role,rng,seen)
+    local n=#model.variants
+    local entry=model.variants[n>1 and math.min(n,math.floor(rng()*n)+1) or 1]
+    if seen then seen[role.name]=rank end
+    return role,model,entry,rank
+end
+
+-- Kit parts already passed this gun's own allowed-slot and support policy.
+-- Group into 3-step Role -> sqrt(Model) -> 1/K Colour tables without raw-sum group skew.
+function Loot.kitPartRoles(list)
+    return partRoles('kit',list,nil)
+end
+function Loot.pickKitPart(roles,total,rng,seen)
+    local role,_,entry,rank=ordinaryPart(roles,total,rng,seen)
+    return entry,role.name,rank
+end
+
+local SHELF_PART_GROUPS={'optics','light','suppressor','other','launcher'}
+
+-- Cross-group shelf attachment draw using 3-step Role -> sqrt(Model) -> 1/K Colour
+-- across all non-grenade attachment groups, respecting Parts*, MilitaryOutside and Pact*.
+function Loot.shelfPartDraw(ctx,o,people)
+    ctx=ctx or 'civil'
+    return cached(o,'shelfPart:'..ctx..':'..Loot.pactScope(ctx,people),function()
+        if (o.Parts or 0)<=0 then return {list={},total=0} end
+        local list,total={},0
+        for _,group in ipairs(SHELF_PART_GROUPS) do
+            local optMult=o[LD.partOption[group]] or 0
+            if optMult>0 then
+                local gw=Loot.groupWeights(group,o,ctx,people)
+                local w=gw.roleWeight*optMult
+                if w>0 and #gw.roles>0 then
+                    list[#list+1]={group=group,w=w,items=gw.list,total=gw.total,roles=gw.roles,roleWeight=gw.roleWeight}
+                    total=total+w
+                end
+            end
+        end
+        return {list=list,total=total}
+    end)
+end
+
+-- Draw one shelf attachment for post-kit container boosts, coupled through Companions.pick
+-- and anti-repeat seen. Returns a choice table compatible with LootItems.create and
+-- TW_LootAssemblies.record, or nil when Parts or all groups are disabled.
+function Loot.pickShelfPart(ctx,o,rng,seen,people)
+    ctx=ctx or 'civil'
+    o=o or Loot.options()
+    rng=rng or Loot.rng
+    local draw=Loot.shelfPartDraw(ctx,o,people)
+    if draw.total<=0 then return nil end
+    local g=pick(draw.list,draw.total,rng)
+    local role,model,e,pending,loose,rank=Companions.pick(seen,g,o,ctx..':'..Loot.pactScope(ctx,people),rng)
+    if not e then
+        role,model,e=ordinaryPart(g.roles,g.roleWeight,rng,seen)
+        local reserve=seen and LD.looseMountReserve[e.tpl]
+        loose=reserve and rng()<reserve or false
+    elseif seen then
+        seen[role.name]=rank
+    end
+    if pending then pending[g.group]={group=g,tpl=e.tpl,loose=loose} end
+    return {type=e.type,tpl=e.tpl,role=role.name,model=model.key,keepLoose=loose,count=1,kind=g.group,ctx=ctx,group=g.group}
+end
+
 function Loot.isTicket(fullType)
     return LD.tickets[fullType]~=nil
 end
@@ -589,21 +932,21 @@ end
 -- What a representative becomes: {type=..., count=n, weapon=key, cal=..., kind=..., ctx=...}
 -- or nil when the options now exclude everything of its kind. people: drawn into the inventory of a
 -- person (the pockets and bags of a zombie; Loot.pactScope), else loot.
-function Loot.choose(rep,o,rng,people)
+function Loot.choose(rep,o,rng,people,seen)
     local t=LD.tickets[rep]
     if not t then return nil end
-    return Loot.chooseKind(t.kind,t.ctx,o,rng,nil,people)
+    return Loot.chooseKind(t.kind,t.ctx,o,rng,nil,people,seen)
 end
 
 -- Replacement of a vanilla item of an anchor kind (engine-made ammunition, world stories).
 -- noVanilla: never a vanilla item (VanillaAmmo 2 keeps the vanilla ordinary round as it is).
-function Loot.replacement(name,ctx,o,rng,noVanilla,people)
+function Loot.replacement(name,ctx,o,rng,noVanilla,people,seen)
     local a=LD.anchors[baseName(name) or '']
     if not a then return nil end
-    return Loot.chooseKind(a.kind,ctx or 'civil',o,rng,noVanilla,people)
+    return Loot.chooseKind(a.kind,ctx or 'civil',o,rng,noVanilla,people,seen)
 end
 
-function Loot.chooseKind(kind,ctx,o,rng,noVanilla,people)
+function Loot.chooseKind(kind,ctx,o,rng,noVanilla,people,seen)
     local a=Loot.kindInfo(kind)
     if a.family=='weapon' then
         local draw=Loot.weaponDraw(kind,ctx,o,people)
@@ -615,13 +958,25 @@ function Loot.chooseKind(kind,ctx,o,rng,noVanilla,people)
         local draw=Loot.partDraw(kind,o,ctx,people)
         if draw.total<=0 then return nil end
         local g=pick(draw.list,draw.total,rng)
-        local e=pick(g.items,g.total,rng)
-        return {type=e.type,tpl=e.tpl,count=1,kind=kind,ctx=ctx,group=g.group}
+        if g.group=='handGrenades' then
+            local e=pick(g.items,g.total,rng)
+            return {type=e.type,tpl=e.tpl,count=1,kind=kind,ctx=ctx,group=g.group}
+        end
+        local role,model,e,pending,loose,rank=Companions.pick(seen,g,o,(ctx or 'civil')..':'..Loot.pactScope(ctx,people),rng)
+        if not e then
+            role,model,e=ordinaryPart(g.roles,g.roleWeight,rng,seen)
+            local reserve=seen and LD.looseMountReserve[e.tpl]
+            loose=reserve and rng()<reserve or false
+        elseif seen then
+            seen[role.name]=rank
+        end
+        if pending then pending[g.group]={group=g,tpl=e.tpl,loose=loose} end
+        return {type=e.type,tpl=e.tpl,role=role.name,model=model.key,keepLoose=loose,count=1,kind=kind,ctx=ctx,group=g.group}
     elseif a.family=='magazine' then
-        local draw=Loot.magazineDraw(kind,o)
+        local draw=Loot.magazineDraw(kind,o,ctx,people)
         if draw.total<=0 then return nil end
         local e=pick(draw.list,draw.total,rng)
-        return {type=e.type,tpl=e.tpl,cal=e.cal,count=1,kind=kind,ctx=ctx}
+        return {type=e.type,tpl=e.tpl,cal=e.cal,tier=e.tier,count=1,kind=kind,ctx=ctx}
     end
     local draw=Loot.ammoDraw(a.vc,o,ctx,people)
     if noVanilla and o.VanillaAmmo~=3 then
@@ -645,7 +1000,7 @@ function Loot.vanillaSet(name)
     return VANILLA[baseName(name) or '']
 end
 
--- The vanilla option value that governs a vanilla item set (W9-vanparts): ammunition by VanillaAmmo,
+-- The vanilla option value that governs a vanilla item set: ammunition by VanillaAmmo,
 -- weapon parts by VanillaParts (the "Like vanilla firearms" value - LD.vanillaPartsLike - means
 -- VanillaFirearms, the behaviour before the option existed), firearms and magazines by VanillaFirearms.
 function Loot.vanillaValue(set,o)
@@ -667,7 +1022,7 @@ function Loot.vanillaFactor(name,o)
     return 0
 end
 
--- Vanilla attachments the game put on a vanilla firearm (W9-vanparts): "Vanilla attachments" 2 removes
+-- Vanilla attachments the game put on a vanilla firearm: 2 removes
 -- each with probability 0.5, 3 removes all, 1 and "Like vanilla firearms" leave the weapon as it is
 -- (the behaviour before the option). The engine attaches them at loot time from SuburbsDistributions.
 -- WeaponUpgrades and the story upgrades of RandomizedBuildingBase (ItemPickerJava.DoWeaponUpgrade,

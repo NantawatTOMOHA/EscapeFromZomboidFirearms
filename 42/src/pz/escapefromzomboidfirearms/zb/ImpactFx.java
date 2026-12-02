@@ -46,7 +46,7 @@ public final class ImpactFx {
         } catch (Throwable t) { ImpactMarks.fail(t); }
     }
     /**
-     * Performance pass 23.10.2026 (every frame for 120 s after a shot): the store's snapshot into reused arrays (as
+     * (every frame for 120 s after a shot): the store's snapshot into reused arrays (as
      * marks()/particles() under its lock), positions and light into scratch rows (ViewpointPass reads its arguments at
      * once), a mark's corners once (ImpactMarks.Mark), one load test per contact (its particles lie together) and the
      * cheap tests first - every test is a pure read of this frame, so the same ones pass. Main thread only.
@@ -178,7 +178,7 @@ public final class ImpactFx {
             isoFrames++;
             double time=ImpactMarks.STORE.time;
             int player=zombie.iso.IsoCamera.frameState.playerIndex;
-            // Performance pass 23.10.2026: see afterWorld; the square of a mark's centre is looked up once (the
+            // See afterWorld; the square of a mark's centre is looked up once (the
             // visibility test and its light used two lookups of the same square) and its image is kept by the mark.
             marks=ImpactMarks.STORE.marks(marks);
             try {
@@ -188,15 +188,14 @@ public final class ImpactFx {
                     // Rear faces are hidden in PZ's fixed camera; never paint through a wall.  The entry face of
                     // a hole always points back at the shooter, and the isometric camera stands behind the
                     // shooter, so `front` is the visibility rule; the square's `isCanSee` flag is a renderer
-                    // cut-away flag and is false for the wall square itself (W8 item 3: wall holes never drew).
+                    // cut-away flag and is false for the wall square itself (wall holes never drew).
                     if (!near(m.center)) {isoFar++;continue;}
                     if (!m.front) {isoBack++;continue;}
                     if (!loadedOnce(m.event)) {isoUnloaded++;continue;}
                     var sq=cell==null?null:cell.getGridSquare((int)Math.floor(m.center.x()),(int)Math.floor(m.center.y()),(int)Math.floor(m.center.z()));
                     if (sq==null) {isoNoSquare++;continue;}
                     // A square PZ has not lit for this player yet has no light info: the mark waits for it.
-                    // It used to throw and turned every impact mark off for the session (user's log of
-                    // 21.10.2026: "lit" is null), so later misses showed no mark at all.
+                    // It used to throw and turned every impact mark off for the session (is null), so later misses showed no mark at all.
                     var lit=sq.getLightInfo(player);
                     if (lit==null) {isoUnlit++;continue;}
                     var texture=(zombie.core.textures.Texture)m.isoTexture;

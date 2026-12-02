@@ -1,11 +1,4 @@
--- Keys for Tarkov tactical devices and sights: Z toggles devices (FB3, user's item 2,
--- 18.10.2026: L and K are vanilla's skills panel and FPS display; Z is vanilla's only in a
--- vehicle seat, where the device key yields), held it opens the device menu (TW/HoldMenu,
--- TW/RadialMenus); Shift+Z cycles the device mode and Ctrl+Z the mode of a night vision or
--- thermal scope, unless separate keys are chosen. 9 opens the sight menu: the sights and the
--- modes of night vision and thermal scopes. All keys are rebindable in the mod options, and every
--- one of them may be a combination (Shift/Ctrl/Alt + key): TW_KeyCombo stores and matches the
--- modifier with vanilla's rules (item 6, 25.10.2026).
+-- Device and sight gestures share the weapon key owner and the radial hold timer.
 require 'PZAPI/ModOptions'
 local T=require('TW/Tactical')
 local R=require('TW/Runtime')
@@ -16,12 +9,13 @@ local Optic=require('TW/OpticView')
 local Sight=require('TW/SightState')
 local H=require('TW/HoldMenu')
 local Menus=require('TW/RadialMenus')
-local Combo=require('TW_KeyCombo')
+local Keys=require('TW/WeaponKeyOwnership')
 local options=PZAPI.ModOptions:create('EscapeFromZomboidFirearms','Escape From Zomboid Firearms')
 options:addKeyBind('ToggleDevice',getText('UI_TW_ToggleDevice'),Keyboard.KEY_Z)
 options:addKeyBind('CycleDeviceMode',getText('UI_TW_CycleDeviceMode'),0)
 options:addKeyBind('SightMenu',getText('UI_TW_SightMenu'),Keyboard.KEY_9)
-options:addKeyBind('CycleSight',getText('UI_TW_CycleSight'),0)
+local cycleSight=options:addKeyBind('CycleSight',getText('UI_TW_CycleSight'),10001) -- Right mouse button
+cycleSight.defaultCtrl=true
 options:addKeyBind('CycleOpticMode',getText('UI_TW_CycleOpticMode'),0)
 options:addDescription(getText('UI_TW_DeviceHelp'))
 options:addTickBox('LaserIdle',getText('UI_TW_LaserIdle'),true,getText('UI_TW_LaserIdle_tooltip'))
@@ -47,12 +41,6 @@ function T.opticOptions()
     return options:getOption('OpticEffects'):getValue()
 end
 
-local function shift()
-    return isKeyDown(Keyboard.KEY_LSHIFT) or isKeyDown(Keyboard.KEY_RSHIFT)
-end
-local function ctrl()
-    return isKeyDown(Keyboard.KEY_LCONTROL) or isKeyDown(Keyboard.KEY_RCONTROL)
-end
 local function value(name)
     return options:getOption(name):getValue()
 end
@@ -63,39 +51,57 @@ local function windowOpen(player)
     return open~=nil and open.getIsVisible~=nil and open:getIsVisible()==true
 end
 
--- The device key without the modifiers of the mode keys: a tap toggles the devices, holding it
--- opens the device menu.
 H.register({id='devices',key=function() return value('ToggleDevice') end,
-    matches=function(key) return Combo.matches('ToggleDevice',key) end,
+    matches=function(key) return Keys.matches('ToggleDevice',key,H.visible('devices')) end,
+    valid=Keys.valid,
     ready=function(player)
-        if (ctrl() and value('CycleOpticMode')==0) or (shift() and value('CycleDeviceMode')==0) then return false end
         -- In a vehicle the key is vanilla's (Z switches the seat).
         if player:getVehicle() or windowOpen(player) then return false end
         return #Menus.devices(player:getPrimaryHandItem())>0
     end,
     tap=function(player) T.toggle(player,player:getPrimaryHandItem()) end,
     fill=Menus.fillDevices})
--- The sight key opens the sight menu at once (a tap leaves it open until a choice).
-H.register({id='sights',instant=true,key=function() return value('SightMenu') end,
-    matches=function(key) return Combo.matches('SightMenu',key) end,
+H.register({id='sights',instant=function()
+        local layout=rawget(_G,'TWKeyboardLayout')
+        return not (layout and layout.isNew())
+    end,key=function() return value('SightMenu') end,
+    matches=function(key) return Keys.matches('SightMenu',key,H.visible('sights')) end,
+    valid=Keys.valid,
     ready=function(player) return R.key(player:getPrimaryHandItem())~=nil end,
+    tap=function(player) Sight.cycle(player) end,
     fill=Menus.fillSights})
 
-Events.OnKeyPressed.Add(function(key)
+local function tacticalPlayer()
     if isGamePaused() then return end
     local player=getSpecificPlayer(0)
     if not player or player:isDead() then return end
     local weapon=player:getPrimaryHandItem()
     if not R.visualKey(weapon) or player:getVehicle() or windowOpen(player) then return end
-    -- A separate mode key is a binding of its own; unbound, the mode is Shift (device) or Ctrl (optic)
-    -- on the device key, as it always was.
-    local toggle=value('ToggleDevice')
-    if Combo.matches('CycleOpticMode',key) then Sight.cycleMode(player)
-    elseif value('CycleOpticMode')==0 and toggle~=0 and key==toggle and ctrl() then Sight.cycleMode(player)
-    elseif Combo.matches('CycleDeviceMode',key) then T.cycle(player,weapon)
-    elseif Combo.matches('CycleSight',key) then Sight.cycle(player)
-    elseif value('CycleDeviceMode')==0 and toggle~=0 and key==toggle and shift() then T.cycle(player,weapon)
+    return player,weapon
+end
+
+Events.OnKeyPressed.Add(function(key)
+    local player,weapon=tacticalPlayer()
+    if not player then return end
+    -- Legacy Z aliases, where applicable, are owned as the same actions.
+    if Keys.matches('CycleOpticMode',key) then Sight.cycleMode(player)
+    elseif Keys.matches('CycleDeviceMode',key) then T.cycle(player,weapon)
+    elseif Keys.matches('CycleSight',key) then Sight.cycle(player)
     end
     -- A plain device key press is TW/HoldMenu's (the 'devices' menu above).
+end)
+
+Events.OnTick.Add(function()
+    local index=Keys.mousePressed('CycleSight')
+    if not index then return end
+    local stance=TWStanceMouse
+    if stance and (stance.freeLookButton(index) or stance.actionButton(index)) then return end
+    local player=tacticalPlayer()
+    if not player then return end
+    Sight.cycle(player)
+    if index==1 and ISObjectClickHandler then
+        -- The world click handler opens its menu on release when the press picked the same object.
+        ISObjectClickHandler.rdownObject=nil
+    end
 end)
 return options

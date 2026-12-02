@@ -8,7 +8,7 @@ import java.lang.reflect.Method;
 import me.zed_0xff.zombie_buddy.Exposer;
 
 /**
- * Viewpoint shader-pack compatibility and runtime inspection (W11 item 4: shaders).
+ * Viewpoint shader-pack compatibility and runtime inspection.
  *
  * When a Minecraft (Iris/OptiFine) shader pack is active in Viewpoint, WorldRenderer.begin()
  * calls IrisMode.draw(), sets WorldRenderer.irisDrawn = true, and skips WorldRenderer.drawWorld(),

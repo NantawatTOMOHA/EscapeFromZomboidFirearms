@@ -225,7 +225,7 @@ public final class ShotServer implements Authority {
         return true;
     }
     /** The round is decided the moment its intent is refused: PZ's own hit now, never at the evidence limit two seconds
-     * later (a player's report of 04.11.2026). The limit stays for an intent that never arrived. */
+     * later. The limit stays for an intent that never arrived. */
     @Override public void refused(FireIntent fire,NativeFire proof,String why) {
         nativeAdapter.refused(fire,proof,why);
         Stream stream=streams.get(proof.key().shooter());

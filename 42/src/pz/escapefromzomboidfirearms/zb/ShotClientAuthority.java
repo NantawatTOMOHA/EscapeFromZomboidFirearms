@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** W11 hostauth: what the shooter's client reports to a server without the mod's Java (variant B,
+/** What the shooter's client reports to a server without the mod's Java (variant B,
  * docs/pending/HOST_CLIENT_AUTHORITY_RU.md). The server answered Hello with Authority{session, epoch, policy}; this
  * client flies its claimed rounds (ShotOwner, LocalIntegration with ShotClientDamage) and every contact it applied, with
  * the marks of its world contacts, goes to the server's Lua as one Hits row per round and tick (TW_ShotOwnerNet client,

@@ -7,8 +7,7 @@ import zombie.core.skinnedmodel.model.ModelInstance;
 
 /**
  * Render-thread transaction over draw flags, never the player's live models. The viewer's body stays out of the
- * scope's picture. FB4 (19.10.2026, user's item 15: "in optical sights the weapon model disappears - it must be
- * visible"): the own weapon is drawn there as Tarkov's optic camera sees it (barrel, front sight, devices ahead of
+ * scope's picture. The own weapon is drawn there as Tarkov's optic camera sees it (barrel, front sight, devices ahead of
  * the objective); only the active sight's own parts and the mounts carrying it (HIDE, from the Lua request) - the
  * tube and rings round the camera - stay out.
  */

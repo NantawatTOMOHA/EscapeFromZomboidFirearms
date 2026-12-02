@@ -42,37 +42,52 @@ public final class ShotDamagePz implements ShotDamage.Native {
      * (CombatManager.checkPVP returns IsoPlayer.getCoopPVP() on a server), so a dedicated server
      * supplies its own server-side rule set (ShotServerPvp). */
     public interface Rules { boolean allowed(IsoGameCharacter attacker,IsoGameCharacter target); }
+    interface Reaction {
+        Runnable before(ShotSnapshot shot, Contact contact, IsoGameCharacter attacker, IsoGameCharacter target);
+    }
     /** Called after one accepted native character Hit; a dedicated server sends the native hit
      * fields to every client from here (ShotServerReplication). targetId is the target's online ID
      * before the hit: a zombie the hit killed has none any more. */
     public interface Replication {
         void hit(ShotSnapshot shot,Contact contact,IsoGameCharacter attacker,IsoGameCharacter target,int targetId,
                 HandWeapon view,float damage,float range) throws Exception;
+        /** Around PZ's Hit: a server keeps a zombie's death until this hit's message has left (ShotDeathHold). */
+        default void beforeHit(IsoGameCharacter target) { }
+        default void afterHit(IsoGameCharacter target) { }
     }
     private final Rules rules;
     private final Replication replication;
+    private final Reaction reaction;
     /** This adapter applies firearm hits: a confirmed character hit raises vanilla's OnWeaponHitXp (ShotXp).
      * Ordnance adapters (hand-grenade fragments) leave it off: vanilla grants nothing for an explosion. */
     private final boolean grantsAimingXp;
     public ShotDamagePz(ShotContactsPz world) {
         this.world=java.util.Objects.requireNonNull(world);bleeding=null;
-        grantsAimingXp=false;rules=null;replication=null;
+        grantsAimingXp=false;rules=null;replication=null;reaction=null;
     }
     public ShotDamagePz(ShotContactsPz world,TarkovPenetrationData data) { this(world,data,false,null,null); }
     public ShotDamagePz(ShotContactsPz world,TarkovPenetrationData data,boolean grantsAimingXp) {
         this(world,data,grantsAimingXp,null,null);
     }
+    ShotDamagePz(ShotContactsPz world, TarkovPenetrationData data, boolean grantsAimingXp, Reaction reaction) {
+        this(world, data, grantsAimingXp, null, null, reaction);
+    }
     public ShotDamagePz(ShotContactsPz world,TarkovPenetrationData data,Rules rules,Replication replication) {
         this(world,data,true,rules,replication);
     }
     public ShotDamagePz(ShotContactsPz world,TarkovPenetrationData data,boolean grantsAimingXp,Rules rules,Replication replication) {
+        this(world, data, grantsAimingXp, rules, replication, null);
+    }
+    private ShotDamagePz(ShotContactsPz world, TarkovPenetrationData data, boolean grantsAimingXp,
+            Rules rules, Replication replication, Reaction reaction) {
         this.world=java.util.Objects.requireNonNull(world);bleeding=new ShotBleedingPz(data,world::fail);
         this.grantsAimingXp=grantsAimingXp;this.rules=rules;this.replication=replication;
+        this.reaction = reaction;
     }
     @Override public boolean ready() { return world.ready() && (bleeding==null || bleeding.ready()); }
     @Override public ShotDamage.Prepared prepare(ShotSnapshot shot,Contact contact) throws Exception {
         if (!ready() || GameClient.client || contact.kind()==TargetKind.UNLOADED) return null;
-        // W11 corpses: a dead body is a contact of the round, never a target to wound. Give it PZ's own blood and
+        // A dead body is a contact of the round, never a target to wound. Give it PZ's own blood and
         // stop there: no wound, no bleeding, no XP; the dedicated server applies neither blood nor damage.
         if (contact.kind()==TargetKind.CHARACTER && ShotPenetration.corpse(contact)) return corpseBlood(contact);
         try {
@@ -121,7 +136,7 @@ public final class ShotDamagePz implements ShotDamage.Native {
         } catch (Exception | LinkageError ex) { world.guard.fail("damage preparation: "+ex,ex);throw ex; }
     }
     /**
-     * W11 corpses: the only native effect of a round in a dead body is PZ's own blood splat on the corpse's square.
+     * The only native effect of a round in a dead body is PZ's own blood splat on the corpse's square.
      * The prepared action always returns false, so no impact is counted and no Aiming XP (ShotXp) or wound path runs.
      * A dedicated server gets nothing: it may stop the round but never splats blood from a corpse and never damages it.
      */
@@ -185,7 +200,7 @@ public final class ShotDamagePz implements ShotDamage.Native {
         // Each pellet that reaches a body is a full hit of the weapon, as in vanilla: its shot repeats
         // the hit of a target for every pellet of the spread on it (CombatManager.attackCollisionCheck,
         // spreadCount). The pellets used to share one cartridge's damage, a ninth each for buckshot
-        // (user's report of 21.10.2026, item 9). Only the Tarkov speed falloff scales it here.
+        // . Only the Tarkov speed falloff scales it here.
         // BodyDamage reads the weapon stats again, so scale ONLY this detached view.
         float remaining=contact.effect()==null?1:contact.effect().damageScale();
         view.setMinDamage(min*remaining);view.setMaxDamage(max*remaining);
@@ -218,11 +233,17 @@ public final class ShotDamagePz implements ShotDamage.Native {
                 // the flight range here would multiply health damage by metres.
                 // The copy is never in the shooter's hands: PZ's one-handed penalty is lifted for a
                 // weapon the shooter holds in both hands (ShotHands, PatchShotDamage.BothHands).
+                Runnable physics = reaction == null ? null : reaction.before(shot, contact, attacker, target);
+                if (replication!=null) replication.beforeHit(target);
                 float applied;
-                try (ShotHands hands=heldInBothHands(attacker,view)?new ShotHands(view):null) {
+            try (ShotHands hands=heldInBothHands(attacker,view)?new ShotHands(view):null;
+                    ShotNpcHitPart npc=ShotNpcHitPart.begin(target,view,contact.bodyPart())) {
                     applied=target.Hit(view,attacker,damage,false,rangeMultiplier(view));
+                } finally {
+                    if (replication!=null) replication.afterHit(target);
                 }
-                // Vanilla's own Aiming XP event, exactly once per confirmed hit (item 8, 27.10.2026): our
+                if (physics != null) physics.run();
+                // Vanilla's own Aiming XP event, exactly once per confirmed hit: our
                 // claimed shot replaced PZ's hit list, so CombatManager/WeaponHit never raise it for us.
                 if (grantsAimingXp) ShotXp.hit(shot,attacker,view,target,damage);
                 if (before!=null) bleeding.apply(shot.actualAmmoTpl(),contact,wound,before);
@@ -231,6 +252,7 @@ public final class ShotDamagePz implements ShotDamage.Native {
                             "zombie has no BodyDamage":"target has no BodyDamage");
                 }
                 // After the wound and its bleeding: the server's replication syncs both at once.
+                // 42.22's native Hit.process also relays the returned Hit value, not the pre-hit roll.
                 if (replication!=null) replication.hit(shot,contact,attacker,target,targetId,view,applied,rangeMultiplier(view));
                 return true;
             }

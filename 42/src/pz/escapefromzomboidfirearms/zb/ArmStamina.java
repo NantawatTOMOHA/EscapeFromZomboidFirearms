@@ -20,6 +20,7 @@ public final class ArmStamina {
     private static final String[] EMPTY = new String[0];
     private static TarkovHandlingData data;
     private static TarkovHandling core;
+    private static volatile double capacityMultiplier = 1.0;
     private static final WeakHashMap<IsoPlayer, Local> locals = new WeakHashMap<>();
     private static final class Local {
         long frame = Long.MIN_VALUE, steps;
@@ -32,6 +33,9 @@ public final class ArmStamina {
         String ammoTpl = "";
         int ammoCount;
         TarkovHandlingData.Assembly assembly;
+        String supportKind = "";
+        TarkovHandlingData.Assembly supportAssembly;
+        TarkovHandling.Support support = TarkovHandling.Support.NONE;
     }
     private ArmStamina() { }
     private static boolean load() throws Exception {
@@ -42,11 +46,26 @@ public final class ArmStamina {
             if (dir == null) continue;
             Path path = Path.of(dir).resolve(TarkovHandlingData.RESOURCE);
             if (Files.isRegularFile(path)) {
-                data = TarkovHandlingData.load(path); core = new TarkovHandling(data); return true;
+                data = TarkovHandlingData.load(path); core = new TarkovHandling(data);
+                core.setHandsCapacityScale(capacityMultiplier);
+                return true;
             }
         }
         return false;
     }
+    /** Sets the arm stamina capacity multiplier (1.0..5.0); scales capacity and recovery rate together (recovery duration stays constant). */
+    public static void setCapacityMultiplier(double multiplier) {
+        double clamped = Double.isFinite(multiplier)
+                ? Math.max(TarkovHandling.MIN_HANDS_CAPACITY_SCALE, Math.min(TarkovHandling.MAX_HANDS_CAPACITY_SCALE, multiplier))
+                : 1.0;
+        capacityMultiplier = clamped;
+        if (core != null) core.setHandsCapacityScale(clamped);
+        for (var fp : FpRecoil.players.values()) {
+            fp.timeline.handling.setHandsCapacityScale(clamped);
+            fp.timeline.hands.syncCapacityScale();
+        }
+    }
+    public static double capacityMultiplier() { return capacityMultiplier; }
     /** Called by the FP rest guard, including before the first HUD update. */
     public static boolean ownsStep(IsoGameCharacter c) {
         return c instanceof IsoPlayer p && p.isLocalPlayer() && !p.isDead()
@@ -115,13 +134,65 @@ public final class ArmStamina {
         }
         return built;
     }
+    private static TarkovHandling.Support resolveSupport(Local local, TarkovHandlingData.Assembly assembly, Object raw) {
+        if (assembly == null || !(raw instanceof String kind) || kind.isEmpty()) {
+            local.supportKind = "";
+            local.supportAssembly = assembly;
+            local.support = TarkovHandling.Support.NONE;
+            return TarkovHandling.Support.NONE;
+        }
+        if (assembly == local.supportAssembly && kind.equals(local.supportKind)) {
+            return local.support;
+        }
+        TarkovHandling.Support s = TarkovHandling.Support.NONE;
+        try {
+            if ("horizontal".equals(kind)) {
+                s = TarkovHandling.Support.HORIZONTAL;
+            } else if ("vertical".equals(kind)) {
+                s = TarkovHandling.Support.VERTICAL;
+            } else if ("bipod".equals(kind) || kind.startsWith("bipod:")) {
+                String path = null;
+                if (kind.startsWith("bipod:")) {
+                    String req = kind.substring(6);
+                    if (assembly.installedBipods().containsKey(req)) {
+                        path = req;
+                    }
+                } else {
+                    for (String candidate : assembly.installedBipods().keySet()) {
+                        if (path == null || candidate.compareTo(path) < 0) {
+                            path = candidate;
+                        }
+                    }
+                }
+                if (path != null) {
+                    s = new TarkovHandling.Support(TarkovHandling.SupportKind.BIPOD, path);
+                }
+            }
+            core.support(assembly, s);
+        } catch (RuntimeException e) {
+            s = TarkovHandling.Support.NONE;
+        }
+        local.supportKind = kind;
+        local.supportAssembly = assembly;
+        local.support = s;
+        return s;
+    }
     private static TarkovHandling.Input input(IsoPlayer p, Local local, KahluaTable row) {
         TarkovHandlingData.Assembly assembly = assembly(local, row);
-        var pose = p.isProne() ? TarkovHandling.Pose.PRONE : p.isSneaking()
+        boolean prone = p.isProne() || Boolean.TRUE.equals(row.rawget("prone"));
+        var pose = prone ? TarkovHandling.Pose.PRONE : p.isSneaking()
                 ? TarkovHandling.Pose.CROUCH : TarkovHandling.Pose.STAND;
         return new TarkovHandling.Input(assembly, pose, false,
                 assembly != null && Boolean.TRUE.equals(row.rawget("aiming")), false,
-                TarkovHandling.Support.NONE, TarkovInjuryPz.read(p, !Boolean.FALSE.equals(row.rawget("injury"))).handling());
+                resolveSupport(local, assembly, row.rawget("support")),
+                TarkovInjuryPz.read(p, !Boolean.FALSE.equals(row.rawget("injury"))).handling());
+    }
+    private static void syncScale(FpRecoil.Player fp) {
+        double scale = capacityMultiplier;
+        if (fp.timeline.handling.handsCapacityScale() != scale) {
+            fp.timeline.handling.setHandsCapacityScale(scale);
+            fp.timeline.hands.syncCapacityScale();
+        }
     }
     public static KahluaTable update(IsoPlayer p, KahluaTable row, double seconds) {
         if (p == null || !p.isLocalPlayer() || p.isDead() || row == null
@@ -131,6 +202,7 @@ public final class ArmStamina {
             Local local = locals.computeIfAbsent(p, k -> new Local());
             // Reuse the same State when entering/leaving FP or changing weapons.
             var fp = FpRecoil.players.computeIfAbsent(p, k -> new FpRecoil.Player(core));
+            syncScale(fp);
             local.input = input(p, local, row);
             long frame = FpRecoil.worldFrame();
             if (local.frame != frame) {
@@ -151,6 +223,7 @@ public final class ArmStamina {
         Local local = locals.get(p);
         var fp = FpRecoil.players.get(p);
         if (local == null || local.input == null || fp == null) return null;
+        syncScale(fp);
         var s = fp.timeline.hands.advance(0, local.input);
         KahluaTable out = LuaManager.platform.newTable();
         out.rawset("hands", s.hands()); out.rawset("capacity", s.handsCapacity());

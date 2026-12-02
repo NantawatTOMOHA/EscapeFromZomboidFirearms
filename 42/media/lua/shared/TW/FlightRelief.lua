@@ -1,4 +1,4 @@
--- Viewpoint's relief under a projectile's flight (W10 item 14, 27.10.2026: launcher rounds and hand grenades flew
+-- Viewpoint's relief under a projectile's flight (launcher rounds and hand grenades flew
 -- PZ's flat world while Viewpoint drew the ground and every model lifted by FarRelief$Lift, so a far round landed
 -- beyond or short of the drawn aim point). The shooter's client samples the drawn lift along the launch heading
 -- (GrenadeFlightPose.reliefTable, ShotProtocol.Relief's sampler); the flight's owner moves the round on its own

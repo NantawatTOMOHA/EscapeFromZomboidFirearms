@@ -30,7 +30,7 @@ import zombie.core.textures.TextureFBO;
  * is GL 2.1 only: the framebuffers go through PZ's own dispatch (TextureFBO.getFuncs), the textures are RGBA8, and a
  * full-screen quad has no vertex array. tools/check_vpmetal_programs.py keeps this file to that.
  *
- * Frosted backdrop (FrostedBackdrop, player logs 03.11 and 04.11.2026, "the weapon builder is black"): the frame is copied
+ * Frosted backdrop (FrostedBackdrop): the frame is copied
  * from the real context, where the game composites it - also Viewpoint's, which the shim hands over before the composite.
  * Through the shim that copy read the shim's other screen texture, never drawn, and the glPopAttrib after it showed that
  * texture over the world (vpshim.gl.GlDraw.glBlitFramebuffer, Present.screen, Present.viewpointFrameDone): a black world
@@ -235,7 +235,7 @@ public final class RealGL extends GL21 {
             IGLFramebufferObject funcs = TextureFBO.getFuncs();
             funcs.glBindFramebuffer(funcs.GL_FRAMEBUFFER(), saved.framebuffer);
             // As FrostedBackdrop.Capture: framebuffer 0 reads the frame from the back buffer, whatever was read last
-            // (QA 04.11.2026: without this the copy was black and the backdrop only its dark tint).
+            // (without this the copy was black and the backdrop only its dark tint).
             if (saved.framebuffer == 0) GL11.glReadBuffer(GL11.GL_BACK);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, copy);
             GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, screenW, screenH);

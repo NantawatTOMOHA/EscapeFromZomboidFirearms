@@ -10,9 +10,7 @@ local S={revision=0,seen=setmetatable({},{__mode='k'}),pending=setmetatable({},{
     published={},remote={},pendingSync={},syncRevision=0}
 TWSight=S
 
--- Reticle brightness dial of a sight whose mode draws a mark the illumination multiplier reaches (user's
--- item 14, 26.10.2026: "the ability to change the brightness of the reticle (the dot) with a hotkey,
--- default Left Alt + Left Shift + mouse wheel"). 1.00 is the default step and exactly the brightness the
+-- Reticle brightness dial of a sight whose mode draws a mark the illumination multiplier reaches. 1.00 is the default step and exactly the brightness the
 -- sight had before this dial, so a sight without a saved step looks the same; the ladder below it is a dim
 -- dot, above it a bright one. The dial multiplies the authored Tarkov illumination (ReticleGeometry.color);
 -- the renderer has no bloom pass, so the bright end is the source colour saturating, not added glare.
@@ -90,7 +88,7 @@ end
 function S.distances(channel,weapon)
     -- An underbarrel launcher's own range list (Tarkov launcher item SightingRange).
     if channel.launcher then return channel.launcher.distances end
-    -- W10 launchersight: an iron sight on a standalone launcher zeroes at the launcher's IronSightRange, as Tarkov's iron
+    -- An iron sight on a standalone launcher zeroes at the launcher's IronSightRange, as Tarkov's iron
     -- branch does (ProceduralWeaponAnimation: the point Max(25, IronSightRange) along the align line;
     -- Weapon.CalculateShotDirectionForIron(..., Template.IronSightRange)), not at the rifle list of a rear sight part.
     if (channel.kind=='iron' or channel.kind=='aim') and weapon and TWRuntime and Flight.launchers[weapon:getFullType()] then
@@ -103,8 +101,11 @@ function S.distances(channel,weapon)
     -- A barrel/cover/receiver camera without a SightComponent retains weapon iron zero.
     if (channel.kind=='iron' or channel.kind=='aim') and weapon and TWRuntime then
         local key=TWRuntime.key(weapon)
-        local root=key and Channels.calibrationDistances[C.root(key)]
-        if root then return root[1] end
+        if key then
+            local root=Channels.calibrationDistances[C.root(key)]
+                or Channels.calibrationDistances[C.root(C.referenceKey(key))]
+            if root then return root[1] end
+        end
     end
     return {}
 end
@@ -235,8 +236,7 @@ function S.storage(weapon,channel,parts)
     return state,owner,optic
 end
 
--- The step the server accepted, written onto this machine's copy of that sight part (multiplayer,
--- 26.10.2026): only the brightness changes here - the mode, zero and zoom of another player's sight
+-- The step the server accepted, written onto this machine's copy of that sight part: only the brightness changes here - the mode, zero and zoom of another player's sight
 -- are not this client's to rewrite. The channel key is the one S.storage uses, so the same stored
 -- table drives the view (S.bind), the renderer and a later save of the item.
 function S.storeBrightness(weapon,channel,parts,index)
@@ -429,7 +429,7 @@ function S.ironCamera(weapon,channel)
     return entry.frame,entry.alignment
 end
 
--- quiet: a view of a channel that is not the one in use (FB8 item 5: the glass of the other collimators) - the
+-- quiet: a view of a channel that is not the one in use (the glass of the other collimators) - the
 -- weapon's view revision (S.seen) stays the selected channel's.
 function S.bind(weapon,channel,parts,quiet)
     if not channel then return end
@@ -608,7 +608,7 @@ end
 -- and after its active interpolation finishes. Inactive scopes keep current FOV.
 function S.flush(player)
     local queue=player and S.pending[player]
-    if not queue or player:isDead() then return end
+    if not queue or #queue==0 or player:isDead() then return end
     local view=S.current(player)
     for i=#queue,1,-1 do
         local entry=queue[i]
@@ -869,7 +869,7 @@ function S.receive(module,command,player,args)
     return true
 end
 
--- Multiplayer (W9, 26.10.2026): the brightness step is stored on the sight part's ModData, and PZ's
+-- Multiplayer: the brightness step is stored on the sight part's ModData, and PZ's
 -- syncHandWeaponFields carries a hand weapon's own ModData to its owner only - every other client's
 -- copy of that part stayed at the default step while the server held the new one. The server now
 -- publishes the accepted step as TWSight Sync (same module as Select/Zoom, server -> clients), a

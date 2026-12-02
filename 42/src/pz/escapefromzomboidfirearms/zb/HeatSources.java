@@ -124,7 +124,7 @@ public final class HeatSources {
         int n = 0;
         java.util.Arrays.fill(own, null);
         try {
-            // (performance pass 23.10.2026: the same snapshots as refresh takes, see snapshot)
+            // (the same snapshots as refresh takes, see snapshot)
             int count = snapshot(IsoFireManager.FireStack);
             for (int i = 0; i < count; i++) {
                 IsoFire fire = (IsoFire) snap[i];
@@ -189,7 +189,7 @@ public final class HeatSources {
     }
 
     /**
-     * Performance pass 23.10.2026: refresh took a new list of every fire, burning character, processed object and dead
+     * Refresh took a new list of every fire, burning character, processed object and dead
      * body of the cell five times a second per thermal view; the same snapshot (c.toArray, as new ArrayList<>(c) takes
      * it) goes into one reused array, emptied after each refresh. Main thread.
      */

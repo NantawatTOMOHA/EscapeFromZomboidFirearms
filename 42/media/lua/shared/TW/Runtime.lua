@@ -1,6 +1,7 @@
 -- Native item side of the assembly: installed WeaponPart instances, state copy,
 -- stats layer and rendering. Rules stay in TW/Core.
 local C=require('TW/Core')
+local Assembly=require('TW/AttachmentAssembly')
 local Render=require('TW/Render')
 local GeometryState=require('TW/GeometryState')
 local Tactical=require('TW/Tactical')
@@ -11,11 +12,11 @@ local R={cache=setmetatable({},{__mode='k'}),reported={}}
 TWRuntime=R
 Render.onEvicted=function(weapon) R.cache[weapon]=nil end
 
--- QA A/B (player report 23.10.2026): true skips the per-tick memos of that pass (R.key, R.sights, TW_ZoomRings,
+-- QA A/B: true skips the per-tick memos of that pass (R.key, R.sights, TW_ZoomRings,
 -- TW_LensGlass, TW_FirstPersonPose's assembly string), as before.
 R.tickMemoOff=false
 
--- The last item asked about (player report 23.10.2026: some 40 calls per tick, nearly all for the held item, each two
+-- The last item asked about (some 40 calls per tick, nearly all for the held item, each two
 -- reflective calls). An item's class and fullType never change, and D.byType is fixed once the data has loaded.
 local lastKeyItem,lastKey
 function R.key(item)
@@ -77,7 +78,7 @@ function R.read(weapon)
     return tree,entries,parts,problem
 end
 
--- Snapshot cache (performance pass 23.10.2026): R.read rebuilt the assembly from the Java part list, about five reflective
+-- Snapshot cache: R.read rebuilt the assembly from the Java part list, about five reflective
 -- calls per part, a dozen times every frame (lights, lasers, sights, poses, cartridges...). R.view returns the same read,
 -- SHARED AND READ-ONLY, while TWZB.partsVersion is unchanged: Java PartsVersion compares what R.read reads (the part
 -- objects in order, their IDs, mod data tables and TWPath), so an equal version is an equal read. R.read keeps building
@@ -124,11 +125,11 @@ function R.forget(weapon)
         for player,watch in pairs(R.handWatch) do
             if watch.weapon==weapon then
                 R.handWatch[player]=nil
-                if R.handSettling then R.handSettling[player]=nil end -- W9-anchorsqa
+                if R.handSettling then R.handSettling[player]=nil end
             end
         end
     end
-    if R.handSettling then -- W9-anchorsqa
+    if R.handSettling then
         for player in pairs(R.handSettling) do
             if player:getPrimaryHandItem()==weapon or player:getSecondaryHandItem()==weapon then
                 R.handSettling[player]=nil
@@ -155,13 +156,17 @@ end
 function R.copyItem(source,target)
     target:copyModData(source:getModData())
     target:setID(source:getID())
-    target:setCondition(source:getCondition())
+    target:setConditionWhileLoading(source:getCondition())
     target:setFavorite(source:isFavorite())
-    if source:isCustomName() then target:setName(source:getName()); target:setCustomName(true) end
+    if source:isCustomName() then target:setName(source:getDisplayName()); target:setCustomName(true) end
     target:copyTimesRepairedFrom(source)
     target:copyConditionStatesFrom(source)
     if source.getCurrentUsesFloat and target.setCurrentUsesFloat then
         target:setCurrentUsesFloat(source:getCurrentUsesFloat())
+    end
+    if source.isCustomWeight and source:isCustomWeight() then
+        target:setActualWeight(source:getActualWeight())
+        target:setCustomWeight(true)
     end
     return target
 end
@@ -209,7 +214,7 @@ function R.modifiers(weapon)
     return result
 end
 
--- Where an item is, for the screens and the actions that read or change it (user report 25.10.2026: the
+-- Where an item is, for the screens and the actions that read or change it (the
 -- inspect window closed at once for a weapon in a bag or in a container). PZ's reach is wider than the
 -- main inventory: the player's inventory and every bag in it (ItemContainer:containsRecursive), and, on a
 -- client, the containers the loot window shows - the floor and the world, bag and vehicle containers of
@@ -281,15 +286,15 @@ end
 
 -- Loose (not installed) Tarkov parts the player carries, by template: items
 -- in the main inventory and items in bags inside it, each sorted by ID.
--- A copy-lane item (`P_<tpl>_1` …) is the same part and counts as its template (wave W8, user's item 5).
-function R.looseParts(player)
+-- A copy-lane item (`P_<tpl>_1` …) is the same part and counts as its template.
+function R.looseParts(player,emptyOnly)
     local main,nested={},{}
     local function collect(container,target,depth)
         local items=container:getItems()
         for i=0,items:size()-1 do
             local item=items:get(i)
             local meta=R.meta(item)
-            if meta and not item:getModData().TWPath then
+            if meta and not item:getModData().TWPath and not (emptyOnly and Assembly.children(item)) then
                 target[meta.tpl]=target[meta.tpl] or {}
                 table.insert(target[meta.tpl],item)
             elseif depth<3 and instanceof(item,'InventoryContainer') then
@@ -305,18 +310,20 @@ end
 
 -- First loose part of a template the player carries (the main inventory first, then its bags): actions
 -- resolve their part lazily, because earlier steps of a build may return it.
-function R.findLoose(player,tpl)
+function R.findLoose(player,tpl,emptyOnly)
     local best
     R.eachItem(player,function(item)
         local meta=R.meta(item)
-        if meta and meta.tpl==tpl and not item:getModData().TWPath and (not best or item:getID()<best:getID()) then best=item end
+        if meta and meta.tpl==tpl and not item:getModData().TWPath
+            and not (emptyOnly and Assembly.children(item))
+            and (not best or item:getID()<best:getID()) then best=item end
     end)
     return best
 end
 
 local Sight=require('TW/SightState')
 
--- C.sights of the weapon's shared snapshot is kept with the snapshot (player report 23.10.2026: S.current walked every
+-- C.sights of the weapon's shared snapshot is kept with the snapshot (S.current walked every
 -- slot of every part each call, several times per tick). Only for the snapshot's own tree, which nobody changes; any
 -- other tree (a fresh read a caller may edit) is enumerated anew. No caller changes the channel tables.
 function R.sights(weapon,tree,key)
@@ -448,6 +455,123 @@ function Magazine.GetProfileForGun(gun)
     return getProfileForGun(gun)
 end
 
+local function clearSavedMagazine(weapon)
+    if Magazine.ClearMagazineType then Magazine.ClearMagazineType(weapon)
+    else weapon:getModData().MagazineType=nil end
+end
+
+local function validClipFor(key,full)
+    if type(full)~='string' or full=='' then return nil end
+    local meta=D.types[full]
+    if not meta or not C.isClip(meta.tpl) then return nil end
+    local w=D.weapons[key]
+    local clip=C.clipType(key,meta.tpl)
+    for _,allowed in ipairs(w and w.magazines or {}) do
+        if allowed==clip then return clip,meta.tpl end
+    end
+    return nil
+end
+
+-- Native HandWeapon serialization (save/load, EquipPacket) and SyncHandWeaponFieldsPacket
+-- omit magazineType and maxAmmo, leaving a deserialized or client weapon with its script
+-- default MagazineType (nil on mixed-magazine rifles, which also clears containsClip).
+-- Reconcile logical magazineType and maxAmmo from the replicated/saved MagazineType modData
+-- and attached Clip part before Gunworks' attachment sync or a refresh reads them.
+function R.syncMagazine(weapon,magTypeOverride)
+    local key=R.key(weapon)
+    if not key then return magTypeOverride end
+    local w=D.weapons[key]
+    local clipPart=weapon:getWeaponPart('Clip') or (weapon.getWeaponPart and weapon:getWeaponPart('Magazine'))
+    if w.mixedMagazine then
+        local list=weapon:getAllWeaponParts()
+        for i=0,list:size()-1 do
+            local part=list:get(i)
+            local meta=R.meta(part)
+            if meta and not R.isMagazine(meta.tpl) and R.installedPath(part)=='mod_magazine' then
+                if clipPart then weapon:detachWeaponPart(clipPart) end
+                clearSavedMagazine(weapon)
+                if weapon:getMagazineType() then weapon:setMagazineType(nil) end
+                if weapon:isContainsClip() then weapon:setContainsClip(false) end
+                local wantedReload=WeaponReloadType[w.reloadInternal]
+                if wantedReload and weapon:getWeaponReloadType()~=wantedReload then weapon:setWeaponReloadType(wantedReload) end
+                return nil
+            end
+        end
+    end
+    if #w.magazines==0 then return nil end
+    local rawCurrent=weapon:getMagazineType()
+    local wasNullMag=(rawCurrent==nil or rawCurrent=='')
+    local md=weapon:getModData()
+    local savedMag,savedTpl=validClipFor(key,Magazine.GetMagazineType and Magazine.GetMagazineType(weapon) or md.MagazineType)
+    local partMag,partTpl=validClipFor(key,clipPart and clipPart:getFullType())
+    local currentMag,currentTpl=validClipFor(key,rawCurrent)
+    local overrideMag,overrideTpl=validClipFor(key,magTypeOverride)
+    if not weapon:isContainsClip() and wasNullMag and savedMag then
+        weapon:setMagazineType(savedMag)
+        weapon:setContainsClip(true)
+        currentMag,currentTpl=savedMag,savedTpl
+    end
+    if w.mixedMagazine then
+        local wantedReload=WeaponReloadType[w.reloadClip]
+        if wantedReload and weapon:getWeaponReloadType()~=wantedReload then weapon:setWeaponReloadType(wantedReload) end
+    end
+    if weapon:isContainsClip() then
+        local wanted,tpl
+        if overrideMag and (not savedMag or savedMag==overrideMag or currentMag==overrideMag) then
+            wanted,tpl=overrideMag,overrideTpl
+        else
+            wanted=savedMag or partMag or currentMag or w.magazines[1]
+            tpl=savedTpl or partTpl or currentTpl or (wanted and D.types[wanted] and D.types[wanted].tpl)
+        end
+        if wanted and weapon:getMagazineType()~=wanted then weapon:setMagazineType(wanted) end
+        if tpl and D.items[tpl] and D.items[tpl].capacity and weapon:getMaxAmmo()~=D.items[tpl].capacity then
+            weapon:setMaxAmmo(D.items[tpl].capacity)
+        end
+        return wanted
+    end
+    if savedMag or md.MagazineType~=nil then clearSavedMagazine(weapon) end
+    local fallback=overrideMag or currentMag or w.magazines[1]
+    if fallback and weapon:getMagazineType()~=fallback then weapon:setMagazineType(fallback) end
+    return fallback
+end
+
+local manageMagazineAttachment=Magazine.manageMagazineAttachment
+if manageMagazineAttachment then
+    function Magazine.manageMagazineAttachment(weapon,magTypeOverride)
+        if weapon and R.key(weapon) then
+            magTypeOverride=R.syncMagazine(weapon,magTypeOverride)
+        end
+        return manageMagazineAttachment(weapon,magTypeOverride)
+    end
+end
+
+local restoreMagazineType=Magazine.RestoreMagazineType
+if restoreMagazineType then
+    function Magazine.RestoreMagazineType(weapon)
+        if weapon and R.key(weapon) then
+            R.syncMagazine(weapon)
+            return
+        end
+        return restoreMagazineType(weapon)
+    end
+end
+
+local function reconcileMagazineAttachment(weapon,forceSync)
+    local md=weapon:getModData()
+    local clip=weapon:getWeaponPart('Clip')
+    local saved=Magazine.GetMagazineType and Magazine.GetMagazineType(weapon) or md.MagazineType
+    if forceSync
+        or (saved~=nil and saved~='' and (weapon:getMagazineType()~=saved or not clip or clip:getFullType()~=saved))
+        or ((clip~=nil)~=(weapon:isContainsClip()==true)) then
+        local wanted=R.syncMagazine(weapon)
+        clip=weapon:getWeaponPart('Clip')
+        if Magazine.manageMagazineAttachment and ((clip~=nil)~=(weapon:isContainsClip()==true)
+            or (weapon:isContainsClip() and wanted and clip:getFullType()~=wanted)) then
+            Magazine.manageMagazineAttachment(weapon,wanted)
+        end
+    end
+end
+
 function R.refresh(weapon,player)
     R.refreshed=(R.refreshed or 0)+1
     local key=R.key(weapon)
@@ -455,7 +579,7 @@ function R.refresh(weapon,player)
     Magazine.manageMagazineAttachment(weapon)
     local tree,entries,parts,problem=R.read(weapon)
     R.applyMagazineMode(weapon,key,tree)
-    local valid,reason=C.validate(key,tree)
+    local valid,reason=C.validate(key,tree,true)
     local s=C.stats(key,tree)
     if problem or not valid then
         s.ready=false
@@ -475,7 +599,7 @@ function R.refresh(weapon,player)
         if player:getSecondaryHandItem()==weapon then player:setSecondaryHandItem(nil) end
     end
     if player then
-        if R.handSettling then R.handSettling[player]=math.max(R.handSettling[player] or 0,2) end -- W9-anchorsqa
+        if R.handSettling then R.handSettling[player]=math.max(R.handSettling[player] or 0,2) end
         player:resetEquippedHandsModels()
     end
     return s
@@ -505,13 +629,17 @@ function R.createDefault(weapon)
     R.refresh(weapon,nil)
 end
 
-local function loose(player,weapon,part)
-    if not part or not R.inInventory(player,part) then return false,'notInInventory' end
+-- partTransfer is a client preview only: the normal install/replace actions never pass it.
+-- The item must finish its vanilla transfer before shared/server mutation can use it.
+local function loose(player,weapon,part,partTransfer,world)
+    local carried=R.inInventory(player,part)
+    local preview=partTransfer and (world and R.sourceAccessible(player,part) or not world and not isServer() and R.reachable(player,part))
+    if not part or not (carried or preview) then return false,'notInInventory' end
     local meta=R.meta(part)
     if not meta then return false,'unknownPart' end
     if R.isMagazine(meta.tpl) then return false,'useMagazineReload' end
     -- A loose engine alias of a part (`P_<tpl>_1`, `_2` … the copy lanes of one template) is that same part and
-    -- installs as its template; only a part that sits on a weapon carries TWPath (wave W8, user's item 5: the alias
+    -- installs as its template; only a part that sits on a weapon carries TWPath (the alias
     -- types looked like duplicates of the part, and only the first one worked).
     if part:getModData().TWPath then return false,'installedAlias' end
     return true,nil,meta
@@ -522,20 +650,87 @@ end
 -- context menu does). The server of a multiplayer game has no loot window, so it never takes this path and
 -- still refuses a weapon the player does not carry.
 local function awaited(player,weapon,transfer)
-    return R.inInventory(player,weapon) or (transfer and R.reachable(player,weapon)) or false
+    return R.inInventory(player,weapon) or (transfer and R.sourceAccessible(player,weapon)) or false
 end
 
-function R.canInstall(player,weapon,part,path,transfer)
+-- NetTimedAction resolves an InventoryItem from its native ContainerID and item ID.
+-- Authorize that resolved instance again when the action starts and completes.
+function R.sourceAccessible(player,item)
+    if not player or not item then return false end
+    if R.inInventory(player,item) then return true end
+    local holder=item:getContainer()
+    if not holder or not holder:contains(item) or not holder:isExistYet() or not holder:isRemoveItemAllowed(item) then return false end
+    if holder.isLockedToCharacter and holder:isLockedToCharacter(player) then return false end
+    if not isServer() then
+        local options=rawget(_G,'TWAssemblyInventoryOptions')
+        return (not options or options.enabled()) and R.reachable(player,item)
+    end
+    local parent=holder:getParent()
+    local bag=holder:getContainingItem()
+    local world=bag and bag:getWorldItem()
+    local vehiclePart=holder:getVehiclePart()
+    local square=world and world:getSquare() or holder:getSourceGrid()
+    local here=player:getCurrentSquare()
+    if not here or not square or here:getZ()~=square:getZ() or math.abs(here:getX()-square:getX())>1
+        or math.abs(here:getY()-square:getY())>1 or here~=square and not here:canReachTo(square) then return false end
+    if not SafeHouse.isSafehouseAllowLoot(square,player) then return false end
+    if bag then return world and world:getObjectIndex()>=0 and bag:getInventory()==holder or false end
+    if vehiclePart then
+        local vehicle=vehiclePart:getVehicle()
+        return vehicle and vehiclePart:getItemContainer()==holder and vehicle:canAccessContainer(vehiclePart:getIndex(),player)
+    end
+    if instanceof(parent,'IsoDeadBody') then
+        return parent:getStaticMovingObjectIndex()>=0 and not parent:isAnimal() and parent:getContainer()==holder
+    end
+    return parent~=nil and not instanceof(parent,'IsoGameCharacter') and parent:getObjectIndex()>=0
+        and parent:getSquare()==square and parent:getContainerIndex(holder)>=0
+end
+
+function R.syncSource(player,item)
+    local holder=item:getContainer()
+    if isServer() and holder and not R.inInventory(player,item) then
+        -- The player-field packets address carried items. A changed world item must
+        -- also reach peers that had this container open before the transfer.
+        sendRemoveItemFromContainer(holder,item)
+        sendAddItemToContainer(holder,item)
+    elseif R.key(item) then
+        if syncHandWeaponFields then syncHandWeaponFields(player,item) end
+    else
+        if syncItemModData then syncItemModData(player,item) end
+        if syncItemFields then syncItemFields(player,item) end
+    end
+    if holder and holder.setDrawDirty then holder:setDrawDirty(true) end
+end
+
+function R.fitsInPlace(player,base,part,removedWeight)
+    local holder=base:getContainer()
+    if not holder then return false end
+    if holder==player:getInventory() then return true end
+    local growth=part:getActualWeight()-(removedWeight or 0)
+    if growth<=0 then return true end
+    local bag=holder:getContainingItem()
+    local limit=bag and bag.getMaxItemSize and bag:getMaxItemSize() or 0
+    if limit>0 and base:getActualWeight()+growth>limit then return false end
+    return part:getContainer()==holder or not holder.hasRoomFor or holder:hasRoomFor(player,growth)
+end
+
+function R.canInstall(player,weapon,part,path,transfer,partTransfer)
     local key=R.key(weapon)
     if not key or not part then return false,'invalidItem' end
     if not awaited(player,weapon,transfer) then return false,'notInInventory' end
-    local ok,reason,meta=loose(player,weapon,part)
+    local ok,reason,meta=loose(player,weapon,part,partTransfer)
     if not ok then return false,reason end
     local tree,entries=R.read(weapon)
     local nextTree
     nextTree,reason=C.install(key,tree,path,meta.tpl)
     if not nextTree then return false,reason end
     if not R.freeCopy(tree,entries,meta.tpl) then return false,'maxCopies' end
+    local children=Assembly.children(part)
+    if children then
+        for relative,row in pairs(children) do nextTree[path..'/'..relative]=row.tpl end
+        ok,reason=C.validate(key,nextTree)
+        if not ok then return false,reason end
+    end
     return true,nil,nextTree
 end
 
@@ -558,21 +753,53 @@ local function sync(player,weapon,held)
     if isServer() and sendEquip and held then sendEquip(player) end
 end
 
+local function installParts(part,path,entries)
+    local tpl=R.meta(part).tpl
+    local copy=R.freeCopy(nil,entries,tpl)
+    local root=copy and instanceItem(R.typeFor(tpl,copy))
+    if not root then return nil end
+    R.copyItem(part,root)
+    local children=Assembly.children(part)
+    if children then Assembly.write(root,nil) end
+    local installed={{part=root,path=path}}
+    entries[#entries+1]={tpl=tpl,copy=copy}
+    for _,entry in ipairs(C.entries(Assembly.tree(children))) do
+        copy=R.freeCopy(nil,entries,entry.tpl)
+        local child=copy and Assembly.materialize(children[entry.path],R.typeFor(entry.tpl,copy))
+        if not child then return nil end
+        installed[#installed+1]={part=child,path=path..'/'..entry.path}
+        entries[#entries+1]={tpl=entry.tpl,copy=copy}
+    end
+    return installed
+end
+
+local function attachParts(player,weapon,installed)
+    for _,entry in ipairs(installed) do
+        attach(player,weapon,entry.part,entry.path)
+        if not weapon:getAllWeaponParts():contains(entry.part) then error('native attachment rejected') end
+    end
+end
+
+local function detachParts(player,weapon,installed)
+    for i=#installed,1,-1 do
+        local part=installed[i].part
+        if weapon:getAllWeaponParts():contains(part) then weapon:detachWeaponPart(player,part,false) end
+    end
+end
+
 function R.install(player,weapon,part,path)
     local valid,reason=R.canInstall(player,weapon,part,path)
     if not valid then return false,reason end
-    local meta=R.meta(part)
     local held=inHands(player,weapon)
-    local tree,entries=R.read(weapon)
-    local installed=instanceItem(R.typeFor(meta.tpl,R.freeCopy(tree,entries,meta.tpl)))
+    local _,entries=R.read(weapon)
+    local installed=installParts(part,path,entries)
     if not installed then return false,'missingNativeAlias' end
-    R.copyItem(part,installed)
     local applied,err=pcall(function()
-        attach(player,weapon,installed,path)
+        attachParts(player,weapon,installed)
         R.refresh(weapon,player)
     end)
     if not applied then
-        weapon:detachWeaponPart(player,installed,false)
+        detachParts(player,weapon,installed)
         pcall(R.refresh,weapon,player)
         print('[TW] Install rolled back: '..tostring(err))
         return false,'nativeApplyFailed'
@@ -583,6 +810,310 @@ function R.install(player,weapon,part,path)
     if sendRemoveItemFromContainer then sendRemoveItemFromContainer(holder,part) end
     sync(player,weapon,held)
     return true
+end
+
+local function attachmentSource(player,base,fromPath,expectedID)
+    local key=R.key(base)
+    local looseRoot=not key and fromPath=='' and Assembly.record(base,true)
+    if not key and (not (looseRoot or Assembly.template(base)) or R.installedPath(base)) then return nil end
+    if not R.sourceAccessible(player,base) then return nil end
+    if not key and fromPath=='' then
+        if looseRoot and base:getID()==expectedID then return looseRoot,Assembly.children(base) or {},nil,nil,false end
+        return nil
+    end
+    if key then
+        local allowed=R.canRemove(player,base,fromPath,true,true)
+        if not allowed then return nil end
+        local tree,_,parts=R.read(base)
+        local root=parts[fromPath]
+        if not root or root:getID()~=expectedID then return nil end
+        local row,branch,removed=Assembly.record(root),{},{}
+        if not row then return nil end
+        for _,path in ipairs(C.children(tree,fromPath)) do
+            local child=Assembly.record(parts[path])
+            if not child then return nil end
+            branch[path:sub(#fromPath+2)]=child
+            removed[#removed+1]=parts[path]
+        end
+        removed[#removed+1]=root
+        local nextTree=C.removeBranch(key,tree,fromPath)
+        return row,branch,nil,removed,C.stats(key,tree).ready and not C.stats(key,nextTree).ready
+    end
+    local row,branch,remaining=Assembly.split(Assembly.children(base),fromPath)
+    if row and row.id==expectedID then return row,branch,remaining end
+end
+
+local function sourceSignature(row,branch)
+    local paths={}
+    for relative,part in pairs(branch) do paths[#paths+1]=relative..':'..part.id end
+    table.sort(paths)
+    return row.id..'|'..table.concat(paths,'|'),#paths
+end
+
+function R.describeAttachmentSource(player,base,path,id)
+    local row,branch,_,removed,incomplete=attachmentSource(player,base,path,id)
+    if not row then return nil end
+    local signature,count=sourceSignature(row,branch)
+    return row,branch,{signature=signature,children=count,donor=removed~=nil,incomplete=incomplete}
+end
+
+local function weaponBranch(weapon,path)
+    local tree,entries,parts=R.read(weapon)
+    local root=parts[path]
+    local branch={}
+    for _,p in ipairs(C.children(tree,path)) do
+        local row=Assembly.record(parts[p],true)
+        if not row then return nil end
+        branch[p:sub(#path+2)]=row
+    end
+    return {root=root,row=root and Assembly.record(root,true),branch=branch,tree=tree,entries=entries,parts=parts}
+end
+
+function R.attachmentSignature(weapon,path)
+    if not R.key(weapon) or type(path)~='string' or path=='' then return nil end
+    local state=weaponBranch(weapon,path)
+    if not state or state.root and not state.row then return nil end
+    if not state.root then return '' end
+    return (sourceSignature(state.row,state.branch))
+end
+
+local function selectPaths(branch,text)
+    if text==nil then return C.copy(branch) end
+    if type(text)~='string' then return nil end
+    local selected={}
+    for path in text:gmatch('[^\n]+') do
+        if not branch[path] or selected[path] then return nil end
+        selected[path]=branch[path]
+    end
+    for path in pairs(selected) do
+        local parent=C.parent(path)
+        if parent~='' and not selected[parent] then return nil end
+    end
+    return selected
+end
+
+local function makeModule(row,branch)
+    local item=Assembly.materialize(row)
+    if item then Assembly.write(item,branch) end
+    return item
+end
+
+-- Return complete surplus branches to the source container. A child under
+-- a discarded parent travels with that parent and never appears twice.
+local function surplusModules(branch,kept)
+    local result={}
+    for path,row in pairs(branch) do
+        local parent=C.parent(path)
+        if not kept[path] and (parent=='' or kept[parent]) then
+            local _,desc=Assembly.split(branch,path)
+            local item=makeModule(row,desc)
+            if not item then return nil end
+            result[#result+1]=item
+        end
+    end
+    return result
+end
+
+local function sourcePlan(player,base,sourcePath,id,expected,keep,priorAdded)
+    local row,branch,remaining,removed,incomplete=attachmentSource(player,base,sourcePath,id)
+    if not row then return nil,'notInInventory' end
+    local signature,count=sourceSignature(row,branch)
+    if expected and signature~=expected then return nil,'notInInventory' end
+    local kept=selectPaths(branch,keep)
+    if not kept then return nil,'invalidItem' end
+    local extras=surplusModules(branch,kept)
+    local holder=base:getContainer()
+    if not extras or not holder then return nil,'notInInventory' end
+    local bag=holder:getContainingItem()
+    local maxSize=bag and bag.getMaxItemSize and bag:getMaxItemSize() or 0
+    for _,item in ipairs(extras) do
+        if holder.isItemAllowed and not holder:isItemAllowed(item) then return nil,'containerRejected' end
+        if maxSize>0 and item:getUnequippedWeight()>maxSize then return nil,'containerRejected' end
+    end
+    local rootLoose=sourcePath==''
+    local netRows=#extras-(rootLoose and 1 or 0)
+    if #extras>0 and holder.getCapacityWeight and holder.getEffectiveCapacity then
+        local freed=row.weight
+        for _,child in pairs(kept) do freed=freed+child.weight end
+        if holder:getCapacityWeight()-freed>holder:getEffectiveCapacity(player)+0.001 then return nil,'containerRejected' end
+    end
+    if (isClient() or isServer()) and #extras>0 and not R.inInventory(player,base) and getServerOptions then
+        local limit=getServerOptions():getInteger('ItemNumbersLimitPerContainer')
+        if limit>0 and holder:getItems():size()+netRows+(priorAdded or 0)>limit then return nil,'containerRejected' end
+    end
+    return {row=row,kept=kept,remaining=remaining,removed=removed,extras=extras,holder=holder,rootLoose=rootLoose,netRows=netRows,
+        info={signature=signature,children=count,donor=removed~=nil,incomplete=incomplete}}
+end
+
+function R.canPresetReturn(player,base,sourcePath,id,expected,keep,priorAdded)
+    local plan,reason=sourcePlan(player,base,sourcePath,id,expected,keep,priorAdded)
+    return plan~=nil,reason,plan and plan.netRows
+end
+
+local function transferPlan(player,weapon,base,path,sourcePath,id,expected,keep,targetSignature,retain,worldTarget)
+    if type(path)~='string' or path=='' or type(sourcePath)~='string' then return nil,'invalidItem' end
+    local key=R.key(weapon)
+    if not key or weapon==base or not awaited(player,weapon,worldTarget) then return nil,'notInInventory' end
+    local plan,reason=sourcePlan(player,base,sourcePath,id,expected,keep)
+    if not plan then return nil,reason end
+    local old=weaponBranch(weapon,path)
+    if not old or old.root and not old.row then return nil,'invalidItem' end
+    local sig=old.row and sourceSignature(old.row,old.branch) or ''
+    if sig~=(targetSignature or '') then return nil,'invalidItem' end
+    local selected=selectPaths(old.branch,retain or '')
+    if not selected then return nil,'invalidItem' end
+    local tree=C.copy(old.tree)
+    local freed={}
+    plan.detach={}
+    local displaced={}
+    if old.root then
+        local allowed
+        allowed,reason=R.canRemove(player,weapon,path,true,worldTarget)
+        if not allowed then return nil,reason end
+        for _,child in ipairs(C.children(tree,path)) do
+            local rel=child:sub(#path+2)
+            if not selected[rel] then
+                plan.detach[#plan.detach+1]=old.parts[child]
+                freed[child],tree[child],displaced[rel]=true,nil,old.branch[rel]
+            end
+        end
+        plan.detach[#plan.detach+1]=old.root
+        freed[path]=true
+        -- Descendants whose parent stayed on the target become separate modules.
+        local below,roots={},{}
+        for rel,row in pairs(displaced) do
+            local ancestor=C.parent(rel)
+            while ancestor~='' and displaced[ancestor] do ancestor=C.parent(ancestor) end
+            if ancestor=='' then below[rel]=row else roots[rel]=row end
+        end
+        plan.returned={}
+        -- A detached subtree below a retained parent has a nonempty relative prefix.
+        for rel,row in pairs(roots) do
+            if not roots[C.parent(rel)] then
+                local _,desc=Assembly.split(roots,rel)
+                local item=makeModule(row,desc)
+                if not item then return nil,'missingLooseItem' end
+                plan.returned[#plan.returned+1]=item
+            end
+        end
+        local previous=makeModule(old.row,below)
+        if not previous then return nil,'missingLooseItem' end
+        plan.returned[#plan.returned+1]=previous
+    else
+        plan.returned={}
+    end
+    tree[path]=plan.row.tpl
+    for relative,child in pairs(plan.kept) do
+        local target=path..'/'..relative
+        if tree[target] then return nil,'occupied' end
+        tree[target]=child.tpl
+    end
+    local valid
+    valid,reason=C.validate(key,tree)
+    if not valid then return nil,reason end
+    local inv=player:getInventory()
+    for _,item in ipairs(plan.returned) do
+        if inv.isItemAllowed and not inv:isItemAllowed(item) then return nil,'containerRejected' end
+    end
+    local remaining={}
+    for _,entry in ipairs(old.entries) do if not freed[entry.path] then remaining[#remaining+1]=entry end end
+    plan.available,plan.tree=remaining,tree
+    return plan
+end
+
+function R.canPresetSource(player,weapon,base,path,sourcePath,id,expected,keep,target,retain,worldTarget)
+    local plan,reason=transferPlan(player,weapon,base,path,sourcePath,id,expected,keep,target,retain,worldTarget)
+    if not plan then return false,reason end
+    return true,nil,plan.tree,plan.info
+end
+
+function R.canInstallFromSource(player,weapon,base,path,sourcePath,id,expected)
+    return R.canPresetSource(player,weapon,base,path,sourcePath,id,expected,nil,'')
+end
+
+local function detachList(player,weapon,parts)
+    for _,part in ipairs(parts) do
+        weapon:detachWeaponPart(player,part,false)
+        if weapon:getAllWeaponParts():contains(part) then error('detach rejected') end
+    end
+end
+
+local function restoreList(player,weapon,parts)
+    for i=#parts,1,-1 do
+        local part=parts[i]
+        if not weapon:getAllWeaponParts():contains(part) then weapon:attachWeaponPart(player,part,false) end
+    end
+end
+
+local function restoreHeld(player,primary,secondary)
+    if primary and not player:getPrimaryHandItem() then player:setPrimaryHandItem(primary) end
+    if secondary and not player:getSecondaryHandItem() then player:setSecondaryHandItem(secondary) end
+end
+
+function R.presetSource(player,weapon,base,path,sourcePath,id,expected,keep,target,retain,worldTarget)
+    local plan,reason=transferPlan(player,weapon,base,path,sourcePath,id,expected,keep,target,retain,worldTarget)
+    if not plan then return false,reason end
+    if worldTarget and not R.fitsInPlace(player,weapon,base,0) then return false,'containerRejected' end
+    local part=makeModule(plan.row,plan.kept)
+    local installed=part and installParts(part,path,plan.available)
+    if not installed then return false,'missingNativeAlias' end
+    local original=Assembly.children(base)
+    local primary,secondary=player:getPrimaryHandItem(),player:getSecondaryHandItem()
+    local held,donorHeld=inHands(player,weapon),plan.removed and inHands(player,base)
+    local inv=player:getInventory()
+    local added={}
+    local function place(holder,item)
+        added[#added+1]={holder=holder,item=item}
+        holder:AddItem(item)
+        if not holder:contains(item) then error('container rejected attachment') end
+    end
+    local ok,err=pcall(function()
+        if plan.removed then detachList(player,base,plan.removed)
+        elseif plan.rootLoose then
+            plan.holder:Remove(base)
+            if plan.holder:contains(base) then error('source removal rejected') end
+        else Assembly.write(base,plan.remaining) end
+        detachList(player,weapon,plan.detach)
+        attachParts(player,weapon,installed)
+        R.refresh(weapon,player)
+        if plan.removed then R.refresh(base,player) end
+        for _,item in ipairs(plan.extras) do
+            if plan.holder.hasRoomFor and not plan.holder:hasRoomFor(player,item) then error('source container full') end
+            place(plan.holder,item)
+        end
+        for _,item in ipairs(plan.returned) do place(inv,item) end
+    end)
+    if not ok then
+        for i=#added,1,-1 do
+            local entry=added[i]
+            if entry.holder:contains(entry.item) then entry.holder:Remove(entry.item) end
+        end
+        detachParts(player,weapon,installed)
+        restoreList(player,weapon,plan.detach)
+        if plan.removed then
+            restoreList(player,base,plan.removed)
+            pcall(R.refresh,base,player)
+        elseif plan.rootLoose then
+            if not plan.holder:contains(base) then plan.holder:AddItem(base) end
+        else Assembly.write(base,original) end
+        pcall(R.refresh,weapon,player)
+        restoreHeld(player,primary,secondary)
+        print('[TW] Attachment transfer rolled back: '..tostring(err))
+        return false,'nativeApplyFailed'
+    end
+    if plan.rootLoose then
+        if sendRemoveItemFromContainer then sendRemoveItemFromContainer(plan.holder,base) end
+    elseif plan.removed and R.inInventory(player,base) then sync(player,base,donorHeld)
+    else R.syncSource(player,base) end
+    for _,entry in ipairs(added) do
+        if sendAddItemToContainer then sendAddItemToContainer(entry.holder,entry.item) end
+    end
+    if worldTarget and not R.inInventory(player,weapon) then R.syncSource(player,weapon) else sync(player,weapon,held) end
+    return true
+end
+
+function R.installFromSource(player,weapon,base,path,sourcePath,id,expected)
+    return R.presetSource(player,weapon,base,path,sourcePath,id,expected,nil,'')
 end
 
 function R.canRemove(player,weapon,path,branch,transfer)
@@ -619,38 +1150,52 @@ local function looseCopy(part)
     return result
 end
 
-function R.remove(player,weapon,path,branch)
-    local valid,reason=R.canRemove(player,weapon,path,branch)
+function R.remove(player,weapon,path,branch,preserve,fromContainer)
+    local valid,reason=R.canRemove(player,weapon,path,branch,fromContainer)
     if not valid then return false,reason end
     local held=inHands(player,weapon)
+    local primary,secondary=player:getPrimaryHandItem(),player:getSecondaryHandItem()
     local tree,_,parts=R.read(weapon)
     local order={path}
     if branch then order=select(2,C.removeBranch(R.key(weapon),tree,path)) end
-    local removed,returned={},{}
+    local removed,returned,children={}, {}, {}
     for _,p in ipairs(order) do
-        local copy=looseCopy(parts[p])
-        if not copy then return false,'missingLooseItem' end
-        returned[#returned+1]=copy
+        if preserve and p~=path then
+            local row=Assembly.record(parts[p])
+            if not row then return false,'unknownPart' end
+            children[p:sub(#path+2)]=row
+        else
+            local copy=looseCopy(parts[p])
+            if not copy then return false,'missingLooseItem' end
+            returned[#returned+1]=copy
+        end
         removed[#removed+1]=parts[p]
     end
+    if preserve then Assembly.write(returned[1],children) end
+    local inv=player:getInventory()
+    for _,item in ipairs(returned) do
+        if inv.isItemAllowed and not inv:isItemAllowed(item) then return false,'containerRejected' end
+    end
     local applied,err=pcall(function()
-        for _,part in ipairs(removed) do weapon:detachWeaponPart(player,part,false) end
+        detachList(player,weapon,removed)
         R.refresh(weapon,player)
+        for _,item in ipairs(returned) do
+            inv:AddItem(item)
+            if not inv:contains(item) then error('return rejected') end
+        end
     end)
     if not applied then
-        for _,part in ipairs(removed) do
-            if not weapon:getAllWeaponParts():contains(part) then weapon:attachWeaponPart(player,part,false) end
-        end
+        for _,item in ipairs(returned) do if inv:contains(item) then inv:Remove(item) end end
+        restoreList(player,weapon,removed)
         pcall(R.refresh,weapon,player)
+        restoreHeld(player,primary,secondary)
         print('[TW] Removal rolled back: '..tostring(err))
         return false,'nativeApplyFailed'
     end
-    local inv=player:getInventory()
     for _,item in ipairs(returned) do
-        inv:AddItem(item)
         if sendAddItemToContainer then sendAddItemToContainer(inv,item) end
     end
-    sync(player,weapon,held)
+    if fromContainer and not R.inInventory(player,weapon) then R.syncSource(player,weapon) else sync(player,weapon,held) end
     return true
 end
 
@@ -684,11 +1229,11 @@ function R.takeApart(player,weapon)
     return #returned
 end
 
-function R.canReplace(player,weapon,part,path,transfer)
+function R.canReplace(player,weapon,part,path,transfer,partTransfer)
     local key=R.key(weapon)
     if not key or not part then return false,'invalidItem' end
     if not awaited(player,weapon,transfer) then return false,'notInInventory' end
-    local ok,reason,meta=loose(player,weapon,part)
+    local ok,reason,meta=loose(player,weapon,part,partTransfer)
     if not ok then return false,reason end
     local tree,entries=R.read(weapon)
     local nextTree
@@ -737,6 +1282,115 @@ function R.replace(player,weapon,part,path)
     return true
 end
 
+function R.canReplaceAssembly(player,weapon,part,path,weaponTransfer,partTransfer,world)
+    local valid,reason=R.canRemove(player,weapon,path,true,weaponTransfer)
+    if not valid then return false,reason end
+    local ok,meta
+    ok,reason,meta=loose(player,weapon,part,partTransfer,world)
+    if not ok then return false,reason end
+    if not Assembly.template(part) then return false,'unknownPart' end
+    local key=R.key(weapon)
+    local tree=R.tree(weapon)
+    local children=Assembly.children(part)
+    local target
+    if children then
+        target=C.removeBranch(key,tree,path)
+        target[path]=meta.tpl
+        for relative,row in pairs(children) do target[path..'/'..relative]=row.tpl end
+        ok,reason=C.validate(key,target)
+        if not ok then return false,reason end
+    elseif tree[path]==meta.tpl then
+        target=tree
+    else
+        target,reason=C.swap(key,tree,path,meta.tpl)
+        if not target then return false,reason end
+    end
+    return true,nil,target
+end
+
+-- Manual replacement uses the selected instance. An empty replacement inherits
+-- compatible children, while a packed replacement keeps its own children.
+function R.replaceAssembly(player,weapon,part,path,expectedID,world)
+    local valid,reason,target=R.canReplaceAssembly(player,weapon,part,path,world,world,world)
+    if not valid then return false,reason end
+    local tree,entries,parts=R.read(weapon)
+    if not (parts[path] and parts[path]:getID()==expectedID) then return false,'invalidItem' end
+    local order=C.children(tree,path)
+    order[#order+1]=path
+    local packed=Assembly.children(part)
+    local removed,removedAt,remaining,returned={},{},{},{}
+    local previous=looseCopy(parts[path])
+    if not previous then return false,'missingLooseItem' end
+    local previousChildren={}
+    for _,child in ipairs(order) do
+        if child==path or packed or target[child]~=tree[child] then
+            removed[#removed+1]=parts[child]
+            removedAt[child]=true
+            if child~=path then
+                if packed then
+                    local row=Assembly.record(parts[child])
+                    if not row then return false,'unknownPart' end
+                    previousChildren[child:sub(#path+2)]=row
+                else
+                    local looseChild=looseCopy(parts[child])
+                    if not looseChild then return false,'missingLooseItem' end
+                    returned[#returned+1]=looseChild
+                end
+            end
+        end
+    end
+    Assembly.write(previous,previousChildren)
+    returned[#returned+1]=previous
+    for _,entry in ipairs(entries) do
+        if not removedAt[entry.path] then remaining[#remaining+1]=entry end
+    end
+    local installed=installParts(part,path,remaining)
+    if not installed then return false,'missingNativeAlias' end
+    if world then
+        local freed=0
+        for _,old in ipairs(removed) do freed=freed+old:getActualWeight() end
+        if not R.fitsInPlace(player,weapon,part,freed) then return false,'containerRejected' end
+    end
+    local holder=part:getContainer()
+    local inv=player:getInventory()
+    if not holder or not holder:contains(part) then return false,'notInInventory' end
+    for _,item in ipairs(returned) do
+        if inv.isItemAllowed and not inv:isItemAllowed(item) then return false,'notInInventory' end
+    end
+    local held=inHands(player,weapon)
+    local primary,secondary=player:getPrimaryHandItem(),player:getSecondaryHandItem()
+    local applied,err=pcall(function()
+        detachList(player,weapon,removed)
+        attachParts(player,weapon,installed)
+        R.refresh(weapon,player)
+        holder:Remove(part)
+        if holder:contains(part) then error('source removal rejected') end
+        for _,item in ipairs(returned) do
+            inv:AddItem(item)
+            if not inv:contains(item) then error('return rejected') end
+        end
+    end)
+    if not applied then
+        for _,item in ipairs(returned) do if inv:contains(item) then inv:Remove(item) end end
+        if not holder:contains(part) then holder:AddItem(part) end
+        detachParts(player,weapon,installed)
+        for i=#removed,1,-1 do
+            local item=removed[i]
+            if not weapon:getAllWeaponParts():contains(item) then weapon:attachWeaponPart(player,item,false) end
+        end
+        pcall(R.refresh,weapon,player)
+        restoreHeld(player,primary,secondary)
+        print('[TW] Assembly replacement rolled back: '..tostring(err))
+        return false,'nativeApplyFailed'
+    end
+    if sendRemoveItemFromContainer then sendRemoveItemFromContainer(holder,part) end
+    if sendAddItemToContainer then
+        for _,item in ipairs(returned) do sendAddItemToContainer(inv,item) end
+    end
+    if world and not R.inInventory(player,weapon) then R.syncSource(player,weapon) else sync(player,weapon,held) end
+    return true
+end
+
 -- Debug/QA only: change the inserted magazine type the way a reload would.
 -- Gunworks keeps an inserted magazine as type + rounds; rounds above the new
 -- capacity are dropped.
@@ -776,6 +1430,7 @@ function R.debugApplyPreset(player,weapon,name)
     if C.isClip(preset.mod_magazine) and preset.mod_magazine~=current then R.debugSetMagazine(weapon,preset.mod_magazine)
     elseif not C.isClip(preset.mod_magazine) and C.isClip(current) then
         -- A built-in magazine (SKS/Mosin box) replaces the inserted one: unload it first.
+        clearSavedMagazine(weapon)
         weapon:setContainsClip(false)
         weapon:setCurrentAmmoCount(0)
         Magazine.manageMagazineAttachment(weapon)
@@ -831,6 +1486,7 @@ function R.applyTree(weapon,tree)
         weapon:setContainsClip(true)
         Magazine.manageMagazineAttachment(weapon,full)
     else
+        clearSavedMagazine(weapon)
         weapon:setContainsClip(false)
         Magazine.manageMagazineAttachment(weapon)
     end
@@ -872,7 +1528,7 @@ end
 
 -- Render-only path for weapons the local client just sees (other players,
 -- slung or world items). Stats and hands are left to the owner.
--- Bug wave 324 (24.10.2026, item 4): ground is set for a weapon on the ground (TW_RenderWatch); true is returned when
+-- Ground is set for a weapon on the ground (TW_RenderWatch); true is returned when
 -- the drawn assembly was rebuilt (the caller drops the engine's cached ground render of the earlier look). A ground
 -- weapon without a free copy stays uncached and is asked again by the next ground pass.
 function R.ensureVisible(weapon,ground)
@@ -882,18 +1538,18 @@ function R.ensureVisible(weapon,ground)
         return stale
     end
     if isServer() or not R.isWeapon(weapon) then return false end
+    reconcileMagazineAttachment(weapon,false)
     local fingerprint=R.fingerprint(weapon)
     if R.cache[weapon]~=fingerprint or not Render.current(weapon) then
         if not R.applyRender(weapon,ground) then return false end
-        R.cache[weapon]=fingerprint
+        R.cache[weapon]=R.fingerprint(weapon)
         return true
     end
     Render.touch(weapon)
     return false
 end
 
--- FB4 (19.10.2026, user's item 9: "switching the magnification of thermal sights jerks the hands, the picture loses
--- the thermal effect for a second"): a sight mode with its own mesh state (FLIR RS-32, REAP-IR...) changed the
+-- A sight mode with its own mesh state (FLIR RS-32, REAP-IR...) changed the
 -- fingerprint, and the full refresh re-created the hand models (resetEquippedHandsModels): the hands' pose restarted,
 -- for a frame the sight's housing was gone and the scope picture lost its pairing. A change of mode states only
 -- (parts, routes and range states unchanged) of the weapon in the hands replaces just the changed part models in the
@@ -925,7 +1581,7 @@ function R.preloadStates(weapon)
     Render.preloadStates(entries,TWZB.preloadPartModel)
 end
 
--- W9 item 16: cheap hand-model anchor / stale-copy check for the weapon held in hands.
+-- Cheap hand-model anchor / stale-copy check for the weapon held in hands.
 -- Runs TWZB.handModelState only when the held item, sprite, fingerprint or pool slot changed,
 -- or once per HAND_CHECK_TICKS (~1 s at 60 FPS); never rebuilds hands on a timer or on 'foreign'.
 local HAND_CHECK_TICKS=60
@@ -933,9 +1589,9 @@ local HAND_RESET_COOLDOWN_MS=3000
 R.handResetAt=setmetatable({},{__mode='k'})
 R.handRepaired=setmetatable({},{__mode='k'})
 R.handWatch=setmetatable({},{__mode='k'})
-R.handSettling=setmetatable({},{__mode='k'}) -- W9-anchorsqa
+R.handSettling=setmetatable({},{__mode='k'})
 
--- W9-anchorsqa: IsoGameCharacter.setPrimaryHandItem fires OnEquipPrimary before resetEquippedHandsModels(),
+-- IsoGameCharacter.setPrimaryHandItem fires OnEquipPrimary before resetEquippedHandsModels,
 -- and resetEquippedHandsModels() defers rebuilding primaryHandModel via ModelManager.ResetEquippedNextFrame
 -- until ModelManager.update() after OnPlayerUpdate. Skip checkHandModel on the equip event and while settling.
 local function canCheckHandModel(player,equipEvent)
@@ -989,7 +1645,7 @@ local function checkHandModel(player,weapon,fingerprint)
             logHandRepair(weapon,'own-missing',sprite,detail)
         end
     elseif state=='stale' then
-        -- W9-anchorsqa: confirm 'stale' for the same weapon and root on two checks >= 1 tick apart;
+        -- Confirm 'stale' for the same weapon and root on two checks >= 1 tick apart;
         -- watch.staleWeapon schedules the confirmation check on the next tick instead of waiting 60 ticks.
         local detail=zb.handModelDetail and zb.handModelDetail(player) or nil
         local text=detail~=nil and tostring(detail) or ''
@@ -1021,7 +1677,7 @@ local function checkHandModel(player,weapon,fingerprint)
     end
 end
 
-function R.update(player,weapon,equipEvent) -- W9-anchorsqa
+function R.update(player,weapon,equipEvent)
     local primary=player and player:getPrimaryHandItem()
     local primaryOurs=R.isWeapon(primary) or (primary~=nil and TWLaunchers~=nil and TWLaunchers.hostKey(primary)~=nil)
     if not weapon and player then
@@ -1046,12 +1702,18 @@ function R.update(player,weapon,equipEvent) -- W9-anchorsqa
         end
         return
     end
+    local reloading=player and player.getVariableString
+        and (player:getVariableString('isLoading')=='true' or player:getVariableString('isUnloading')=='true')
+    if not reloading or equipEvent then
+        reconcileMagazineAttachment(weapon,equipEvent or not R.stateless[weapon] or not weapon:getModData().TW)
+    end
     local fingerprint=R.fingerprint(weapon)
-    if R.cache[weapon]~=fingerprint or not Render.current(weapon) then
+    if R.cache[weapon]~=fingerprint or not Render.current(weapon) or not R.stateless[weapon] or not weapon:getModData().TW then
         local swapped=Render.current(weapon) and R.swapStates(player,weapon)
         if swapped=='wait' then Render.touch(weapon);return end
         if swapped~='done' then
             R.refresh(weapon,player)
+            fingerprint=R.fingerprint(weapon)
             R.stateless[weapon]=R.fingerprint(weapon,true)
             R.preloadStates(weapon)
         end
@@ -1071,8 +1733,13 @@ end
 
 Stats.RegisterModifierLayer('TarkovVanillaAssembly',R.modifiers,{AimingTime=true,RecoilDelay=true,SoundRadius=true,SoundVolume=true,SwingSound=true,
     MaxRange=true,MaxAmmo=true,HitChance=true},R.isWeapon)
--- W9-anchorsqa: arm equip settling on OnEquipPrimary/Secondary and skip synchronous checkHandModel.
--- Player report of 03.11.2026 (MP: frame drops while someone shoots): on a client another player's equip (EquipPacket:
+if Stats.RegisterRestoreHandler then
+    Stats.RegisterRestoreHandler('TarkovVanillaMagazine',function(weapon)
+        if weapon and R.key(weapon) then R.syncMagazine(weapon) end
+    end)
+end
+-- Arm equip settling on OnEquipPrimary/Secondary and skip synchronous checkHandModel.
+-- (MP: frame drops while someone shoots): on a client another player's equip (EquipPacket:
 -- a new copy of the weapon with all its parts) ran the owner's full refresh - stats, validation, the hands rebuilt once
 -- more. It gets the render-only path its other appearances get (TW_RenderWatch): stats and hands are the owner's.
 local function onEquip(player,weapon)

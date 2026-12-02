@@ -1,13 +1,13 @@
 local N=require('TW/ShotOwnerNet')
 local Identity=require('TW/ShotIdentity')
--- W11 hostauth: without a ready server owner the shooters' clients fly their rounds and this server checks them.
+-- Without a ready server owner the shooters' clients fly their rounds and this server checks them.
 local Authority=require('TW_ShotAuthority')
 local peers=setmetatable({},{__mode='k'})
 local armed=setmetatable({},{__mode='k'})
 local function reply(player,command,args) sendServerCommand(player,N.module,command,args) end
 local warned=false
 -- The dedicated companion's Java (EscapeFromZomboidFirearmsServer). Without it (or with its live owner not ready) a live
--- request is answered Authority: the shooter's client flies the round and TW_ShotAuthority checks it (W11 hostauth).
+-- request is answered Authority: the shooter's client flies the round and TW_ShotAuthority checks it.
 local function serverCall(name,...)
     local api=rawget(_G,'ShotServerLua')
     if type(api)~='table' or not api[name] then return nil end
@@ -29,10 +29,10 @@ end
 local function status()
     return tostring(serverCall('status') or 'ready=false live=false reason=dedicated-module-absent')
 end
--- W10 srvlive (user 27.10.2026): a server flies Live without the admin doing anything. The sandbox default stays
+-- A server flies Live without the admin doing anything. The sandbox default stays
 -- Shadow; the first start of a settings name turns its Shadow into Live once and saves the settings; the marker file
 -- (Zomboid/Lua, one line per settings name) records that first start. A value chosen after that, and Off at any time,
--- is the admin's and is kept. W11 hostauth (user 28.10.2026): on every server, the mod's Java or not - without it the
+-- is the admin's and is kept. hostauth: on every server, the mod's Java or not - without it the
 -- shooters' clients fly their rounds and the server checks them, so neither the module nor its Java is required.
 N.serverMod='EscapeFromZomboidFirearmsServer'
 N.marker='EscapeFromZomboidFirearms_ServerBallistics.txt'
@@ -54,14 +54,18 @@ function N.notice(mode)
     for _,key in ipairs(N.javaFeatures) do lines[#lines+1]=key end
     return lines
 end
--- The server console line of a Live setting without the mod's Java (client-flown, server-checked): printed when the
--- state changes.
+-- Report Observation and Live without server Java when the mode or available modules change.
 local consoleState
 local function console(mode)
     local java,module=N.serverJava(),N.serverModule()
-    local state=tostring(N.live(mode))..'|'..tostring(java)..'|'..tostring(module)
+    local state=tostring(mode)..'|'..tostring(java)..'|'..tostring(module)
     if state==consoleState then return end
     consoleState=state
+    if mode==N.SHADOW then
+        print('[TW-SHOT-MP] Server ballistics is Observation (2). Viewpoint or Project Zomboid resolves the shots. '
+            ..'Select Live (3 or 4) under EFZ ballistics for EFZ hit zones and Real Limbs integration.')
+        return
+    end
     if not N.live(mode) or java then return end
     if module then
         print('[TW-SHOT-MP] Server ballistics is Live; the server module '..N.serverMod..' runs no Java on this server'
@@ -95,7 +99,16 @@ function N.serverDefault()
     else
         N.defaultResult='first-start'
         if before==N.SHADOW then
-            option:setValue(N.LIVE);options:toLua();options:saveServerLuaFile(name)
+            option:setValue(N.LIVE)
+            local ok,saved=pcall(options.saveServerLuaFile,options,name)
+            if not ok or saved~=true then
+                option:setValue(before)
+                N.defaultResult='save-failed'
+                print('[TW-SHOT-MP] server ballistics "'..name..'": could not save Live; keeping Observation and retrying on next start'
+                    ..(ok and '' or ': '..tostring(saved)))
+                return N.defaultResult
+            end
+            options:toLua()
             N.defaultResult='migrated'
         end
         local writer=getFileWriter(N.marker,true,true)
@@ -118,7 +131,7 @@ end
 -- native packet (TW/AmmoKind). The two copies part when the server's changes alone: a found magazine without a Gunworks
 -- list after a magazine of another kind (only the server runs ISInsertMagazine.loadAmmo and its TW/AmmoKind restore), or a
 -- server load (the client restores its copy itself). The client then kept its round until the weapon was re-equipped and
--- the server refused the whole magazine (a player's report of 04.11.2026). So the shooter hears this copy's round whenever
+-- the server refused the whole magazine. So the shooter hears this copy's round whenever
 -- it changes, when the weapon comes to the hand and after a refused round, by Gunworks' own answer. When its list names
 -- another round, the client's next shot tells the server through Ammo.AmmoProfileSetter, as for every change of round.
 local told=setmetatable({},{__mode='k'})
@@ -177,10 +190,10 @@ Events.OnClientCommand.Add(function(module,command,player,args)
         if type(args.challenge)~='string' or #args.challenge<1 or #args.challenge>128
             or type(args.shot)~='number' or args.shot%1~=0 or args.shot<0 or args.shot>255 then return end
         if not N.live(mode) then
-            peer.hello=false;Authority.reset(player);reply(player,'Baseline',{reason=status()});return
+            peer.hello=false;Authority.reset(player);reply(player,'Baseline',{reason=status(),challenge=args.challenge});return
         end
         if serverCall('ready')~=true then
-            -- W11 hostauth: no ready server owner (no Java of the mod here, or its live owner failed): the shooter's
+            -- No ready server owner (no Java of the mod here, or its live owner failed): the shooter's
             -- client flies its rounds; a repeated challenge keeps the epoch, a new one opens the next.
             peer.hello=false;reply(player,'Authority',Authority.hello(player,args.challenge,mode));return
         end
@@ -188,7 +201,7 @@ Events.OnClientCommand.Add(function(module,command,player,args)
         if peer.hello and peer.challenge==args.challenge and peer.payload then reply(player,'Wire',{payload=peer.payload});return end
         armed[player]=nil;arm(player)
         local payload=serverCall('hello',player,args.challenge,args.shot)
-        if not N.payload({payload=payload}) then peer.hello=false;reply(player,'Baseline',{reason='server-handshake-refused'});return end
+        if not N.payload({payload=payload}) then peer.hello=false;reply(player,'Baseline',{reason='server-handshake-refused',challenge=args.challenge});return end
         peer.hello=true;peer.challenge=args.challenge;peer.payload=payload
         reply(player,'Wire',{payload=payload});N.active=true;return
     end
@@ -200,7 +213,7 @@ Events.OnClientCommand.Add(function(module,command,player,args)
     if command~='Wire' or not N.payload(args) then return end
     -- An intent with no stream behind it: this server forgot the shooter (a respawn is a new IsoPlayer, a closed native
     -- window ends the stream) and the client does not know. Without an answer it claims every round, and each stays PZ's
-    -- own until the player reconnects (188 rounds of a player's log of 04.11.2026). Its next Hello opens a new epoch.
+    -- own until the player reconnects (188 rounds of). Its next Hello opens a new epoch.
     if not peer.hello or serverCall('streaming',player)~=true then
         peer.hello=false;reply(player,'Rehello',{reason='stream-lost'});return
     end

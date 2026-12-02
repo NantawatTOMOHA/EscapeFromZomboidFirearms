@@ -8,7 +8,7 @@ import java.lang.reflect.Method;
  * OldPoint (Workshop 3815999052, mod id OldPoint, version 0.6.151, requires Viewpoint) draws a rotating overhead camera
  * for Viewpoint: it keeps Viewpoint's own view flags and overrides the camera (viewpoint.camera.CameraView.place,
  * viewpoint.input.Camera.eye/direction), so Viewpoint can report first person while the world is drawn from above.
- * W11 oldpoint (the user, 29.10.2026: "with OldPoint the aim marker does not appear"): every first-person-only rule of
+ * Every first-person-only rule of
  * the mod (the eye pose, the ADS camera narrowing, the hidden crosshair dot and aim ring, the sight pictures, the
  * bore-aligned shot) must stand down there exactly as in Viewpoint's third person. OldPoint publishes the state
  * itself - public static oldpoint.viewpoint.Bridge.topDownActive(), the same call its own Lua uses through the
@@ -24,7 +24,7 @@ public final class OldPointCompat {
     public static volatile long reads, overheadReads, errors;
     public static volatile String status = "unchecked";
 
-    /** QA (W11 oldpoint, A/B in one run): 0 follows OldPoint, 1 reports its overhead, -1 ignores it (the code before W11). */
+    /** QA (oldpoint, A/B in one run): 0 follows OldPoint, 1 reports its overhead, -1 ignores it (the code before this change). */
     static volatile int qaForce;
 
     private static volatile boolean detected;
@@ -180,13 +180,13 @@ public final class OldPointCompat {
         return aimStatus;
     }
 
-    /** QA: 0 follows OldPoint, 1 reports its overhead, -1 ignores it (the behaviour before W11 oldpoint). Returns the mode. */
+    /** QA: 0 follows OldPoint, 1 reports its overhead, -1 ignores it (the behaviour before this change oldpoint). Returns the mode. */
     public static int qaForce(int mode) {
         qaForce = mode == 1 ? 1 : mode < 0 ? -1 : 0;
         return qaForce;
     }
 
-    /** QA (02.11.2026): OldPoint's own "cursor over the UI" flag (Pointer.overUI), which hides its overhead aim. */
+    /** QA: OldPoint's own "cursor over the UI" flag (Pointer.overUI), which hides its overhead aim. */
     public static String qaOverUI() {
         try {
             Class<?> pointer = Class.forName("oldpoint.viewpoint.Pointer", false, OldPointCompat.class.getClassLoader());

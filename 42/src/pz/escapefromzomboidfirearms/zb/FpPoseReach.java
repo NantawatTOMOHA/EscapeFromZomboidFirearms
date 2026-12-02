@@ -47,7 +47,7 @@ final class FpPoseReach {
     }
 
     /** Spine1 and its upper-body descendants turned about the eye by angle along the look's
-     * upward rotation (FB1: looking up, the PZ torso does not pitch, the weapon at the eye rises
+     * upward rotation (looking up, the PZ torso does not pitch, the weapon at the eye rises
      * out of the support arm's reach and the twist budget alone tore the shoulders; Tarkov's
      * first-person arms follow the camera). The head stays (counter-rotation driver), as in body(). */
     static double[][] pitch(double[][] model, FpPose.Skeleton s, double[] up, double[] eye, double angle) {

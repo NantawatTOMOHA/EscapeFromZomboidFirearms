@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="fdf68e35-950f-5c49-b245-799c7a24c04b">
+	<m_Name>TWInspect_eft1x_type20_Inspect6_TW_Contact_P074</m_Name>
+	<m_AnimName>TWInspect_eft1x_type20_Inspect6_TW_Contact_P074</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:type20:Inspect6</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P074</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>false</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="999e2b7e-72fe-5870-a25a-76788da0541e"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.03812</m_TimePc><m_ParameterValue>eft1x:type20:Inspect6|1|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="1aea46fd-7f0a-5f6b-8e83-92e15971131f"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.874287</m_TimePc><m_ParameterValue>eft1x:type20:Inspect6|2|SndHandOn</m_ParameterValue></m_Events>
+	<m_Events x_name="60b409d1-3395-5fa5-bb03-f9a5b7084b94"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:type20:Inspect6</m_ParameterValue></m_Events>
+</animNode>

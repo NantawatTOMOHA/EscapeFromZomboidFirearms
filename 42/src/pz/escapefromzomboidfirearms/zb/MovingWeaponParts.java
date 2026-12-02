@@ -216,11 +216,26 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
                 if (item.getCurrentAmmoCount() == 0) { s.open = w.boltCatch(); s.pending = false; }
                 else if (r.frame > s.pendingFrame + 3) s.pending = false;
             }
-            ModelInstance root = c.primaryHandModel;
-            String sprite = item.getWeaponSprite();
-            if (sprite != null && root != null && root.modelScript != null && sprite.equals(root.modelScript.getScriptObjectFullType()))
-                install(root, w, snowShader(root));
+            installHeld(c, r);
         } catch (Throwable e) { reject(c, null, "update", e); }
+    }
+
+    /** Cartridge props rebuild both hands after OnTick. Split the new rifle model before it can render closed. */
+    static synchronized void handsBuilt(IsoGameCharacter c) {
+        if (!enabled) return;
+        Request r = requests.get(c);
+        if (r == null || c.getPrimaryHandItem() != r.item || !BOLT_OPEN_ROUND_KEYS.contains(r.weapon.key())) return;
+        State state = states.get(r.item);
+        if (!safeVarBool(c, "isLoading") && (state == null || !state.reloadOpen)) return;
+        try { installHeld(c, r); }
+        catch (Throwable e) { reject(c, null, "hands built", e); }
+    }
+
+    private static void installHeld(IsoGameCharacter c, Request r) {
+        ModelInstance root = c.primaryHandModel;
+        String sprite = r.item.getWeaponSprite();
+        if (sprite != null && root != null && root.modelScript != null && sprite.equals(root.modelScript.getScriptObjectFullType()))
+            install(root, r.weapon, snowShader(root));
     }
 
     private static Map<String, Binding> bindings(KahluaTable table) {
@@ -270,7 +285,7 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
     }
 
     /**
-     * Immersive Snow compatibility (bug wave W7, 25.10.2026): while the snow mod draws its copy of our root model
+     * Immersive Snow compatibility: while the snow mod draws its copy of our root model
      * (an isnow_item_&lt;stage&gt; shader), the split receiver and its moving parts must be loaded with that same shader,
      * or the drawn receiver loses the snow the mod put on the rest of it.
      */
@@ -459,26 +474,28 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
      * clip (the MP5's and the AK-50's checks keep it at the feed, 4.4 and 10.6 cm off, and bring it within ROUND_MAX of
      * the chamber while the action is open). Not a check: a charge draws it 7.7 cm, a feed brings a round from the
      * magazine (it starts 4-8 cm off and ends in the chamber), a hand loading or unloading carries one 22-73 cm, and the
-     * MCX's .300 clips hold it 1.33 cm aside of the 5.56 idle.
+     * MCX's .300 clips hold it 1.33 cm aside of the 5.56 idle. The RPD's fire and the SKS's magazine clips draw it 6.1-6.5 cm,
+     * which is why a named check alone may go past ROUND_MAX (ROUND_CHECK_MAX, checkCarriesRound).
      */
     static final double ROUND_START = .001 * GripIK.U, ROUND_MIN = .0005 * GripIK.U, ROUND_MAX = .06 * GripIK.U, ROUND_AXIAL = .9;
+    static final double ROUND_CHECK_MAX = .065 * GripIK.U;
     public static long chamberMoves, transfers;
     /** QA: how far the last chamber check carried the round from the chamber (cm, the weapon's frame). */
     public static double chamberCm;
-    /** QA: the node whose track carried it (patron_in_weapon: the round's own curve; a bolt: FB5's stand-in). */
+    /** QA: the node whose track carried it (patron_in_weapon: the round's own curve; a bolt:  stand-in). */
     public static String chamberBone = "";
-    /** QA (wave 1488): the carried round's base (the weapon's model frame, model units) and its weapon's key. */
+    /** QA: the carried round's base (the weapon's model frame, model units) and its weapon's key. */
     public static volatile double[] chamberAt;
     public static volatile String chamberKey = "";
 
     /**
-     * FB5 item 1 (20.10.2026) and wave 1488 (21.10.2026, "the chamber of a loaded weapon is still empty"): the round
+     * The round
      * in the chamber moves with a chamber check as Tarkov moves it. Tarkov's clips animate the round's own node
      * (patron_in_weapon: the AK's check carries it back 2.90 cm, the M4A1's 3.57, the MCX's 3.29, the Glock's 1.61),
      * so it follows that curve of the playing track - this weapon's own clip, or the clip of the family whose hands
      * play (resolve) - as a part on its slot (its attachment placement in the weapon's frame), whenever the clip
      * carries the round (carriesRound). A clip without that curve, or one that brings the round from elsewhere (the
-     * MP5's check starts it 4.4 cm off the chamber), keeps FB5's stand-in on a chamber check: the bolt head, else the
+     * MP5's check starts it 4.4 cm off the chamber), keeps stand-in on a chamber check: the bolt head, else the
      * bolt. Other actions and the fire cycle keep the round in the chamber.
      */
     private static double[] chamberRound(ModelInstance mi, Request r) {
@@ -529,13 +546,26 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
 
     /**
      * The node whose curve carries the round: its own chamber node when the clip carries the round there, else on a
-     * chamber check FB5's stand-in (the bolt head, else the bolt), else none (the round stays in the chamber).
+     * chamber check stand-in (the bolt head, else the bolt), else none (the round stays in the chamber).
      */
     static String roundBone(MovingWeaponPartsData.Weapon w, MovingWeaponPartsData.Track track, String chamber, String action) {
         if (w == null || track == null) return null;
         if (chamber != null && carriesRound(track, chamber)) return chamber;
         if (action == null || !action.contains("check_chamber")) return null;
+        if (chamber != null && checkCarriesRound(track, chamber)) return chamber;
         return w.nodes().containsKey("weapon_bolt_larva") ? "weapon_bolt_larva" : w.nodes().containsKey("weapon_bolt") ? "weapon_bolt" : null;
+    }
+
+    /**
+     * A clip named as a chamber check, past carriesRound: it starts the round in the chamber and draws it up to
+     * ROUND_CHECK_MAX (the TKPD's long 9.3x64 round, 6.3 cm), or opens with it already drawn back and seats it at the end
+     * (the 1.x Saiga-12K's keeps it 4.6-5.3 cm back and ends 0.06 cm from the chamber). The same curves under another
+     * action are a fire cycle or a feed, so only a check may take them.
+     */
+    static boolean checkCarriesRound(MovingWeaponPartsData.Track track, String bone) {
+        double most = track.travel(bone);
+        return most >= ROUND_MIN && most <= ROUND_CHECK_MAX && track.axialShare(bone) >= ROUND_AXIAL
+                && (track.start(bone) <= ROUND_START || track.end(bone) <= ROUND_START);
     }
 
     /** The clip moves the round along the bore as a chamber check does (ROUND_START... above). */
@@ -574,13 +604,20 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
     record Resolved(MovingWeaponPartsData.Track track, String family, MovingWeaponPartsData.Weapon reference) { }
 
     /**
-     * Wave 1488: the first-person track of an action for this weapon. Its own family's clip of that name; else - the
+     * The first-person track of an action for this weapon. Its own family's clip of that name; else - the
      * hands play another family's clip (tools/weapon_inspect.py REFERENCE_TRANSFER: the chamber checks of 107 weapons,
      * the reload sequences of transferred rifles) - that family's track, unless the family keeps its own check clip
      * under that name (an alias: the hands' clip would leave its carrier or slide still). An own track that never
      * moves (an override controller whose curves do not bind to the rig: HK416A5, ADAR, TX-15, Glock 19X) yields to a
      * moving one of the same name. Several owners: the one that moves the most. Null without any.
      */
+    /** A 1.x family's utility clip under the name the accepted families know it by: clip:eft1x:hk416:m4a1_x is clip:m4a1_x. */
+    static String sharedName(String name) {
+        if (!name.startsWith("clip:eft1x:")) return name;
+        int clip = name.indexOf(':', "clip:eft1x:".length());
+        return clip < 0 ? name : "clip:" + name.substring(clip + 1);
+    }
+
     static Resolved resolve(MovingWeaponPartsData data, MovingWeaponPartsData.Weapon w, String name) {
         if (data == null || w == null || name == null) return null;
         Map<String, MovingWeaponPartsData.Track> own = w.family() == null ? null : data.families.get(w.family());
@@ -588,9 +625,10 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
         MovingWeaponPartsData.Track mine = own == null ? null : own.get(alias != null ? alias : name);
         if (mine != null && mine.moving()) return new Resolved(mine, w.family(), null);
         Resolved best = null;
-        for (String family : data.owners.getOrDefault(name, List.of())) {
-            if (family.equals(w.family())) continue;
-            MovingWeaponPartsData.Track t = data.families.get(family).get(name);
+        String shared = sharedName(name);
+        for (String family : data.owners.getOrDefault(shared, List.of())) {
+            if (family.equals(w.family()) || family.startsWith("eft1x:")) continue;
+            MovingWeaponPartsData.Track t = data.families.get(family).get(shared);
             MovingWeaponPartsData.Weapon reference = data.references.get(family);
             if (t != null && reference != null && t.moving() && (best == null || t.motion() > best.track().motion())) {
                 best = new Resolved(t, family, reference);
@@ -654,7 +692,7 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
             if (bd != null) return bd;
         }
         if (pose != null && pose.item == r.item && pose.fpW > .5 && pose.action != null && pose.actionW > 1e-3) {
-            // Wave 1488: a clip of another family (the hands of a REFERENCE_TRANSFER weapon) is that family's track.
+            // A clip of another family (the hands of a REFERENCE_TRANSFER weapon) is that family's track.
             Resolved playing = pose.action.name == null ? null : resolve(data, r.weapon, pose.action.name);
             state.action = pose.action.name; state.u = pose.actionU; state.weight = pose.actionW;
             if (playing != null) {
@@ -948,6 +986,10 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
             return;
         }
 
+        // A missing or low-weight insertion track does not end a loose-round reload.
+        // Keep its last sampled pose until a track returns or the action releases the bolt.
+        if (boltRound && loading && !unloading && !racking && state.reloadOpen && !state.reloadClosing) return;
+
         state.reloadRawClip = "";
         state.reloadLastU = 0;
         if (state.reloadOpen) {
@@ -987,7 +1029,7 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
     }
 
     // A family's track maps are immutable (MovingWeaponPartsData: Map.copyOf, loaded once): its fire and rack
-    // tracks are chosen once per map (performance pass 23.10.2026: the stream, sort and String.matches ran for
+    // tracks are chosen once per map (the stream, sort and String.matches ran for
     // every moving part every frame after the first shot). The same filters and orders choose them.
     private static final Pattern FIRE = Pattern.compile("clip:.*_fire(?:_0)?");
     private static final Pattern RACK = Pattern.compile("clip:.*_(?:reload_charge(?:_to_idle)?(?:_0)?|rechamber(?:_0)?)");
@@ -1236,7 +1278,7 @@ public final class MovingWeaponParts implements WeaponPartTransforms.Source {
         for (WeakReference<ModelInstance> ref : split.children) {
             ModelInstance child = ref.get();
             if (child != null && child.parent == root && root.sub.remove(child)) {
-                // A child the engine already released has no owner left to clear (FB1: the
+                // A child the engine already released has no owner left to clear (: the
                 // weapon switch of a user session reached here with getOwner() == null).
                 Object owner = child.getOwner();
                 if (owner == null) continue;

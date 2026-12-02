@@ -1,20 +1,18 @@
--- A side mouse button raises the weapon from its carry stance and lowers it back in Viewpoint's first
--- person (FB1, the user's item 16, 17.10.2026). The carry stances are TW_TacHoldOverride's
--- (low/high/patrol, the G key and its menu). FB4 (the user's item 2, 19.10.2026): there is no
+-- A bound key or mouse button raises the weapon from its carry stance and lowers it back in Viewpoint's first
+-- person. The carry stances are TW_TacHoldOverride's
+-- (low/high/patrol, the G key and its menu). There is no
 -- "no stance" any more (it played the vanilla pose); a press raises the weapon to Tarkov's
 -- first-person ready over the stance (TWTacHoldOverride.setReady, as after a shot), the next press
 -- lowers it back into the stance. The stance itself stays selected and is never sent or saved here, so
 -- multiplayer approval, the G key and the menu stay its single owners. Viewpoint names the mouse
 -- buttons from 1 (MOUSE4 is its default free look); PZ counts them from 0, so MOUSE5 is button 4.
--- Bug wave 324 (the user's item 2, 24.10.2026: "Viewpoint's free-look key does not work with our mod"; the user had
--- keys.freeLook=MOUSE5, this option's default): while the button is Viewpoint's free-look key (any of its chords, read
--- from Viewpoint.Keys at the press) a press is left to the free look and changes no stance (freeLookSkips).
+-- While the button is Viewpoint's free-look key, read from Viewpoint.Keys at the press,
+-- a press is left to free look and changes no stance (freeLookSkips).
 -- Viewpoint's codes are 10000 + the PZ button (MOUSE5 = 10004 = button 4, as tools/keybind_codes.py).
--- W9-advmove (item 10): a button that is also a vanilla ATTACK key (Melee, Attack - Advanced Movement moves Melee
--- to Mouse 5 on its first run, this option's default) is left to the game too: no shove from a stance press
+-- A button that is also a vanilla ATTACK key (Melee, Attack - Advanced Movement moves Melee
+-- to Mouse 5 on its first run) is left to the game too: no shove from a stance press
 -- (actionSkips).
--- W10 (the user's item 23, 27.10.2026: "make the exit from and the entry into the last stance configurable not
--- only on the side mouse buttons"): the same two actions on keyboard keys of the options screen. The keys are
+-- The same two actions on keyboard keys of the options screen. The keys are
 -- ordinary bindings of the mod (Shift/Ctrl/Alt combinations through TW_KeyCombo, as every key of the mod) and are
 -- unbound by default, so a player who never binds them keeps exactly the old behaviour; both may be used beside
 -- the side mouse button. The keys act where the button does - Viewpoint's first person - and in the isometric and
@@ -22,18 +20,20 @@
 require 'PZAPI/ModOptions'
 require('TW_TacHoldOverride')
 local G=require('TW/Grips')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local Combo=require('TW_KeyCombo')
+local Keys=require('TW/WeaponKeyOwnership')
 local Carry=G.Carry
 local options=PZAPI.ModOptions:getOptions('EscapeFromZomboidFirearmsCarry')
 local button=options:addComboBox('StanceMouse',getText('UI_TW_StanceMouse'),getText('UI_TW_StanceMouse_tooltip'))
 button:addItem(getText('UI_TW_StanceMouseOff'))
-button:addItem(getText('UI_TW_StanceMouse4'))
-button:addItem(getText('UI_TW_StanceMouse5'),true)
--- W10 (item 23): the two actions of the side mouse button on keyboard keys. Unbound by default (0): the key
+button:addItem(getText('UI_TW_StanceMouse4'),true)
+button:addItem(getText('UI_TW_StanceMouse5'))
+-- The two actions of the side mouse button on keyboard keys. Unbound by default (0): the key
 -- bindings are an addition, the button keeps its current default.
 options:addKeyBind('StanceLeave',getText('UI_TW_StanceLeave'),0)
 options:addKeyBind('StanceEnter',getText('UI_TW_StanceEnter'),0)
+options:addKeyBind('StanceToggle',getText('UI_TW_StanceToggle'),0)
 
 local M={down=false,presses=0,toggles=0,keyPresses=0,keySkips=0,lastKeyRefusal='',lastKey='',
     freeLookSkips=0,actionSkips=0,errors=0,lastError=''}
@@ -72,8 +72,8 @@ function M.freeLookButton(index)
 end
 
 -- Vanilla actions that must keep a button of their own: a press that attacks must never also change the carry
--- stance. Viewpoint Advanced Movement (W9-advmove, item 10) moves vanilla Melee to Mouse 5 on its first run,
--- which is this option's default button: without this rule every stance press shoved with the weapon in hand.
+-- stance. Viewpoint Advanced Movement moves vanilla Melee to Mouse 5 on its first run,
+-- which would shove with the weapon in hand if the same button also toggled the stance.
 -- Same policy as the free look above: the press is left to the game, nothing is toggled.
 M.VANILLA_ACTIONS={'Melee','Attack'}
 function M.actionCodes()
@@ -100,6 +100,12 @@ function M.actionButton(index)
     return false
 end
 
+function M.conflict()
+    local index=M.button()
+    if M.freeLookButton(index) then return 'freeLook' end
+    if M.actionButton(index) then return 'melee' end
+end
+
 local actionWarned
 function M.actionSkipOnce()
     if actionWarned then return end
@@ -114,7 +120,7 @@ function M.allowed(player)
     if not (player and player:isLocalPlayer() and player:getPlayerNum()==0 and not player:isDead()) then return false end
     if player:getVehicle() then return false end
     if not (TWZB and TWZB.vpState and TWZB.vpState()==1) then return false end
-    -- W8 animopt: the ready this button raises to is our first-person pose; with it given to vanilla the press does
+    -- The ready this button raises to is our first-person pose; with it given to vanilla the press does
     -- nothing (no stance change either), so the key does not silently toggle an animation that is not shown.
     if Anim.blocks() then return false end
     local vp=rawget(_G,'TWViewpoint')
@@ -140,10 +146,10 @@ local function apply(player,raise,why)
     return raise and 'ready' or M.target(player)
 end
 
--- Leave the carry stance: raise to the first-person ready (the key binding of W10 item 23).
+-- Leave the carry stance: raise to the first-person ready (the key binding of).
 function M.leave(player,why) return apply(player,true,why or 'key') end
 
--- Enter the last stance: lower from the ready into the stance selected last (the key binding of W10 item 23).
+-- Enter the last stance: lower from the ready into the stance selected last (the key binding of).
 function M.enter(player,why) return apply(player,false,why or 'key') end
 
 -- One press of the side mouse button: in the stance - raise to the ready; at the ready - back into the stance.
@@ -157,13 +163,17 @@ function M.tick()
     local player=getSpecificPlayer(0)
     local ok,err=pcall(function()
         if not player then return end
+        local bound=Keys.mousePressed('StanceToggle')
+        if bound and M.allowed(player) and not M.freeLookButton(bound) and not M.actionButton(bound) then
+            M.toggle(player)
+        end
         local index=M.button()
         local pressed=index~=nil and isMouseButtonDown(index)==true
         if pressed and not M.down then
             M.presses=M.presses+1
             if M.freeLookButton(index) then M.freeLookSkips=M.freeLookSkips+1
             elseif M.actionButton(index) then M.actionSkips=M.actionSkips+1;M.actionSkipOnce()
-            elseif M.allowed(player) and not isGamePaused() then M.toggle(player) end
+            elseif M.allowed(player) and not Keys.blocked(player) and not Keys.mouseOwner(index) then M.toggle(player) end
         end
         M.down=pressed
     end)
@@ -201,15 +211,18 @@ end
 function M.key(key)
     local player=getSpecificPlayer(0)
     if not (player and player:isLocalPlayer()) then return end
-    local enter=Combo.matches('StanceEnter',key)
-    local leave=(not enter) and Combo.matches('StanceLeave',key)
-    if not (enter or leave) then return end
+    local enter=Keys.matches('StanceEnter',key)
+    local leave=(not enter) and Keys.matches('StanceLeave',key)
+    local toggle=not (enter or leave) and Keys.matches('StanceToggle',key)
+    if not (enter or leave or toggle) then return end
     M.keyPresses=M.keyPresses+1
     if isGamePaused() then keySkip('game paused') return end
     local why=M.keyRefusal(player)
     if why then keySkip(why) return end
     local result
-    if enter then result=M.enter(player,'key') else result=M.leave(player,'key') end
+    if enter then result=M.enter(player,'key')
+    elseif leave then result=M.leave(player,'key')
+    else result=M.toggle(player,'key') end
     M.lastKey=result or 'already'
 end
 local function onKey(key)

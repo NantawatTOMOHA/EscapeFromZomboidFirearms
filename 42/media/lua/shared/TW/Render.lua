@@ -56,8 +56,7 @@ function Render.layout(key,tree,entries)
     return result,C.toRender(key,C.muzzle(key,tree))
 end
 
--- Ground rest pose of an assembly (bug wave 324, 24.10.2026, the user's item 4: "models have no normal look on the
--- ground ... others without half of their parts"). A weapon on the ground is drawn through the HandWeapon branch of
+-- Ground rest pose of an assembly. A weapon on the ground is drawn through the HandWeapon branch of
 -- ItemModelRenderer: its render copy turned on its side (rotateXYZ(0,pi,pi/2): (x,y,z) -> (y,x,-z)), then the inverse
 -- of the copy's `attachment world`, Y up from the item's floor point. The copy's `world` lays the whole assembly
 -- (C.bounds: receiver and every installed part) on its side with the physical right side up, as vanilla ground
@@ -175,7 +174,7 @@ function Render.touch(weapon)
     if slot then slot.used=Render.clock end
 end
 
--- Bug wave 324 (24.10.2026, the user's item 4): weapons on the ground share the pool with the ones in hands, slung and
+-- Weapons on the ground share the pool with the ones in hands, slung and
 -- in windows. A ground weapon (TW_RenderWatch) takes a copy only from nobody, or from ground weapons not touched since
 -- the latest ground pass started (Render.groundEpoch: the pass touches the ground weapons near a local player), never
 -- from a held, slung or previewed assembly; past RENDER_POOL-1 distinct assemblies of one weapon near the player the
@@ -305,7 +304,7 @@ function Render.preview(owner,key,tree,entries)
     return Render.modelName(key,index)
 end
 
--- Reconfigure the owner's pool copy with its stored tree and rows (W9 item 16: TWZB 'own-missing' recovery).
+-- Reconfigure the owner's pool copy with its stored tree and rows (TWZB 'own-missing' recovery).
 function Render.reconfigure(weapon)
     if isServer() or not weapon then return false end
     local state=Render.owner[weapon]
@@ -326,7 +325,7 @@ function Render.stats()
     return {used=used,configured=Render.configured,evicted=Render.evicted}
 end
 
--- FB4 (19.10.2026, user's item 9): new geometry states (a sight mode's mesh) of a weapon whose copy is current. The
+-- New geometry states (a sight mode's mesh) of a weapon whose copy is current. The
 -- copy's attachments do not depend on states (Render.layout), so the copy and its fingerprint stay; the part list
 -- takes the new rows and swap(from,to) replaces each changed part model in the drawn hands: 'done', 'same',
 -- 'none' (nothing drawn), 'wait' (the mesh is still loading; retried), anything else refuses. Returns 'done',

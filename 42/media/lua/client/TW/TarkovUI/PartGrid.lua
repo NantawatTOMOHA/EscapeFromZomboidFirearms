@@ -1,9 +1,9 @@
 -- The slot's drop-down of parts, as on Tarkov's builds screen (reference Screenshot_330/332): an
 -- EMPTY cell alone in the first row (takes the part off), then the parts that fit, in cells -
--- olive for parts the player has, dark for the others, a red strip for a part the rules refuse.
+-- olive for available parts, amber for weapon donors, dark for missing parts, red strip for refusals.
 -- Hovering a cell puts the part on the 3D model (after a short rest) and shows what it changes;
 -- a click installs it (modding: timed actions) or puts it in the build (builds). The first row
--- also has the search by name (user's report of 21.10.2026, item 5): right of EMPTY, or alone.
+-- also has the search by name: right of EMPTY, or alone.
 require('ISUI/ISPanel')
 require('ISUI/ISTextEntryBox')
 local U=require('TW/UIHelpers')
@@ -175,7 +175,8 @@ function TWTarkovPartGrid:drawEntry(cell,hovered)
     end
     local row=cell.entry
     local owned=row.main>0 or row.nested>0
-    local fill=owned and row.allowed and Theme.GRID_OWNED or Theme.GRID_CELL
+    local fill=Theme.GRID_CELL
+    if owned and row.allowed then fill=row.donor and Theme.GRID_DONOR or Theme.GRID_OWNED end
     Theme.fill(self,x,y,w,h,fill,0.97)
     if hovered then Theme.fill(self,x,y,w,h,Theme.WHITE,0.08) end
     local border=row.installed and Theme.WHITE or hovered and Theme.CELL_HOVER or Theme.GRID_BORDER
@@ -196,8 +197,9 @@ function TWTarkovPartGrid:drawEntry(cell,hovered)
     elseif owned then label='x'..tostring(row.main+row.nested)
     else label=getText('IGUI_TWK_NotOwned') end
     local spx=math.max(8,math.floor(20*k))
+    local ownedText=row.donor and Theme.DONOR_TEXT or Theme.NOTICE_OK
     Theme.text(self,Theme.fit(label,w-strip-pad,spx),x+strip+pad*0.3,y+h-strip+(strip-Theme.lineHeight(spx))/2,spx,
-        refused and Theme.WHITE or owned and Theme.NOTICE_OK or Theme.MUTED)
+        refused and Theme.WHITE or owned and ownedText or Theme.MUTED)
 end
 function TWTarkovPartGrid:prerender()
     local e,k=self.editor,self.k
@@ -231,7 +233,12 @@ function TWTarkovPartGrid:onMouseMove(dx,dy)
     local e=self.editor
     if cell and cell.entry then
         if cell.entry~=e.candidate or e.previewKey~=cell.entry.key and TWAssemblyWindow.previewable(cell.entry) then e:previewCandidate(cell.entry) end
+    elseif e.previewKey then
+        e:clearPreview()
     end
+end
+function TWTarkovPartGrid:onMouseMoveOutside(dx,dy)
+    if self:getIsVisible() then self:onMouseMove(dx,dy) end
 end
 function TWTarkovPartGrid:onMouseDown(x,y)
     local cell=self:cellAt(x,y)
@@ -249,7 +256,7 @@ function TWTarkovPartGrid:onMouseUp(x,y)
 end
 function TWTarkovPartGrid:onMouseDownOutside(x,y)
     if not self:getIsVisible() then return end
-    -- FB8 item 3 (22.10.2026, "the search can't be clicked - the parts window just closes"): a press consumed by a
+    -- A press consumed by a
     -- child (the search field takes focus and consumes it) reaches the grid as onMouseDownOutside (UIElement.onMouseDown),
     -- with grid-local or parent coordinates; a press inside the grid never closes it.
     local mx,my=self:getMouseX(),self:getMouseY()

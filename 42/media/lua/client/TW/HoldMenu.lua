@@ -10,7 +10,9 @@ TWHoldMenu=M
 
 -- def: id; key() -> the bound key (0 = none); matches(key) optional -> does this key event belong to the
 -- binding (a combination: TW_KeyCombo.matches); ready(player, key) -> may the menu or the tap run;
--- fill(menu, player) -> adds the slices; tap(player, key) optional; instant optional.
+-- fill(menu, player) -> adds the slices; tap(player, key) optional; instant boolean or predicate.
+-- hold(player, key) may act directly instead of filling a menu.
+-- valid(key, allowRadial) keeps an already claimed press scoped to its player, item and UI.
 function M.register(def)
     for i,d in ipairs(M.defs) do
         if d.id==def.id then M.defs[i]=def;M.state[def.id]=M.state[def.id] or {};return def end
@@ -108,34 +110,44 @@ end
 
 function M.onPress(key)
     local player=getSpecificPlayer(0)
-    for _,def in ipairs(M.defs) do
-        if keyed(def,key) then
-            local s=M.state[def.id]
-            s.pressed,s.opened,s.wasVisible=nil,false,false
-        end
-    end
     if not M.free(player) then return end
     local def=matching(key,player)
     if not def then return end
     local s=M.state[def.id]
-    s.pressed=getTimestampMs()
-    if M.visible(def.id) and (def.instant or getCore():getOptionRadialMenuKeyToggle()) then
+    s.key,s.pressed,s.opened,s.wasVisible=key,getTimestampMs(),false,false
+    s.instant=def.instant==true or type(def.instant)=='function' and def.instant()
+    if M.visible(def.id) and (s.instant or getCore():getOptionRadialMenuKeyToggle()) then
         s.wasVisible=true
         radial():removeFromUIManager()
         return
     end
-    if def.instant then s.opened=M.open(def,player) end
+    if s.instant then s.opened=M.open(def,player) end
+end
+
+local function valid(def,s,player)
+    return M.free(player) and (not def.valid or def.valid(s.key,s.opened and M.visible(def.id)))
+end
+
+local function cancel(def,s)
+    s.pressed=nil
+    if s.opened and M.visible(def.id) then radial():removeFromUIManager() end
+end
+
+local function held(def,s,player)
+    -- A long hold is never a tap, even when there is nothing to choose.
+    s.opened=true
+    if def.ready(player,s.key) then
+        if def.hold then def.hold(player,s.key) else M.open(def,player) end
+    end
 end
 
 function M.onRepeat(key)
     local player=getSpecificPlayer(0)
     for _,def in ipairs(M.defs) do
         local s=M.state[def.id]
-        if s.pressed and not s.opened and not s.wasVisible and keyed(def,key)
-            and getTimestampMs()-s.pressed>=M.HOLD_MS and not M.visible() then
-            -- A long hold is never a tap, even when there is nothing to choose.
-            s.opened=true
-            if M.free(player) then M.open(def,player) end
+        if s.pressed and s.key==key and not s.opened and not s.wasVisible then
+            if not valid(def,s,player) then cancel(def,s)
+            elseif getTimestampMs()-s.pressed>=M.HOLD_MS and not M.visible() then held(def,s,player) end
         end
     end
 end
@@ -144,19 +156,33 @@ function M.onRelease(key)
     local player=getSpecificPlayer(0)
     for _,def in ipairs(M.defs) do
         local s=M.state[def.id]
-        if s.pressed and keyed(def,key) then
-            local held=getTimestampMs()-s.pressed
+        if s.pressed and s.key==key then
+            local elapsed=getTimestampMs()-s.pressed
             s.pressed=nil
+            if not valid(def,s,player) then
+                cancel(def,s)
+                return
+            end
+            if not s.instant and not s.opened and not s.wasVisible and elapsed>=M.HOLD_MS and not M.visible() then
+                held(def,s,player)
+            end
             if s.opened or s.wasVisible then M.swallowAt=getTimestampMs() end
             if s.wasVisible then return end
             if s.opened then
-                local short=def.instant and held<M.HOLD_MS
+                local short=s.instant and elapsed<M.HOLD_MS
                 if M.visible(def.id) and not short and not getCore():getOptionRadialMenuKeyToggle() then radial():removeFromUIManager() end
                 return
             end
-            if held<M.HOLD_MS and def.tap and M.free(player) then def.tap(player,key) end
+            if not s.instant and elapsed<M.HOLD_MS and def.tap and def.ready(player,key) then def.tap(player,key) end
             return
         end
+    end
+end
+
+local function update()
+    for _,def in ipairs(M.defs) do
+        local s=M.state[def.id]
+        if s.pressed and def.valid and not valid(def,s,getSpecificPlayer(0)) then cancel(def,s) end
     end
 end
 
@@ -178,6 +204,7 @@ local function install()
     Events.OnKeyStartPressed.Add(M.onPress)
     Events.OnKeyKeepPressed.Add(M.onRepeat)
     Events.OnKeyPressed.Add(M.onRelease)
+    if Events.OnTickEvenPaused then Events.OnTickEvenPaused.Add(update) end
 end
 Events.OnGameStart.Add(install)
 

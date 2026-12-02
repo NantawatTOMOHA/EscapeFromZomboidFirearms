@@ -1,4 +1,4 @@
--- First-person pose layer (FpPose.java through ZombieBuddy, VP-W4-A): every tick each local
+-- First-person pose layer (FpPose.java through ZombieBuddy): every tick each local
 -- player holding an own weapon hands over its static targets - the grip class and grip shift
 -- (TW/GripTargets), the camera of the selected sight channel (TWSight.current) in the weapon's
 -- Prop1 space, the assembly's ergonomics and weight (Tarkov's aim time), the rear point
@@ -17,8 +17,9 @@ local Sight=require('TW/SightState')
 local Obstacle=require('TW/Data/WeaponObstacle')
 local Launchers=require('TW/Data/Launchers')
 local Geometry=require('TW/GeometryState')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local Manual=require('TW/Data/ManualActions')
+local ManualRackAim=require('TW/ManualRackAim')
 
 local M={sent={},count=0,errors=0,lastError='',enabled=true,cache=setmetatable({},{__mode='k'}),sights=setmetatable({},{__mode='k'}),holdSet=setmetatable({},{__mode='k'}),manualSet=setmetatable({},{__mode='k'})}
 TWFirstPersonPose=M
@@ -51,7 +52,7 @@ function M.sightFrame(key,tree,view)
         local c=col(j)
         if c and math.abs(c[2])>best then best=math.abs(c[2]);f=c[2]<0 and scale(c,-1) or c end
     end
-    if not f or best<(view.rangeMove and .75 or .9) then return nil end -- W10 launchersight: a range pose (M2A1 400 m: 29.4 deg) may turn further
+    if not f or best<(view.rangeMove and .75 or .9) then return nil end -- A range pose (M2A1 400 m: 29.4 deg) may turn further
     local up
     local x=col(1)
     if x and math.abs(dot(x,f))<0.5 then
@@ -75,12 +76,11 @@ function M.sightFrame(key,tree,view)
     return out
 end
 
--- FB5 (the user's items 5 and 7, 20.10.2026: "the thermal's picture vanishes while firing", "a long scope is cut
+-- ("a long scope is cut
 -- entering the camera"): the selected sight's eyepiece (centre, radius, normal) and its part's box corners in the
 -- weapon's Prop1 space (the render datum, as TW_ScopePipOptions places the eyepiece). Java keeps them beyond
 -- Viewpoint's near plane while the weapon comes to the eye and kicks back.
--- W7 (the user's item 3, 25.10.2026: "some weapons like the SKS enter the camera and are cut open, showing the
--- internals"): an iron/built-in sight has no eyepiece - its own near geometry is the rear sight's measured visible
+-- An iron/built-in sight has no eyepiece - its own near geometry is the rear sight's measured visible
 -- feature (the notch/blade top the eye aims over, TW/SightState.ironFrame's rear datum), returned as a disc of
 -- IRON_RADIUS round it. Java keeps that beyond the near plane (the sight picture) and, as the sight has no tube
 -- round the eye, lets the depth clamp flatten the weapon body behind it instead of cutting it open. A built-in sight
@@ -236,7 +236,7 @@ function M.params(player,gun)
     local launcher,mount,launcherPath=M.launcherMount(gun,key,tree)
     local treeSig=M.treeSigs[gun]
     if not treeSig or treeSig.tree~=tree then treeSig={tree=tree,value=signature(tree)};M.treeSigs[gun]=treeSig end
-    -- Kept with the tree's signature (player report 23.10.2026: the whole signature was concatenated anew every tick).
+    -- Kept with the tree's signature (the whole signature was concatenated anew every tick).
     if R.tickMemoOff or treeSig.assembly==nil or treeSig.key~=key or treeSig.isSpent~=isSpent or treeSig.launcher~=launcher then
         treeSig.key,treeSig.isSpent,treeSig.launcher=key,isSpent,launcher
         treeSig.assembly=key..'|'..tostring(isSpent)..'|'..tostring(launcher)..'|'..treeSig.value
@@ -245,13 +245,15 @@ function M.params(player,gun)
     -- A deployed launcher's channel is its own (TWSight launcher channel): only its range move is used here.
     local view=(R.key(gun) or launcher) and sightView(player,gun,(TWZB and TWZB.aimIntent or player.isAiming)(player),assembly) or nil
     if launcher and not (view and view.path==launcherPath and view.tpl==launcher) then view=nil end
-    -- Performance pass 23.10.2026: the inputs of the signature below compared as values first (no strings every tick).
+    -- The inputs of the signature below compared as values first (no strings every tick).
     local c=M.cache[gun]
+    local magnification=view and view.magnification or 1
+    if c then c.value.sightMagnification=magnification end
     if c and c.tree==tree and c.key==key and c.isSpent==isSpent and c.launcher==launcher and c.female==female and c.v==v
         and c.refClass==(v and v.refClass) and sameView(c,view) then return c.value end
     local frame={}
     if view and view.frame then for i=1,3 do for j=1,4 do frame[#frame+1]=tostring(view.frame[i][j]) end end end
-    -- FB2-D: the grip targets' own value too - TW/GripTargets reuses its previous assembly's for up to 250 ms,
+    -- The grip targets' own value too - TW/GripTargets reuses its previous assembly's for up to 250 ms,
     -- and cached under the new tree that stale support contact stayed until the next change (AK-74N + Vulcan: 4.2 cm).
     local sig=assembly..'|'..(female and 'F' or 'M')..'|'..tostring(v and v.refClass)..'|'..tostring(v)..'|'
         ..(view and (tostring(view.tpl)..':'..tostring(view.path)..':'..tostring(view.channel)..':'..tostring(view.mode)) or '-')
@@ -264,7 +266,8 @@ function M.params(player,gun)
     if ok and stats then ergonomics,weight=stats.ergonomics,stats.weight end
     -- handgun: the class of the weapon itself (a pistol or a revolver: TW/WeaponLength), not a guess from the
     -- obstacle data's pitch sign - Java keeps the pistol High Ready and its ADS hand clearance by this flag.
-    local t={weapon=key,class=v and v.refClass or '',ergonomics=ergonomics,weight=weight,spent=isSpent,
+    local t={weapon=C.referenceKey(key),class=v and v.refClass or '',ergonomics=ergonomics,weight=weight,spent=isSpent,
+        sightMagnification=magnification,
         launcher=launcher,mount=mount,launcherPath=launcherPath,handgun=handgun and true or false,
         retreat=M.retreat(handgun and 'handgun' or 'rifle')}
     if v and v.params then t.dR={v.params[1],v.params[2],v.params[3]} end
@@ -283,11 +286,11 @@ function M.params(player,gun)
     local bounds=C.bounds(key,tree)
     if bounds then t.bounds={bounds.min[1],bounds.min[2],bounds.min[3],bounds.max[1],bounds.max[2],bounds.max[3]} end
     if view and not isSpent and not launcher then t.sight=M.sightFrame(key,tree,view) end
-    -- W7 (the user's item 3, 25.10.2026): the channel is an iron/built-in sight of the weapon itself. Such a sight
+    -- The channel is an iron/built-in sight of the weapon itself. Such a sight
     -- has no eyepiece/eyecup round the eye, so Java lets the depth clamp flatten the weapon body behind it in ADS
     -- instead of cutting it open (FpViewLatch.adsClampSafe); optics keep their eyepiece rule.
     if view and not isSpent and not launcher then t.ironSight=(view.kind=='iron' or view.kind=='aim') and true or false end
-    -- FB5 items 5, 7: the eyepiece and the sight's box, kept beyond Viewpoint's near plane (FpPose.keepOut)
+    -- The eyepiece and the sight's box, kept beyond Viewpoint's near plane (FpPose.keepOut)
     if t.sight then
         local near=M.nearGeometry(key,tree,view)
         if near then t.ocular=near.ocular;t.sightBox=near.box;t.iron=near.iron end
@@ -304,11 +307,13 @@ function M.params(player,gun)
     -- its installed parts, the grip offset and pistol roll of its Prop1 space, its rate of fire
     local own=not isSpent and not launcher and R.key(gun) or nil
     if own then
-        local parts={}
-        for path,tpl in pairs(tree) do parts[#parts+1]=path..'='..tpl end
-        table.sort(parts)
+        local reference=C.referenceKey(own)
         local w=C.data.weapons[own]
-        t.recoil=own;t.parts=parts;t.gripOffset=w.gripOffset or 0;t.rolled=C.renderRoll(own);t.rpm=w.rpm or 0
+        local referenceTree=reference~=own and C.data.weapons[reference].presets[C.data.weapons[reference].defaultPreset] or tree
+        local parts={}
+        for path,tpl in pairs(referenceTree) do parts[#parts+1]=path..'='..tpl end
+        table.sort(parts)
+        t.recoil=reference;t.parts=parts;t.gripOffset=w.gripOffset or 0;t.rolled=C.renderRoll(own);t.rpm=w.rpm or 0
     end
     c={sig=sig,value=t}
     remember(c,tree,key,isSpent,launcher,female,v,view)
@@ -379,13 +384,15 @@ local function manualQueueHold(p,gun)
     return tp=='ISRackFirearm' or tp=='ISReloadWeaponAction' or tp=='ISUnloadBulletsFromFirearm'
 end
 
+local update
+
 -- PZ's aimed-rack branch selects AimBoltRack, while our Tarkov handle clips live in
 -- the ordinary rack branch. Change this action's selector once, after the original
--- start; held aim input stays intact. Java fades ADS for every running action.
+-- start; held aim input stays intact. Java retains ADS during manual cycling.
 function M.rackStart(action)
     local p=action and action.character
     local gun=action and action.gun
-    -- W8 animopt: with the first-person animation option on, the vanilla aimed rack plays (no RackAiming selector).
+    -- With the first-person animation option on, the vanilla aimed rack plays (no RackAiming selector).
     if Anim.blocks() then return false end
     if not (M.enabled and p and gun and p:isLocalPlayer() and p:getPrimaryHandItem()==gun and R.key(gun) and allowed()) then return false end
     if not (TWZB and TWZB.vpState and TWZB.vpState()==1) then return false end
@@ -414,6 +421,8 @@ function M.rackStart(action)
                 setVar(p,'TWManualSpeed',reloadSpeedOf(p)*entry.speed)
                 setHold(p,true)
                 action.twManualActive=true
+                -- The render update can see this clip before the next Lua OnTick.
+                if TWZB.fpPoseCycleState and ManualRackAim.active(p,gun) then update(p) end
             end
         end
     end
@@ -516,16 +525,21 @@ function M.installActions()
 end
 Events.OnGameStart.Add(M.installActions)
 
-local function update(p)
-    -- W8 animopt (the user's item 9): in Viewpoint's first person with "First person: vanilla animations" on, the eye
+update=function(p)
+    -- In Viewpoint's first person with "First person: vanilla animations" on, the eye
     -- pose, the arms, the carry stances and the recoil overlay belong to Viewpoint and to vanilla. The request is
     -- withdrawn at once, so the layers that read it (the ADS camera's narrowing, the hip-fire input, the shadow) yield.
-    -- W9-inertia (Hardship Inertia): while that mod owns the body on the floor this layer yields to its own clips too -
+    -- (Hardship Inertia): while that mod owns the body on the floor this layer yields to its own clips too -
     -- except aiming from the ground in Viewpoint's first person, where the Tarkov ADS (eye on the sight) stays on top.
+    -- The animation opt-out yields outside aim/actions, but must not remove sight alignment in ADS.
+    if Anim.blocks() and not (Anim.keepsAds(p) and not acting(p)) then
+        if M.sent[p] then TWZB.fpPoseOff(p);M.sent[p]=nil;M.count=M.count-1 end
+        return
+    end
     local hardship=rawget(_G,'TWCompatHI')
-    local floor=hardship and hardship.offFeet and hardship.offFeet(p) and not hardship.keepFpPose(p)
-    -- W12: the animation opt-out yields outside aim/actions, but must not remove sight alignment in ADS.
-    if (Anim.blocks() and not (Anim.keepsAds(p) and not acting(p))) or floor then
+    local tpFloorRecoil=Anim.view()==2 and not Anim.optionsBlock(p)
+    local floor=hardship and hardship.offFeet and hardship.offFeet(p) and not hardship.keepFpPose(p) and not tpFloorRecoil
+    if floor then
         if M.sent[p] then TWZB.fpPoseOff(p);M.sent[p]=nil;M.count=M.count-1 end
         return
     end
@@ -533,21 +547,32 @@ local function update(p)
     local ok,t=pcall(M.params,p,gun)
     if ok and t then
         TWZB.fpPose(p,gun,t)
-        -- FB4: the selected stance itself (a handgun's Patrol is Tarkov's own patrol clip here, its body
+        -- The selected stance itself (a handgun's Patrol is Tarkov's own patrol clip here, its body
         -- plays Low Ready), none at the first-person ready after a shot or the side mouse button.
         local hold=rawget(_G,'TWTacHoldOverride')
         local carry=hold and hold.fpCarry and hold.fpCarry(p) or (p:getVariableBoolean('TWCarryActive') and p:getVariableString('TWCarryMode') or '')
         local O=rawget(_G,'TWObstacle')
         local state=O and O.state and O.state(p)
         local ratio=state and state.enabled and tonumber(state.ratio) or 0
-        local actNow=acting(p)
+        local mp=rawget(_G,'TWMountPose')
+        local mountW=mp and mp.weight and mp.weight(p) or 0
+        if mountW>0 then ratio=ratio*(1-mountW) end
+        local cycling=manualEyeOn() and ManualRackAim.active(p,gun)
+        local actNow=cycling or acting(p)
         if manualQueueHold(p,gun) then
             setHold(p,true)
         else
             setHold(p,false)
             if not actNow then M.clearManual(p) end
         end
-        TWZB.fpPoseState(p,not t.spent and (TWZB and TWZB.aimIntent or p.isAiming)(p),t.spent and 'low' or carry or '',ratio,actNow,allowed())
+        local aiming=not t.spent and (TWZB.aimIntent or p.isAiming)(p)
+        local stance=t.spent and 'low' or carry or ''
+        local permitted=allowed()
+        if TWZB.fpPoseCycleState then
+            TWZB.fpPoseCycleState(p,aiming,stance,ratio,actNow,permitted,cycling)
+        else
+            TWZB.fpPoseState(p,aiming,stance,ratio,actNow,permitted)
+        end
         if not M.sent[p] then M.sent[p]=true;M.count=M.count+1 end
         return
     end
@@ -568,8 +593,7 @@ Events.OnEquipPrimary.Add(function(p)
     if TWZB and TWZB.fpPose and p and instanceof(p,'IsoPlayer') and p:isLocalPlayer() and not p:isDead() and p:getPrimaryHandItem() then update(p) end
 end)
 
--- A dead or replaced local player keeps no request in the Java map (performance pass 23.10.2026:
--- it held the character and kept every zombie's animation update looking it up).
+-- A dead or replaced local player keeps no request in the Java map (it held the character and kept every zombie's animation update looking it up).
 local updated={}
 Events.OnTick.Add(function()
     if not (TWZB and TWZB.fpPose) then return end

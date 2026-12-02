@@ -14,13 +14,13 @@ import zombie.core.Core;
 import zombie.core.ShaderHelper;
 
 /**
- * GL whose support differs between the contexts the mod meets (macOS player log 1.1.1, 02.11.2026): Windows and Linux
+ * GL whose support differs between the contexts the mod meets (macOS): Windows and Linux
  * give a GL 3.3+ compatibility context with everything; macOS gives PZ an OpenGL 2.1 context ("2.1 Metal"), and the
  * Viewpoint Metal shim (VPMetal, vpshim) answers our GL calls itself - there GL30.glGetIntegeri, GL32.glGetSynci and
  * GL15.glGetBufferSubData were "not implemented, ignored" (they return nothing). Each answer here is read once on the
  * render thread; on a context that has the call our code does exactly what it did before.
  *
- * Player log 03.11.2026 (1.1.3, every scope picture and the weapon builder's backdrop black): VPMetal answers a GL
+ * (1.1.3, every scope picture and the weapon builder's backdrop black): VPMetal answers a GL
  * call by its Java overload, and has the overloads Viewpoint itself calls. GL11.glTexImage2D(..., long) and
  * GL15.glBufferData(int, float[], int) were "not implemented, ignored": our render textures had no storage ("draw with
  * no render target") and the corners of our full-screen passes no data. The helpers below call the overload Viewpoint

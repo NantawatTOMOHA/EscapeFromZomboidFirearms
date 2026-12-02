@@ -15,7 +15,7 @@ public final class SightGlass {
     private static volatile Object info = "ready=false reason=idle";
 
     /**
-     * Performance pass 23.10.2026: the values of the drawn frame's info line; the line (its selection key, blend
+     * The values of the drawn frame's info line; the line (its selection key, blend
      * weight and float texts) was built every 1x ADS frame. toString gives the very text that was built then.
      */
     private record Drawn(boolean ready, ScopePip.Request r, ReticleGeometry.Aperture aperture, ReticleGeometry.Aperture mark,
@@ -138,7 +138,7 @@ public final class SightGlass {
             }
             boolean completed = false;
             PerfProbe.Scope perf = PerfProbe.render(PerfProbe.RETICLE);
-            // performance pass 23.10.2026: the reticle's light boundary (ScopePipGL.reticle), every 1x ADS frame
+            // The reticle's light boundary (ScopePipGL.reticle), every 1x ADS frame
             try (ScopePipGL saved = ScopePipGL.reticle()) {
                 if (ViewpointPipBridge.currentScene() != snapshot.scene) { skipped++; return; }
                 ScopePipWeaponSnapshot snapshot = this.snapshot.forRender();
@@ -159,8 +159,11 @@ public final class SightGlass {
                             ViewpointPipBridge.screen(SightGlassGeometry.infinity(matrix, snapshot.forward)), saved.viewport);
                 }
                 if (mark == null) { skipped++; return; }
-                boolean drawn = ReticleRenderer.draw(r.reticle, r.fov, aperture, mark, r.reticleBrightness, false, boundary,
-                        ReticleRendererPip.sceneDepth(), disk[6]);
+                boolean drawn;
+                try (ReticleFramegen.Scope temporal = ReticleFramegen.open(snapshot, matrix, saved.viewport)) {
+                    drawn = ReticleRenderer.draw(r.reticle, r.fov, aperture, mark, r.reticleBrightness, false, boundary,
+                            ReticleRendererPip.sceneDepth(), disk[6]);
+                }
                 if (drawn) IronSightProbe.reticle(r.key, r.weapon, mark.x(), mark.y(), saved.viewport[2], saved.viewport[3]);
                 SightGlass.drawn = drawn ? r : null;
                 completed = true;

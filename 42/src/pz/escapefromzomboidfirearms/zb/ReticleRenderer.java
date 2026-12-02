@@ -31,7 +31,7 @@ public final class ReticleRenderer {
     private static FloatBuffer buffer;
     private static boolean failed;
     /**
-     * Performance pass 23.10.2026 (render thread only): the unit-lens stream of each layer
+     * (render thread only): the unit-lens stream of each layer
      * (ReticleGeometry.unitStream: the mesh, its morph and near clip rebuilt with heavy allocation for every layer,
      * every frame), kept while its profile, mesh and FOV stay; only the aperture map runs per frame, into placed.
      * The drawn vertices are the same floats as ReticleGeometry.coloredVertices'.
@@ -61,7 +61,7 @@ public final class ReticleRenderer {
      * Lens pixels use the current viewport, including a PIP target or a split-screen viewport.
      * writeAlpha permits alpha on normal overlays; emissive collimators preserve target alpha.
      * Illumination is a nonnegative continuous multiplier, not invented Tarkov brightness steps.
-     * It carries the player's per-sight brightness dial (user's item 14, 26.10.2026) over the
+     * It carries the player's per-sight brightness dial over the
      * authored Tarkov illumination; 1 is the authored brightness, exactly as before the dial.
      * Zero illumination leaves an etched optical mark black; an emissive collimator adds no light.
      */
@@ -185,6 +185,7 @@ public final class ReticleRenderer {
                 }
                 float[] vertices;
                 int count;
+                Object temporalTopology = null;
                 try {
                     if (legacyLens != null && layer.collimator()) {
                         float focal = ReticleGeometry.focalPixels(fovDegrees, viewport[3] * .5f);
@@ -196,6 +197,7 @@ public final class ReticleRenderer {
                     } else if (legacyLens == null) {
                         // = ReticleGeometry.coloredVertices(profile, layer, mesh, fovDegrees, mark), from the kept stream
                         float[] unit = unitStream(profile, layer, mesh, fovDegrees);
+                        temporalTopology = unit;
                         count = unit.length;
                         if (placed.length < count) placed = new float[count];
                         ReticleGeometry.place(unit, count, mark, placed);
@@ -238,6 +240,8 @@ public final class ReticleRenderer {
                 GL20.glEnableVertexAttribArray(2);
                 GL20.glEnableVertexAttribArray(3);
                 GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, count / 9);
+                ReticleFramegen.record(profile, layer, temporalTopology, vertices, count, texture, aperture,
+                        illuminationLevel, boundary, sceneDepth, lensDepth, depthSlope);
                 drew = true;
             }
             return drew;

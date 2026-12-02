@@ -1,4 +1,4 @@
--- Windows of the builds screen, as Tarkov's (user's report of 21.10.2026, items 1, 2 and 4):
+-- Windows of the builds screen, as Tarkov's:
 --   OPEN ...       the saved builds of every weapon and Tarkov's presets in Tarkov's tree of weapon
 --                  classes (EFT OpenBuildWindow, BuildsCategoriesPanel), and a field for a build code;
 --   SELECT WEAPON  any weapon of the mod, to look at and plan (EFT SelectWeaponBodyWindow);
@@ -202,6 +202,79 @@ function TWTarkovScrollList:onMouseWheel(delta)
     self.scrollY=self.scrollY+delta*math.floor(120*self.k)
     self:clampScroll()
     return true
+end
+
+-- Read-only offer, donor choice, or donor confirmation for an inventory build.
+TWTarkovPresetWindow=TWTarkovModal:derive('TWTarkovPresetWindow')
+function TWTarkovPresetWindow:new(editor,title,rows,accept,acceptText)
+    local o=TWTarkovModal.new(self,editor,title,1150,660)
+    o.rows,o.accept,o.acceptText=rows,accept,acceptText
+    return o
+end
+function TWTarkovPresetWindow:createContent()
+    local x,y=self.boxX+self.pad,self.boxY+self.head+self.gap
+    local w=self.boxW-2*self.pad
+    local footer=self.boxY+self.boxH-self.pad-self.lineH
+    self.list=TWTarkovScrollList:new(x,y,w,math.max(self.lineH,footer-y-self.gap),self)
+    self.list:initialise()
+    self:addChild(self.list)
+    local inset=math.floor(14*self.k)
+    local px=math.floor(24*self.k)
+    for _,row in ipairs(self.rows) do
+        row.lines=Theme.wrap(row.label,w-2*inset-self.list.barW,px,4)
+        row.detailLines=row.detail and Theme.wrap(row.detail,w-2*inset-self.list.barW,px,5) or {}
+        row.h=math.max(self.lineH,2*inset+(#row.lines+#row.detailLines)*Theme.lineHeight(px))
+    end
+    self.list:setRows(self.rows)
+    local player=self.editor.player
+    if self.rows[1] and self.rows[1].choose and player.getJoypadBind and player:getJoypadBind()>=0 then self.controllerRow=1 end
+    button(self,x,footer,self.lineH,self.cancel,getText('UI_Cancel'))
+    if self.accept then
+        local b=button(self,x,footer,self.lineH,self.confirm,self.acceptText)
+        b:setX(x+w-b:getWidth())
+    end
+end
+function TWTarkovPresetWindow:drawRow(ui,row,x,y,w,h,hover)
+    local px=math.floor(24*self.k)
+    local pad=math.floor(14*self.k)
+    local highlighted=row.choose and (hover or row==self.rows[self.controllerRow])
+    Theme.fill(ui,x,y,w,h,Theme.BUTTON,highlighted and 0.92 or 0.45)
+    y=y+pad
+    for _,line in ipairs(row.lines) do
+        Theme.text(ui,line,x+pad,y,px,Theme.WHITE)
+        y=y+Theme.lineHeight(px)
+    end
+    for _,line in ipairs(row.detailLines) do
+        Theme.text(ui,line,x+pad,y,px,Theme.MUTED)
+        y=y+Theme.lineHeight(px)
+    end
+end
+function TWTarkovPresetWindow:pressRow(row)
+    if not row.choose then return end
+    self:close()
+    row.choose(self.editor)
+end
+function TWTarkovPresetWindow:confirm()
+    local action=self.accept
+    if not action then return end
+    self:close()
+    return action(self.editor)
+end
+function TWTarkovPresetWindow:presetInput(id)
+    if id=='GamepadBuilderBack' then self:cancel();return end
+    local choices=self.rows[1] and self.rows[1].choose
+    if id=='GamepadBuilderAccept' or id=='GamepadBuilderConfirm' then
+        if choices then self:pressRow(self.rows[self.controllerRow or 1]) else self:confirm() end
+    elseif id=='GamepadBuilderDPadUp' or id=='GamepadBuilderDPadDown' then
+        local step=id=='GamepadBuilderDPadUp' and -1 or 1
+        if choices then
+            local index=(self.controllerRow or 1)+step
+            self.controllerRow=math.max(1,math.min(#self.rows,index))
+            self.list:reveal(self.rows[self.controllerRow])
+        else
+            self.list:onMouseWheel(step)
+        end
+    end
 end
 
 -- Small drawing helpers of the rows.

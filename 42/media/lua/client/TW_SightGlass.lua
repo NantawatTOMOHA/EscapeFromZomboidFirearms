@@ -6,7 +6,7 @@ local Sight=require('TW/SightState')
 local Geometry=require('TW/GeometryState')
 local Optics=require('TW/Data/ViewpointOptics')
 local Render=require('TW/Render')
-local G={memoOff=false} -- QA A/B: fresh geometry and part reads, as before W13.
+local G={memoOff=false} -- QA A/B: fresh geometry and part reads, as before this change.
 TWSightGlass=G
 
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
@@ -77,7 +77,7 @@ function G.geometry(view,key,tree)
         eye=point(eye),forward=direction(forward),up=direction(up)}
 end
 
--- FB8 item 5 (22.10.2026, "when another sight is chosen the others stop working, replaced by black glass"): the glass
+-- The glass
 -- of every collimator of the held assembly is open and shows its mark - the other sights while aiming, all of them at
 -- the hip - as Tarkov's collimators do (their mark is on the lens, not tied to the chosen sight); the mark lies at
 -- infinity along the sight's axis, so it shows only where that direction crosses the glass. The one aimed through is

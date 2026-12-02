@@ -1,18 +1,20 @@
 package pz.escapefromzomboidfirearms.zb;
 
 import me.zed_0xff.zombie_buddy.Exposer;
+import me.zed_0xff.zombie_buddy.Patch;
 import se.krka.kahlua.vm.KahluaTable;
 import zombie.Lua.LuaManager;
 import zombie.characters.IsoGameCharacter;
 import zombie.characters.IsoPlayer;
 import zombie.inventory.types.HandWeapon;
+import zombie.inventory.types.WeaponPart;
 import zombie.scripting.objects.ModelWeaponPart;
 import zombie.vehicles.BaseVehicle;
 
 /** Lua side of the Java part: TWZB.* (TW/OpticView, QA). */
 @Exposer.LuaClass
 public class TWZB {
-    public static final String VERSION = "1.1.6";
+    public static final String VERSION = "1.2.3";
     /** Composites seen (main thread, every frame). */
     public static volatile long compositeCount;
 
@@ -37,8 +39,12 @@ public class TWZB {
     public static void shotTick() {
         try (PerfProbe.Scope perf = PerfProbe.cpu(PerfProbe.SHOT_FLIGHT_CONTACTS)) { ShotOwner.tick(); }
     }
+    /** Debug-only observation of the immutable producer capture; not a final-GPU witness. */
+    public static String shotCaptureOf(IsoGameCharacter player) {
+        return zombie.Lua.LuaManager.GlobalObject.getDebug() ? ShotOwner.captureWitness(player) : null;
+    }
     public static String shotInfo() { return ShotOwner.info(); }
-    /** FB4 item 10 (QA): our live owner fires the local shots (Tarkov ballistics along the bore, no native hits). */
+    /** (QA): our live owner fires the local shots (Tarkov ballistics along the bore, no native hits). */
     public static boolean shotOwns() { return ShotOwner.ownsShots(); }
     public static String shotInfo(IsoPlayer player) { return ShotOwner.info(); }
     public static String shotStats() { return ShotOwner.stats(); }
@@ -50,7 +56,7 @@ public class TWZB {
     public static KahluaTable shotZero(IsoPlayer player, HandWeapon weapon, KahluaTable params) {
         return ShotOwner.zero(player, weapon, params);
     }
-    // W9-aim
+
     public static boolean shotLaserTarget(IsoPlayer player, HandWeapon weapon, double distanceMetres, double surfaceZ, KahluaTable out) {
         return ShotOwner.laserTarget(player, weapon, distanceMetres, surfaceZ, out);
     }
@@ -69,33 +75,33 @@ public class TWZB {
     public static boolean shotNetMark(String payload) { return ShotOwner.netMark(payload); }
     /** QA: the next claimed MP round's intent is displaced ("offset") or lost ("drop"). */
     public static void qaShotMpNext(String mode) { ShotOwner.qaNext(mode); }
-    /** QA (W6 item 5): the next own shot is handed back to PZ as if prepare had refused it. */
+    /** QA: the next own shot is handed back to PZ as if prepare had refused it. */
     public static void qaShotReject(String reason) { ShotOwner.qaRejectNext(reason); }
-    /** QA (W6 item 5): "penalty= exempt= removed= kept=" of PZ's moodle hit chance for the held weapon. */
+    /** QA:  of PZ's moodle hit chance for the held weapon. */
     public static String qaMoodlePenalty(IsoGameCharacter actor, double distance) {
         return MoodlePenalty.info(actor, (float) distance);
     }
-    /** QA (W6 item 3, A/B in one run): the trace of 24.10.2026's report, before the fix. */
+    /** QA (A/B in one run): the trace 's report, before the fix. */
     public static void qaShotLegacy(boolean on) { ShotContactsPz.qaLegacy(on); }
-    /** QA (W6 item 5, A/B in one run): the stress sway as a turn of the weapon and its aim (FB2 item 16). */
+    /** QA (A/B in one run): the stress sway as a turn of the weapon and its aim. */
     public static void qaPanicLegacy(boolean on) { FpRecoil.qaLegacyPanic(on); }
-    /** QA (W10 item 8): the Aiming XP events the owned shot raised, and a fresh counter window. */
+    /** QA: the Aiming XP events the owned shot raised, and a fresh counter window. */
     public static String xpStats() { return ShotXp.stats(); }
     public static void xpReset() { ShotXp.resetStats(); }
-    /** QA (W10 item 8, before/after in one run): true reproduces the build without the fix (no event at all). */
+    /** QA (before/after in one run): true reproduces the build without the fix (no event at all). */
     public static void qaXpOff(boolean off) { ShotXp.qaOff(off); }
-    /** QA (W10 glasspass, before/after in one run): true restores the wave's rule, PZ's own shot stops at a vehicle. */
+    /** QA (glasspass, before/after in one run): true restores the wave's rule, PZ's own shot stops at a vehicle. */
     public static void qaGlassPassLegacy(boolean on) { ShotVehicleGlassPass.qaLegacy(on); }
-    /** QA (W10 glasspass): console lines of PZ's hit list, Bullet's targets, the glass decisions and the damage. */
+    /** QA: console lines of PZ's hit list, Bullet's targets, the glass decisions and the damage. */
     public static void qaGlassPassTrace(boolean on) { ShotVehicleGlassPass.qaTrace(on); }
     public static String glassPassStats() { return ShotVehicleGlassPass.stats(); }
-    /** QA (W10 glasspass): "x,y,z,nx,ny,nz" of a window part's measured pane (vehicle-local cells), or nil. */    public static String qaGlassPane(BaseVehicle vehicle, String part) { return ShotVehicleGlassPass.qaPane(vehicle, part); }
-    /** QA (W10 glasspass, MP): the rule's own pane break on this client (an MP client sends vanilla's damageWindow). */
+    /** QA: "x,y,z,nx,ny,nz" of a window part's measured pane (vehicle-local cells), or nil. */    public static String qaGlassPane(BaseVehicle vehicle, String part) { return ShotVehicleGlassPass.qaPane(vehicle, part); }
+    /** QA (glasspass, MP): the rule's own pane break on this client (an MP client sends vanilla's damageWindow). */
     public static boolean qaGlassBreak(BaseVehicle vehicle, String part) {
         var p=vehicle==null?null:vehicle.getPartById(part);
         return p!=null && ShotVehicleGlass.intact(p) && (ShotVehicleGlass.breakPane(p) || zombie.network.GameClient.client);
     }
-    /** QA (W11 loot, before and after in one run): true stops the ZB sweep of a bypassed container fill. */
+    /** QA (loot, before and after in one run): true stops the ZB sweep of a bypassed container fill. */
     public static void qaLootPaths(boolean off) { PatchLootPaths.qaOff(off); }
 
     /** Optional local profiling. No GL calls from Lua; the render advice polls its own queries. */
@@ -123,7 +129,7 @@ public class TWZB {
     }
 
     /**
-     * W10 item 11: the camera-zoom picture instead of the scope's second render (option ScopePicture); field: variant
+     * The camera-zoom picture instead of the scope's second render (option ScopePicture); field: variant
      * C, the sight's own field across the eyepiece (every reticle mark matches the world), else the zoom by M.
      */
     public static void zoomOptions(boolean on, boolean field) {
@@ -144,7 +150,7 @@ public class TWZB {
         ScopePipZoom.trueScale = on;
     }
 
-    /** QA (A/B in one run, 02.11.2026): the camera zoom about the camera's axis, as before ScopePipZoom.axisShift. */
+    /** QA (A/B in one run): the camera zoom about the camera's axis, as before ScopePipZoom.axisShift. */
     public static void zoomLegacyAxis(boolean on) {
         ScopePipZoom.qaLegacyAxis = on;
     }
@@ -199,7 +205,7 @@ public class TWZB {
         return SightGlass.info();
     }
 
-    /** FB8 item 5: the other collimators of the held assembly (TW_SightGlass G.extras): open glass and their marks. */
+    /** The other collimators of the held assembly (TW_SightGlass G.extras): open glass and their marks. */
     public static void glassExtras(IsoPlayer player, KahluaTable list) {
         SightGlassExtras.set(player, list);
     }
@@ -221,7 +227,7 @@ public class TWZB {
         LensGlassSelection.set(player, weapon, selection);
     }
 
-    /** FB4 item 9: a sight mode's mesh replaced in the drawn hands without re-creating them (TW/Render.swapStates). */
+    /** A sight mode's mesh replaced in the drawn hands without re-creating them (TW/Render.swapStates). */
     public static String swapPartModel(IsoGameCharacter c, String root, ModelWeaponPart from, ModelWeaponPart to) {
         return PartModelSwap.swap(c, root, from, to);
     }
@@ -273,10 +279,10 @@ public class TWZB {
     public static KahluaTable rayCursor(KahluaTable ray, Object owner, double viewer, double floor) { return WorldRay.cursor(ray, owner, viewer, floor); }
     /** Isometric aim target for TW/LaserRay: BallisticsController 3D target when present, nil when floor-aiming, else AimingReticle at getAimOriginPosZ(). */
     public static KahluaTable isoAimTarget(IsoPlayer p) {
-        return WorldRay.isoAimTarget(p, false); // W9-aim
+        return WorldRay.isoAimTarget(p, false);
     }
     public static KahluaTable isoAimTarget(IsoPlayer p, boolean legacy) {
-        return WorldRay.isoAimTarget(p, legacy); // W9-aim
+        return WorldRay.isoAimTarget(p, legacy);
     }
     public static void qaFloorAim(boolean on) { WorldRay.setQaFloorAim(on); }
     public static void qaZombiePosture(zombie.characters.IsoZombie zed, String posture, double fx, double fy) {
@@ -340,16 +346,16 @@ public class TWZB {
     public static void rayReset() { WorldRay.reset(); }
     /** TW/Runtime's snapshot cache: the version of a weapon's installed parts (PartsVersion), 0 for anything else. */
     public static double partsVersion(Object weapon) { return weapon instanceof HandWeapon w ? PartsVersion.of(w) : 0; }
-    /** QA (performance pass 23.10.2026): bytes the calling (main) thread allocated so far, and a clock in nanoseconds. */
+    /** QA: bytes the calling (main) thread allocated so far, and a clock in nanoseconds. */
     public static double allocatedBytes() { return PerfCounters.allocated(); }
     public static double nanoTime() { return System.nanoTime(); }
     public static String gcInfo() { return PerfCounters.gc(); }
     public static void perfLegacy(boolean on) { PerfLegacy.on = on; }
     public static boolean perfLegacyOn() { return PerfLegacy.on; }
-    /** W13 QA A/B of the full scope boundary (ScopePipGL): true reads the range of empty indexed buffer slots too, as before. */
+    /** QA A/B of the full scope boundary (ScopePipGL): true reads the range of empty indexed buffer slots too, as before. */
     public static void qaPipIndexedLegacy(boolean legacy) { ScopePipGL.emptyRangeReads = legacy; }
     /**
-     * W13 QA: record true starts a new record of the full scope boundaries' indexed buffer slots from 0, false stops
+     * Record true starts a new record of the full scope boundaries' indexed buffer slots from 0, false stops
      * recording; either returns the record as one snapshot
      * "boundaries= slots= empty= bound= rangeQueries= legacy= recording=". Nothing is counted outside a record.
      */
@@ -388,6 +394,40 @@ public class TWZB {
         return t;
     }
 
+    /** Explicit producer lifecycle; the getter below never arms or captures. */
+    public static void mountNaturalArm(IsoGameCharacter c, Object item, String tree, String stance, String modelScript) {
+        MountPose.naturalArm(c, item, tree, stance, modelScript);
+    }
+
+    public static void mountNaturalOff(IsoGameCharacter c) { MountPose.naturalOff(c); }
+
+    /** Completed main-pose physical WORLD_PZ frame. No neutral, carry, latch, or draw-history fallback. */
+    public static KahluaTable mountNaturalFrame(IsoGameCharacter c, Object item, String tree, String stance, String modelScript) {
+        MountNaturalFrame.Snapshot s = MountPose.naturalFrame(c, item, tree, stance, modelScript);
+        if (s == null) return null;
+        KahluaTable out = LuaManager.platform.newTable();
+        double[] frame = s.world();
+        for (int i = 0; i < 12; i++) out.rawset(i + 1, Double.valueOf(frame[i]));
+        out.rawset("space", MountNaturalFrame.SPACE);
+        out.rawset("originUnits", "PZ_TILES_XY_LEVELS_Z");
+        out.rawset("axesUnits", "WORLD_PZ_PER_MODEL_UNIT");
+        out.rawset("modelPointUnits", "PZ_MODEL_UNITS");
+        out.rawset("metresPerLevel", Double.valueOf(MountNaturalPose.METRES_PER_LEVEL));
+        out.rawset("producerWorldFrame", Double.valueOf(s.producerWorld()));
+        out.rawset("observedWorldFrame", Double.valueOf(FpRecoil.worldFrame()));
+        out.rawset("view", Double.valueOf(s.view()));
+        out.rawset("stance", s.stance());
+        out.rawset("unmountedAtCapture", Boolean.TRUE);
+        out.rawset("coverage", "completed-main-pose");
+        MountNaturalFrame.Pose p = s.pose();
+        out.rawset("producerX", Double.valueOf(p.x()));
+        out.rawset("producerY", Double.valueOf(p.y()));
+        out.rawset("producerZ", Double.valueOf(p.z()));
+        out.rawset("producerRenderedAngle", Double.valueOf(p.renderedAngle()));
+        return out;
+    }
+
+
     /**
      * First-person pose layer (FpPose, TW_FirstPersonPose.lua): a local player's weapon
      * and its static targets {weapon=key, class=grip class, dR={3}, sight={12} (own Prop1
@@ -406,8 +446,13 @@ public class TWZB {
      * ratio (0..1), a timed action running, the first-person poses allowed (Viewpoint support on).
      */
     public static void fpPoseState(IsoGameCharacter c, boolean aiming, String carry, double obstacle, boolean acting, boolean allowed) {
+        fpPoseCycleState(c, aiming, carry, obstacle, acting, allowed, false);
+    }
+
+    public static void fpPoseCycleState(IsoGameCharacter c, boolean aiming, String carry, double obstacle, boolean acting,
+                                        boolean allowed, boolean cycling) {
         if (c != null) {
-            FpPose.state(c, aiming, carry, obstacle, acting, allowed);
+            FpPose.state(c, aiming, carry, obstacle, acting, allowed, cycling);
         }
     }
 
@@ -417,7 +462,7 @@ public class TWZB {
         }
     }
 
-    /** Hip fire (TW_HipFire.lua, VP-W12-H3): Tarkov's trigger per pose family (TW/Data/HipFire), handed over once. */
+    /** Hip fire: Tarkov's trigger per pose family (TW/Data/HipFire), handed over once. */
     public static void fpPoseHipData(KahluaTable data) {
         FpPose.hipData(data);
     }
@@ -437,7 +482,7 @@ public class TWZB {
     }
 
     /**
-     * W8 animopt (the user's item 9): the two client options "Third person: vanilla animations" and
+     * The two client options "Third person: vanilla animations" and
      * "First person: vanilla animations" (TW_AnimOptOut.lua). Every pose/IK layer asks AnimOptOut.blocks()
      * at its entry and does nothing in the view whose option is on.
      */
@@ -445,13 +490,13 @@ public class TWZB {
         AnimOptOut.set(thirdPerson, firstPerson);
     }
 
-    /** W8 animopt QA: "third=... first=... yields=... view=...". */
+    /** "third=... first=... yields=... view=...". */
     public static String animOptOutInfo() {
         return AnimOptOut.info();
     }
 
     /**
-     * W9-inertia (Hardship Inertia): the character's animation belongs to that mod now (its floor postures).
+     * (Hardship Inertia): the character's animation belongs to that mod now (its floor postures).
      * TW_CompatHardshipInertia.lua keeps this current for every player; it yields exactly like the
      * "vanilla animations" options, but for that one character.
      */
@@ -476,12 +521,12 @@ public class TWZB {
         return FpPose.describe(c);
     }
 
-    /** QA (wave 1488): the pixels one drawn model adds to a frame - screenshots with it (a1, a2) and without it (b). */
+    /** QA: the pixels one drawn model adds to a frame - screenshots with it (a1, a2) and without it (b). */
     public static String qaImageDiff(String a1, String a2, String b, double threshold, String crop) {
         return QaImageDiff.diff(a1, a2, b, (int) threshold, crop);
     }
 
-    /** QA (wave 1488): the same inside a screen box "x0,y0,x1,y1" (qaChamberBox); the whole frame without one. */
+    /** QA: the same inside a screen box "x0,y0,x1,y1" (qaChamberBox); the whole frame without one. */
     public static String qaImageDiffBox(String a1, String a2, String b, double threshold, String crop, String box) {
         String[] v = box == null ? new String[0] : box.split(",");
         if (v.length != 4) return QaImageDiff.diff(a1, a2, b, (int) threshold, crop);
@@ -489,12 +534,12 @@ public class TWZB {
                 Integer.parseInt(v[2].trim()), Integer.parseInt(v[3].trim()));
     }
 
-    /** QA (wave 1488): the screen box of the chambered round now, "x0,y0,x1,y1" in pixels grown by margin, or "none". */
+    /** QA: the screen box of the chambered round now, "x0,y0,x1,y1" in pixels grown by margin, or "none". */
     public static String qaChamberBox(IsoGameCharacter c, double margin) {
         return QaImageDiff.chamberBox(c, margin);
     }
 
-    /** QA (FB1): record the arm bones the pose layer writes; returns the last record. */
+    /** QA: record the arm bones the pose layer writes; returns the last record. */
     public static String fpPoseBones(boolean on) {
         FpPose.bonesProbe = on;
         return FpPose.bones;
@@ -532,7 +577,7 @@ public class TWZB {
         return FpAdsCamera.describe(c);
     }
 
-    /** Tarkov sensitivity (W10 item 9): the multiplier of Viewpoint's first-person mouse delta for a player now. */
+    /** Tarkov sensitivity: the multiplier of Viewpoint's first-person mouse delta for a player now. */
     public static void sensState(IsoGameCharacter c, Object item, double factor) {
         FpSensitivity.state(c, item, factor);
     }
@@ -569,7 +614,7 @@ public class TWZB {
 
     /**
      * QA only: bring the game's own window to the foreground through GLFW's own API, from the game's own
-     * thread (raising it from outside the process crashed the game's message pump twice on 27.10.2026). The
+     * thread (raising it from outside the process crashed the game's message pump twice). The
      * injected mouse delta needs the window in front; a refusal is reported and the QA case retries.
      */
     public static boolean sensFocus() {
@@ -585,17 +630,17 @@ public class TWZB {
         }
     }
 
-    /** Mod options (FB2 items 3, 9): share 0..1 of Tarkov's ADS narrowing (irons and optics alike); hide Viewpoint's crosshair while aiming. */
+    /** Mod options: share 0..1 of Tarkov's ADS narrowing (irons and optics alike); hide Viewpoint's crosshair while aiming. */
     public static void adsCameraOptions(double narrowing, boolean hideCrosshair) {
         adsCameraShares(narrowing, narrowing, hideCrosshair);
     }
 
-    /** Mod options (FB3 item 4): see-through model on/off - weapon, its sight and the hands - its opacity 0.1..0.9 at the full effect, blur radius (pixels at 1080 lines). */
+    /** Mod options: see-through model on/off - weapon, its sight and the hands - its opacity 0.1..0.9 at the full effect, blur radius (pixels at 1080 lines). */
     public static void seeThroughOptions(boolean on, double opacity, double blur) {
         SeeThrough.options(on, opacity, blur);
     }
 
-    /** FB3 item 4: the sight of the moment - the front sight part's mesh, post apex and width (its local units), the active optic's or collimator's mesh ("" none). */
+    /** The sight of the moment - the front sight part's mesh, post apex and width (its local units), the active optic's or collimator's mesh ("" none). */
     public static void seeThroughSight(String front, double x, double y, double z, double width, String optic) {
         SeeThrough.sight(front, x, y, z, width, optic);
     }
@@ -610,7 +655,7 @@ public class TWZB {
         SeeThrough.reset();
     }
 
-    /** Mod options (FB3 item 3): shares 0..1 of Tarkov's ADS narrowing for irons/collimators and for optics; hide the crosshair while aiming. */
+    /** Mod options: shares 0..1 of Tarkov's ADS narrowing for irons/collimators and for optics; hide the crosshair while aiming. */
     public static void adsCameraShares(double iron, double optic, boolean hideCrosshair) {
         if (Double.isFinite(iron)) {
             FpAdsCamera.narrowing = Math.max(0, Math.min(1, iron));
@@ -621,15 +666,25 @@ public class TWZB {
         FpAdsCamera.hideCrosshair = hideCrosshair;
     }
 
-    /** FB2 items 8, 13: draw-time latch of the own weapon to Viewpoint's camera, depth clamp of the near plane (QA switches). */
+    /** Draw-time latch of the own weapon to Viewpoint's camera, depth clamp of the near plane (QA switches). */
     public static void viewLatchEnable(boolean latch, boolean clamp) {
         FpViewLatch.enabled = latch;
         FpViewLatch.clamp = clamp;
     }
 
-    /** QA (FB8 item 1, A/B): false lets the main view's ADS depth clamp into the scope picture's pass, as before. */
+    /** QA (A/B): false lets the main view's ADS depth clamp into the scope picture's pass, as before. */
     public static void pipPictureNear(boolean on) {
         FpViewLatch.pictureNear = on;
+    }
+
+    /** QA (MP, Real Limbs): a replayed hit leaves out the part the round struck, as an older client. */
+    public static void shotReplayIgnorePart(boolean on) {
+        ShotReplay.qaIgnorePart = on;
+    }
+
+    /** Viewpoint 0.1.7's blended frames: the hooks of VpBlend (QA). */
+    public static String vpBlendStats() {
+        return VpBlend.stats();
     }
 
     public static String viewLatchStats() {
@@ -637,14 +692,14 @@ public class TWZB {
     }
 
     /**
-     * W9-adsnear (QA, A/B in one run): the iron/built-in sight's near-band tie uses GL_LEQUAL (the enclosing part drawn
+     * (QA, A/B in one run): the iron/built-in sight's near-band tie uses GL_LEQUAL (the enclosing part drawn
      * last wins); false keeps Viewpoint's GL_LESS, as before.
      */
     public static void viewLatchNearestWins(boolean on) {
         FpViewLatch.nearestWins = on;
     }
 
-    /** W9-adsnear: the depth function the clamp draws with for an iron/built-in sight (GL_LEQUAL) and for an optic
+    /** The depth function the clamp draws with for an iron/built-in sight (GL_LEQUAL) and for an optic
      * (GL_LESS, Viewpoint's own), asked by offline gates. */
     public static int viewLatchDepthFunc(boolean ironSight) {
         return FpViewLatch.clampDepthFunc(ironSight);
@@ -654,18 +709,18 @@ public class TWZB {
         FpViewLatch.reset();
     }
 
-    /** W9-adsnear2 QA: override SELF opaque draw order (0=natural, 1=submission asc, 2=submission desc, 3=reverse natural). */
+    /** Override SELF opaque draw order (0=natural, 1=submission asc, 2=submission desc, 3=reverse natural). */
     public static void qaNearOrderMode(int mode) {
         FpViewLatch.qaOrderMode = mode;
     }
 
-    /** W9-adsnear2 QA: arm a one-shot dump of the next main-view gbuffer pass's SELF draw order and active GL_DEPTH_FUNC. */
+    /** Arm a one-shot dump of the next main-view gbuffer pass's SELF draw order and active GL_DEPTH_FUNC. */
     public static void qaArmNearDump(String tag) {
         FpViewLatch.qaLastDump = "";
         FpViewLatch.qaDumpTag = tag;
     }
 
-    /** W9-adsnear2 QA: read the last captured near-band gbuffer draw-order dump. */
+    /** Read the last captured near-band gbuffer draw-order dump. */
     public static String qaNearLastDump() {
         return FpViewLatch.qaLastDump;
     }
@@ -695,7 +750,7 @@ public class TWZB {
         FpRecoil.camera = on;
     }
 
-    /** QA: a support for a player: "vertical", "horizontal", "bipod" (its installed bipod) or "" (none, the default). */
+    /** QA: a support for a player: , "horizontal", "bipod" (its installed bipod) or "" (none, the default). */
     public static void recoilSupport(IsoGameCharacter c, String kind) {
         FpRecoil.support(c, kind);
     }
@@ -791,7 +846,7 @@ public class TWZB {
         return ViewpointBridge.setLookPitch(pitch);
     }
 
-    /** QA (FB2 item 13): the look yaw in radians (null without the bridge), and a finite one set (a mouse turn stand-in). */
+    /** QA: the look yaw in radians (null without the bridge), and a finite one set (a mouse turn stand-in). */
     public static Double vpLookYaw() {
         return ViewpointBridge.lookYaw();
     }
@@ -801,7 +856,7 @@ public class TWZB {
     }
 
     /**
-     * QA (bug wave 324, the user's item 2): Viewpoint's free look and the pose layer's answer for a character - the anchor,
+     * QA: Viewpoint's free look and the pose layer's answer for a character - the anchor,
      * the camera, the body, the weapon frame's look, the drawn bore (FpFreeLook.describe); degrees.
      */
     public static String vpFreeLookOf(IsoGameCharacter c) {
@@ -822,7 +877,7 @@ public class TWZB {
         FpFreeLook.qaReset();
     }
 
-    /** QA (A/B in one run): false - the weapon's frame follows the view during a free look, as before 24.10.2026. */
+    /** QA (A/B in one run): false - the weapon's frame follows the view during a free look, as before. */
     public static void vpFreeLookEnable(boolean on) {
         FpFreeLook.enabled = on;
     }
@@ -1055,7 +1110,7 @@ public class TWZB {
         FpPose.reliefOn = on;
     }
 
-    /** W10 manualeye (QA A/B): Tarkov eye-level manual cycling, round reloads and unloads on or off. */
+    /** manualeye (QA A/B): Tarkov eye-level manual cycling, round reloads and unloads on or off. */
     public static void fpManualEye(boolean on) {
         FpPose.manualEye = on;
     }
@@ -1101,7 +1156,7 @@ public class TWZB {
         GripIK.armClear = on;
     }
 
-    /** W10 prone QA: A/B toggle for Bip01_Prop1 seating while yielded to Hardship Inertia. */
+    /** A/B toggle for Bip01_Prop1 seating while yielded to Hardship Inertia. */
     public static void gripIKFloorSeat(boolean on) {
         GripIK.floorSeat = on;
     }
@@ -1172,17 +1227,17 @@ public class TWZB {
         MuzzleFx.enabled = on;
     }
 
-    /** QA (FB4 item 11): the muzzle effects lifted by the relief at the shooter (on) or at each point (off, as before). */
+    /** QA: the muzzle effects lifted by the relief at the shooter (on) or at each point (off, as before). */
     public static void muzzleQaAnchor(boolean on) {
         MuzzleFx.anchored = on;
     }
 
-    /** QA (FB4 item 11): Viewpoint's relief lift (scene units) at a world point in the frame opened last; NaN without one. */
+    /** QA: Viewpoint's relief lift (scene units) at a world point in the frame opened last; NaN without one. */
     public static double vpLift(double x, double y) {
         return ViewpointPass.liftNow(x, y);
     }
 
-    /** QA (FB4 item 11): the muzzle effects with or without Viewpoint's carried prop adjustment; its last value. */
+    /** QA: the muzzle effects with or without Viewpoint's carried prop adjustment; its last value. */
     public static void muzzleQaCarry(boolean on) {
         MuzzleFx.carry = on;
     }
@@ -1191,12 +1246,12 @@ public class TWZB {
         return SightDrawFrame.carryInfo();
     }
 
-    /** QA (FB7 item 1): the first-person shadow pose - state and the last capture's measurements. */
+    /** QA: the first-person shadow pose - state and the last capture's measurements. */
     public static String shadowPoseInfo() {
         return ShadowPose.info();
     }
 
-    /** QA A/B (FB7 item 1): false leaves the first-person pose in the shadow, as before. */
+    /** QA A/B: false leaves the first-person pose in the shadow, as before. */
     public static void shadowPose(boolean on) {
         ShadowPose.enabled = on; } public static void snowHook(boolean on) { ShadowPose.snowHookEnabled = on; } public static String snowHookInfo() { return ShadowPose.snowInfo();
     }
@@ -1242,18 +1297,18 @@ public class TWZB {
         return MuzzleFx.describe(item);
     }
 
-    /** QA (FB8 item 4): the native tracer's start moved to the bore exit (TracerOrigin) - counters. */
+    /** QA: the native tracer's start moved to the bore exit (TracerOrigin) - counters. */
     public static String tracerInfo() {
         return TracerOrigin.info();
     }
 
-    /** QA (FB8 item 4): the bore exit of the character's assembly, "x,y,z" (tiles, levels) or "". */
+    /** QA: the bore exit of the character's assembly, "x,y,z" (tiles, levels) or "". */
     public static String tracerBoreExit(IsoGameCharacter c) {
         double[] p = new double[3];
         return MuzzleFx.boreExit(c, p) ? String.format(java.util.Locale.ROOT, "%.4f,%.4f,%.4f", p[0], p[1], p[2]) : "";
     }
 
-    /** QA (FB8 item 4, A/B): false leaves the game's own tracer start. */
+    /** QA (A/B): false leaves the game's own tracer start. */
     public static void tracerEnable(boolean on) {
         TracerOrigin.enabled = on;
     }
@@ -1273,13 +1328,13 @@ public class TWZB {
         return ViewpointBridge.state();
     }
 
-    /** Viewpoint draws its 3D view now, bridge on or off: the isometric overlays must not be drawn (FB1). */
+    /** Viewpoint draws its 3D view now, bridge on or off: the isometric overlays must not be drawn. */
     public static boolean vpViewActive() {
         return ViewpointBridge.viewActive();
     }
 
     /**
-     * W9 user item 8: Viewpoint's own third-person preference on foot (1 third person, 0 first person, -1 unknown:
+     * Viewpoint's own third-person preference on foot (1 third person, 0 first person, -1 unknown:
      * no bridge or a Viewpoint without that member). The AIM-from-third-person feature restores exactly this value.
      */
     public static int vpThirdPersonSetting() {
@@ -1288,7 +1343,7 @@ public class TWZB {
     }
 
     /**
-     * W9 user item 8 (TW_AdsFromThird): aiming from Viewpoint's third person shows its real first person for as long
+     * (TW_AdsFromThird): aiming from Viewpoint's third person shows its real first person for as long
      * as the aim lasts; true when the view was switched (on) or the player's third-person preference was put back
      * (off). False refuses this request only: no bridge, a member missing, or the player already in first person.
      */
@@ -1296,22 +1351,68 @@ public class TWZB {
         return ViewpointBridge.firstPersonForAds(on);
     }
 
-    /** QA (W9 item 8): the drawn camera's horizontal offset from the eye in the newest Viewpoint frame, tiles; -1 without one. */
+    /** QA: the drawn camera's horizontal offset from the eye in the newest Viewpoint frame, tiles; -1 without one. */
     public static double vpCameraDistance() {
         return ViewpointBridge.cameraDistance();
     }
 
     /**
-     * W9 user item 8: the raw aim key of a player - mouse, keyboard or gamepad axis - not the latched forceAim
+     * The raw aim key of a player - mouse, keyboard or gamepad axis - not the latched forceAim
      * (the game's own toggle-to-aim keeps that). Kahlua cannot index the input component a character returns, so
      * the read lives here. False without a component: the Lua side then falls back to the aim state's own edges.
      */
     /**
-     * Player report of 03.11.2026 (AimGestureInput): the keys of the mod's wheel gestures that keep a latched aim from
+     * (AimGestureInput): the keys of the mod's wheel gestures that keep a latched aim from
      * the game's run and sprint buttons - the zoom modifier's key code and the reticle brightness row. TW_SightInput.
      */
     public static void aimGestureKeys(int key, boolean shift, boolean ctrl, boolean alt) {
         AimGestureInput.keys(key, shift, ctrl, alt);
+    }
+
+    public static void aimGestureRows(int legacyZoom, int wheelRows, boolean leftShiftBreath) {
+        AimGestureInput.rows(legacyZoom, wheelRows, leftShiftBreath);
+    }
+
+    public static void weaponChordClaim(IsoPlayer player, int key, boolean reload, boolean rack) {
+        WeaponChordInput.claim(player, key, reload, rack);
+    }
+
+    private static final int WEAPON_MOUSE_BUTTONS = 8;
+    private static volatile int weaponMouseButtons;
+
+    /** The physical sample remains valid when a UI or camera filters the game mouse state. */
+    public static boolean weaponMousePhysicalDown(int index) {
+        return index >= 0 && index < WEAPON_MOUSE_BUTTONS && (weaponMouseButtons & (1 << index)) != 0;
+    }
+
+    /** Sample GLFW on the same thread that normally polls the game's mouse. */
+    public static void sampleWeaponMouse() {
+        int buttons = 0;
+        if (org.lwjglx.opengl.Display.isCreated()) {
+            for (int index = 0; index < WEAPON_MOUSE_BUTTONS; index++) {
+                if (org.lwjglx.input.Mouse.isButtonDown(index)) buttons |= 1 << index;
+            }
+        }
+        weaponMouseButtons = buttons;
+    }
+
+    @Patch(className = "zombie.input.Mouse", methodName = "poll")
+    public static final class SampleWeaponMouse {
+        @Patch.OnEnter
+        public static void enter() {
+            TWZB.sampleWeaponMouse();
+        }
+    }
+
+    /** Read native UI ownership without applying the right-click aim delay. */
+    public static boolean weaponMouseCaptured(int index) {
+        boolean[] captured = zombie.input.Mouse.uiCaptured;
+        return captured == null || index < 0 || index >= captured.length || captured[index];
+    }
+
+    /** Read the client window focus used by the physical keyboard input. */
+    public static boolean weaponInputFocused() {
+        return org.lwjglx.opengl.Display.isActive();
     }
 
     /** QA: AimGestureInput's keys, switch and counters; on=false/true switches the rule for a before/after. */
@@ -1333,7 +1434,7 @@ public class TWZB {
     }
 
     /**
-     * W9 user item 8: the game's own latched aim (forceAim - what its "toggle to aim" option edits), set from the
+     * The game's own latched aim (forceAim - what its "toggle to aim" option edits), set from the
      * Lua side for the press without the button being held. Java only: the default interface method is not part of
      * the Lua-exposed player, and in the plain hold mode the game clears that flag every frame (its toggle-to-aim
      * handler is muted, see PatchViewpoint.AimLatch), so the latch and the patch live together (ViewpointBridge).
@@ -1341,6 +1442,17 @@ public class TWZB {
      */
     public static boolean aimForce(IsoGameCharacter c, boolean on) {
         return ViewpointBridge.aimForce(c, on);
+    }
+
+    /** Both physical aim controls, before the first-person toggle overrides the engine result. */
+    public static boolean firstPersonAimKeyDown(IsoGameCharacter c) {
+        var input = c == null ? null : c.getCharacterInputComponent();
+        return input != null && (input.isAimKeyDownInternal() || input.isPrecisionAimKeyDownInternal());
+    }
+
+    /** First-person ADS toggle ownership for the local character's aim input. */
+    public static boolean firstPersonAimControl(IsoGameCharacter c, boolean on) {
+        return ViewpointBridge.firstPersonAimControl(c, on);
     }
 
     /** QA: the bridge (version, SHA-256, load order, members) and the pass counters. */
@@ -1359,12 +1471,33 @@ public class TWZB {
         return VpLights.flashLens(x, y, z, dx, dy, dz);
     }
 
+    /** Optional final-draw flashlight backend; older Viewpoint retains vpFlashLens world coordinates. */
+    public static boolean vpFlashLocalReady() { return VpFlashAim.localAvailable(); }
+
+    public static boolean vpFlashLocal(double lx, double ly, double lz, double dx, double dy, double dz, double x, double y, double z) {
+        return VpLights.flashLocal(lx, ly, lz, dx, dy, dz, x, y, z);
+    }
+
+    /** Capture a selected white lamp candidate. A request is not proof that native lighting was applied. */
+    public static Object vpFlashLocalRequest(IsoPlayer actor, HandWeapon weapon, WeaponPart lamp,
+                                             double lx, double ly, double lz, double dx, double dy, double dz,
+                                             double x, double y, double z) {
+        return VpLights.flashLocalRequest(actor, weapon, lamp, lx, ly, lz, dx, dy, dz, x, y, z);
+    }
+
+    /** Optional authored-cone payload; missing native capability retains the existing geometry request. */
+    public static Object vpFlashLocalAngleRequest(IsoPlayer actor, HandWeapon weapon, WeaponPart lamp,
+                                                  double lx, double ly, double lz, double dx, double dy, double dz,
+                                                  double x, double y, double z, double authoredFullDegrees) {
+        return VpLights.flashLocalAngleRequest(actor, weapon, lamp, lx, ly, lz, dx, dy, dz, x, y, z, authoredFullDegrees);
+    }
+
     /** TW/LightRender: the viewer's weapon is hidden by an action; Viewpoint's own flashlight (that weapon's light) is off this frame. */
     public static boolean vpFlashHidden() {
         return VpLights.flashHidden();
     }
 
-    /** The fire-mode gesture (TW/WeaponInspect, FB4-A): its right hand's weight on the selector contact (gripIKMag). */
+    /** The fire-mode gesture (TW/WeaponInspect): its right hand's weight on the selector contact (gripIKMag). */
     public static void gripIKMagWeight(IsoGameCharacter c, double w) {
         if (c != null) {
             GripIK.magWeight(c, w);
@@ -1381,12 +1514,12 @@ public class TWZB {
         }
     }
 
-    /** QA (FB4-A item 16): a laser's points in the open Viewpoint frame, lifted point by point and as drawn (VpLights). */
+    /** QA: a laser's points in the open Viewpoint frame, lifted point by point and as drawn (VpLights). */
     public static String vpLaserStraightness(KahluaTable points) {
         return VpLights.straightProbe(points);
     }
 
-    /** QA (FB4-A item 18 A/B): the smoothed release of the reach corrections (FpPose) and contact windows (GripIK) on/off. */
+    /** QA (A/B): the smoothed release of the reach corrections (FpPose) and contact windows (GripIK) on/off. */
     public static void actionRamps(boolean on) {
         FpPose.actingRamp = on;
         GripIK.actRamp = on;
@@ -1519,9 +1652,35 @@ public class TWZB {
                 (int) blend, (float) soft, (float) bias);
     }
 
+    /** As vpSprite, with a candidate for suppression after native lighting is applied. */
+    public static boolean vpNativeLightSprite(Object request, double x, double y, double z, double radius, double minPx,
+                                              double r, double g, double b, double a, String texture,
+                                              double blend, double soft, double bias) {
+        return ViewpointPass.sprite(x, y, z, (float) radius, (float) minPx, (float) r, (float) g, (float) b, (float) a,
+                texture, (int) blend, (float) soft, (float) bias, request);
+    }
+
+    /** Faint fallback air only: both main and scope consumers defer to the matching applied native flashlight. */
+    public static boolean vpNativeAirSprite(Object request, double x, double y, double z, double radius, double minPx,
+                                            double r, double g, double b, double a, String texture,
+                                            double blend, double soft, double bias) {
+        return vpNativeLightSprite(request, x, y, z, radius, minPx, r, g, b, a, texture, blend, soft, bias);
+    }
+
     /** An oriented quad: corners {x, y, z, x, y, z, ...} (4, in order around it), alphas {a1..a4}. */
     public static boolean vpQuad(KahluaTable corners, double r, double g, double b, KahluaTable alphas, String texture, double blend,
                                  double soft, double bias) {
+        return vpQuad(corners, r, g, b, alphas, texture, blend, soft, bias, null);
+    }
+
+    /** As vpQuad, with a candidate for suppression after native lighting is applied. */
+    public static boolean vpNativeLightQuad(Object request, KahluaTable corners, double r, double g, double b,
+                                            KahluaTable alphas, String texture, double blend, double soft, double bias) {
+        return vpQuad(corners, r, g, b, alphas, texture, blend, soft, bias, request);
+    }
+
+    private static boolean vpQuad(KahluaTable corners, double r, double g, double b, KahluaTable alphas, String texture,
+                                  double blend, double soft, double bias, Object nativeLightRequest) {
         double[] c = numbers(corners), al = numbers(alphas);
         if (c.length < 12) {
             return false;
@@ -1530,9 +1689,9 @@ public class TWZB {
         for (int i = 0; i < 4; i++) {
             a4[i] = (float) (al.length > i ? al[i] : al.length > 0 ? al[0] : 1);
         }
-        return ViewpointPass.quad(c, (float) r, (float) g, (float) b, a4, texture, (int) blend, (float) soft, (float) bias);
+        return ViewpointPass.quad(c, (float) r, (float) g, (float) b, a4, texture, (int) blend, (float) soft, (float) bias, nativeLightRequest);
     }
-    // FB2-B: owner-local vanilla rangefinder LCD, captured before rendering.
+    // Owner-local vanilla rangefinder LCD, captured before rendering.
     public static void rangefinderDisplay(IsoPlayer player, Object weapon, KahluaTable vertices, KahluaTable color, String atlas) {
         ReticleRendererRangefinder.set(player, weapon, vertices, color, atlas);
     }
@@ -1544,7 +1703,7 @@ public class TWZB {
 
     public static String rangefinderInfo() { return ReticleRendererRangefinder.info(); }
 
-    // FB4-K (item 4): QA rings of the first-person weapon in the camera (pose / capture / draw), off by default.
+    // QA rings of the first-person weapon in the camera (pose / capture / draw), off by default.
     public static void jitterProbe(boolean on) {
         FpJitterProbe.on = on;
         FpJitterProbe.reset();
@@ -1555,8 +1714,8 @@ public class TWZB {
     }
 
     /**
-     * QA (FB5 item 4, A/B in one run): walk - the pose's eye carried with the character's position (false: held where
-     * the camera was at the last capture, FB4); eye - the drawing's latch carries the posed eye onto its camera (false:
+     * QA (A/B in one run): walk - the pose's eye carried with the character's position (false: held where
+     * the camera was at the last capture); eye - the drawing's latch carries the posed eye onto its camera (false:
      * the look's turn only).
      */
     public static void qaFpEye(boolean walk, boolean eye) {
@@ -1564,12 +1723,12 @@ public class TWZB {
         FpViewLatch.eyeLatch = eye;
     }
 
-    /** QA (FB5 items 5, 7, A/B in one run): the selected sight kept beyond Viewpoint's near plane in ADS (false: as before). */
+    /** QA (A/B in one run): the selected sight kept beyond Viewpoint's near plane in ADS (false: as before). */
     public static void qaKeepOut(boolean on) {
         FpPose.keepOut = on;
     }
 
-    /** QA (the user's report of 24.10.2026, A/B in one run): the hip slide out of reach held through a shot (false: as before). */
+    /** QA (A/B in one run): the hip slide out of reach held through a shot (false: as before). */
     public static void qaSlideHold(boolean on) {
         FpPose.slideHold = on;
     }
@@ -1650,7 +1809,7 @@ public class TWZB {
     }
 
     /**
-     * QA (FB5 item 5, A/B in one run): the thermal scope's three changes together - the eyepiece nearer than the near
+     * QA (A/B in one run): the thermal scope's three changes together - the eyepiece nearer than the near
      * plane still projected, the own shot's glows near the scope camera veiled out of its focus, the heat kept while
      * the picture is requested (false: all three as before).
      */
@@ -1660,7 +1819,7 @@ public class TWZB {
         VpSensor.heatOnRequest = on;
     }
 
-    // FB4-K (item 5): Viewpoint's aim ring (the vanilla reticle it reuses) skipped while aiming down sights.
+    // Viewpoint's aim ring (the vanilla reticle it reuses) skipped while aiming down sights.
     public static String aimRingStats() {
         return FpAimRing.stats();
     }
@@ -1670,7 +1829,7 @@ public class TWZB {
     }
 
     /**
-     * QA (FB4 item 9; bug wave W7, Immersive Snow): the drawn weapon of the hands - its root model script and the
+     * QA (Immersive Snow): the drawn weapon of the hands - its root model script and the
      * anchors the parts hang from, then its part instances and their model scripts. A part whose anchor is not in the
      * drawn root script is marked "!" (the engine then places it at the weapon's origin). The item's own model fields
      * are read directly (Java, not the Lua metatable): the snow mod swaps them under Lua and hooks the Lua getters.
@@ -1700,7 +1859,7 @@ public class TWZB {
     }
 
     /**
-     * Immersive Snow compatibility (bug wave W7, 25.10.2026, TW_SnowCompat): the model names of a weapon's part list.
+     * Immersive Snow compatibility: the model names of a weapon's part list.
      * Kahlua cannot read the public fields of ModelWeaponPart, so the snow compat asks Java for them, makes its snow
      * copies of those models in Lua and then has the same list copied with the names replaced.
      */
@@ -1732,12 +1891,12 @@ public class TWZB {
     }
 
     /**
-     * Immersive Snow compatibility (bug wave W7): a copy of one of our model scripts and the model it was made from,
+     * Immersive Snow compatibility: a copy of one of our model scripts and the model it was made from,
      * so the renderer can take a mount the copy does not have (they are placed at runtime) from our own model.
      */
     public static void snowBase(String copy, String base) { WeaponPartTransforms.snowBase(copy, base); }
 
-    // W9-anchors
+
     public static void partAnchorSource(Object item, String poolModelFullType) {
         WeaponPartTransforms.partAnchorSource(item, poolModelFullType);
     }
@@ -1754,7 +1913,7 @@ public class TWZB {
         return WeaponPartTransforms.partAnchorStats();
     }
 
-    /** QA (FB4 item 5): the vanilla reticle mode of player 0 (RETICLE as real aiming input sets it; forced aim keeps CURSOR). */
+    /** QA: the vanilla reticle mode of player 0 (RETICLE as real aiming input sets it; forced aim keeps CURSOR). */
     public static void qaReticle(boolean on) {
         zombie.iso.sprite.IsoReticle.trySetTargetReticleMode(0, on ? zombie.iso.sprite.IsoReticleMode.RETICLE : zombie.iso.sprite.IsoReticleMode.CURSOR);
     }
@@ -1805,7 +1964,7 @@ public class TWZB {
         return UiBallistics.muzzleVelocity(weaponKey, ammoTpl, list);
     }
 
-    // FB4-K (item 12): the cosmetic contact store of shot marks (counts, marks and particles alive), for QA.
+    // The cosmetic contact store of shot marks (counts, marks and particles alive), for QA.
     public static String impactStats() {
         var s = ImpactMarks.STORE;
         return "enabled=" + ImpactMarks.enabled + " failed=" + ImpactMarks.failed + " reason=" + ImpactMarks.reason + " accepted=" + s.accepted
@@ -1815,7 +1974,7 @@ public class TWZB {
                 + " lastFallbacks=" + String.join(",", ImpactMarks.FALLBACKS) + " lastUnknown=" + String.join(",", ImpactMarks.UNKNOWN);
     }
 
-    // W11 camera2 (items 2, 17): QA of Viewpoint's crosshair pick - SELF drawn after MousePick.read, the aim hit read
+    // QA of Viewpoint's crosshair pick - SELF drawn after MousePick.read, the aim hit read
     // before a vehicle enter/exit dropped, the layer off in vehicles; each switch true restores the behaviour before.
     public static void qaCameraYawLegacy(boolean on) {
         FpViewLatch.qaSelfInPick = on;
@@ -1860,14 +2019,14 @@ public class TWZB {
         ViewpointBridge.cameraYawReset();
     }
 
-    // ---------------------------------------------------------------- W11 oldpoint (QA only, never shipped)
+    // ---------------------------------------------------------------- oldpoint (QA only, never shipped)
 
     /** QA: OldPoint's rotating overhead camera draws the world now (its own topDownActive, through the guarded probe). */
     public static boolean vpOverhead() {
         return OldPointCompat.overhead();
     }
 
-    /** QA (A/B in one run): 0 follows OldPoint, 1 reports its overhead, -1 ignores it (the behaviour before W11 oldpoint). */
+    /** QA (A/B in one run): 0 follows OldPoint, 1 reports its overhead, -1 ignores it (the behaviour before this change oldpoint). */
     public static double qaOldPointForce(double mode) {
         return OldPointCompat.qaForce((int) mode);
     }
@@ -1898,6 +2057,10 @@ public class TWZB {
         }
     }
 
+    public static String vpMeshCacheInfo() {
+        return VpMeshCacheRecovery.info();
+    }
+
     public static String tpDotInfo() {
         try {
             return TpAimDot.info();
@@ -1925,8 +2088,51 @@ public class TWZB {
                 a[10], a[11], a[12], a[0], a[1], a[2] / level, a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
     }
 
-    /** QA: the third-person shot and laser leave the drawn launch (true), as before 03.11.2026 - the negative control. */
+    /** QA: the third-person shot and laser leave the drawn launch (true), as before  - the negative control. */
     public static void qaTpAimLegacy(boolean legacy) {
         ShotOwner.tpAimLegacy = legacy;
+    }
+
+    // ---------------------------------------------------------------- mountpose (weapon mounting & bipods)
+
+    public static void mountPose(IsoGameCharacter c, Object item, KahluaTable params) {
+        MountPose.set(c, item, params);
+    }
+
+    public static void mountPoseOff(IsoGameCharacter c) {
+        MountPose.off(c);
+    }
+
+    public static String mountPoseStats() {
+        return MountPose.stats();
+    }
+
+    public static String mountPoseOf(IsoGameCharacter c) {
+        return MountPose.of(c);
+    }
+
+    /** Explicit finite QA observation, 1..256 samples; zero withdraws. Disabled by default. */
+    public static boolean mountInputTrace(IsoGameCharacter c, Object item, int samples) {
+        return MountInputTrace.arm(c, item, samples);
+    }
+
+    /** Nullable historical main-pose input, age 0/1 world frame; never nominal or final GPU. */
+    public static String mountInputOf(IsoGameCharacter c) { return MountInputTrace.read(c); }
+
+    /** Opt-in historical observer counters/reasons; no producer capture or renewal. */
+    public static String mountInputStatus(IsoGameCharacter c) { return MountInputTrace.status(c); }
+
+    public static String keyLayoutOffer() { return KeyLayoutStorage.offer(); }
+
+    public static boolean claimKeyLayoutOffer(boolean legacy) { return KeyLayoutStorage.claim(legacy); }
+
+    public static String keyLayoutRead() { return KeyLayoutStorage.layout(); }
+
+    public static boolean keyLayoutWrite(String expected, String contents) {
+        return KeyLayoutStorage.writeLayout(expected, contents);
+    }
+
+    public static String bipodModelStats() {
+        return BipodModels.stats();
     }
 }

@@ -22,7 +22,7 @@ import zombie.vehicles.BaseVehicle;
 import zombie.vehicles.VehiclePart;
 import pz.escapefromzomboidfirearms.zb.ShotSnapshot.*;
 
-/** W11 hostauth, the shooter's damage executor on a server without the mod's Java (docs/pending/HOST_CLIENT_AUTHORITY_RU.md,
+/** Hostauth, the shooter's damage executor on a server without the mod's Java (docs/pending/HOST_CLIENT_AUTHORITY_RU.md,
  * variant B). The client flies its claimed round as in single player; each body contact runs here what ShotDamagePz.humanoid
  * runs on the dedicated server - the detached weapon copy scaled by the contact, the critical roll, calculateShotDirection,
  * processTargetedHit, applyRangeHitLocationDamage on PZ's damage roll, the range multiplier and the shooter's two-hand
@@ -41,7 +41,7 @@ public final class ShotClientDamage implements ShotDamage.Native {
     @Override public boolean ready() { return world.ready(); }
     @Override public ShotDamage.Prepared prepare(ShotSnapshot shot,Contact contact) throws Exception {
         if (!ready() || !GameClient.client || contact.kind()==TargetKind.UNLOADED) return null;
-        // W11 corpses, as ShotDamagePz.prepare: a dead body is a contact of the round, never a target to wound.
+        // Corpses, as ShotDamagePz.prepare: a dead body is a contact of the round, never a target to wound.
         if (contact.kind()==TargetKind.CHARACTER && ShotPenetration.corpse(contact)) return corpseBlood(contact);
         try {
             IsoGameCharacter attacker=world.shooter.apply(shot);
@@ -112,6 +112,17 @@ public final class ShotClientDamage implements ShotDamage.Native {
                 null,object,view==null?0:view.getMinDamage(),view==null?0:view.getMaxDamage(),state));
         return true;
     }
+    /** A hit replayed on this client (ShotReplay) with the part the round struck. The same name and argument places as the hit
+     * below on purpose: Real Limbs reads the round and its contact around this method (its patch on ShotClientDamage.hit), so
+     * its body takes the push on that part as it does for a hit made here. */
+    public static void hit(Object round,Object contact,Object attacker,IsoGameCharacter target,Body body) throws Exception {
+        body.run();
+    }
+    /** What runs around the replayed packet: its state and its reaction. */
+    @FunctionalInterface
+    public interface Body {
+        void run() throws Exception;
+    }
     private boolean hit(ShotSnapshot shot,Contact contact,IsoPlayer attacker,IsoGameCharacter target,HandWeapon view) throws Exception {
         try {
             int targetId=target.getOnlineID();
@@ -132,14 +143,17 @@ public final class ShotClientDamage implements ShotDamage.Native {
                 float damage=(float)world.guard.method("zombie.CombatManager","applyRangeHitLocationDamage")
                         .invoke(manager,target,view,contact.ragdollPart(),nativeDamage(view,attacker));
                 float range=ShotDamagePz.rangeMultiplier(view);
+                ShotRealLimbs physics = ShotRealLimbs.begin(target, attacker, contact, shot);
                 float applied;
-                try (ShotHands hands=ShotDamagePz.heldInBothHands(attacker,view)?new ShotHands(view):null) {
+                try (ShotHands hands=ShotDamagePz.heldInBothHands(attacker,view)?new ShotHands(view):null;
+                        ShotNpcHitPart npc=ShotNpcHitPart.begin(target,view,contact.bodyPart())) {
                     applied=target.Hit(view,attacker,damage,false,range);
                 }
+                ShotRealLimbs.after(physics);
                 // The relayed hit names the shooter's real weapon (other clients resolve it in the shooter's hands).
                 HandWeapon held=attacker.getPrimaryHandItem() instanceof HandWeapon w && w.getID()==shot.weapon().id()?w:null;
                 String payload=held==null?null:ShotHitWire.hit(attacker,held,target,targetId,
-                        ShotHitWire.fields(applied,range,target,contact.bodyPart()));
+                        ShotHitWire.fields(applied,target,contact.bodyPart()),ShotHitWire.part(shot,contact));
                 var point=shot.pose().muzzlePz().offset(contact.point());
                 ShotClientAuthority.contact(shot,new ShotClientAuthority.Contact(animal?"animal":target instanceof IsoZombie?"zombie":"player",
                         targetId,point.x(),point.y(),point.z(),tx,ty,tz,contact.ragdollPart(),contact.bodyPart(),damage,applied,range,

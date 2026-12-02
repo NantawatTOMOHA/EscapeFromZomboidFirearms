@@ -34,8 +34,7 @@ import zombie.scripting.objects.ModelScript;
  * w = max(0, 1 - |(p - _HeatCenter) / _HeatSize|) x ((T - 30) / 10)^2 and p the pixel's object-space
  * position. The HeatBounds of a barrel are centred on its muzzle, a muzzle device's on its mount: half of
  * each lies beyond its part, where Tarkov has no pixel to light. A flat quad over the bounds glowed in the
- * air there and lay over the gun as a band (user's report of 21.10.2026: "the barrel heat is applied
- * crookedly onto the model and even extends beyond the barrel itself"). Here the hot part's own mesh is
+ * air there and lay over the gun as a band. Here the hot part's own mesh is
  * drawn again with that term (tw_muzzle_heat, tw_vp_muzzle_heat): per HotObject a box matrix q
  * (tools/muzzle_fx.py hot_geometry: the part's exported mesh space -> (p - _HeatCenter) / _HeatSize, node
  * scale and pistol roll included) on its own sub-mesh (its atlas rectangle), additive, over the very
@@ -331,7 +330,7 @@ public final class MuzzleHeatModel {
         }
     }
 
-    /** Render thread: the frame a mesh's transform is uploaded from (setValue uploads at once; performance pass 23.10.2026). */
+    /** Render thread: the frame a mesh's transform is uploaded from (setValue uploads at once). */
     private static final Matrix4f FRAME = new Matrix4f(), MODEL = new Matrix4f();
 
     /** The imported transform of a mesh (identity for the mod's models, check_iron_center), as GLSL takes it. */
@@ -341,7 +340,7 @@ public final class MuzzleHeatModel {
     }
 
     /**
-     * Performance pass 23.10.2026: the location of a uniform from the program's own table (ShaderProgram fills it
+     * The location of a uniform from the program's own table (ShaderProgram fills it
      * at link from glGetActiveUniform + glGetUniformLocation and renews it on a recompile; an array is listed as
      * its element 0, whose location is the array's), else glGetUniformLocation as before - no query per draw.
      */
@@ -379,7 +378,7 @@ public final class MuzzleHeatModel {
     }
 
     /**
-     * Performance pass 23.10.2026: highRes once per game program in one drawIso. The game sets that uniform
+     * HighRes once per game program in one drawIso. The game sets that uniform
      * only through its own draws (Shader.setHighResDepthMultiplier from AnimatedModel, IsoObjectModelDrawer,
      * ItemModelRenderer and FBORenderCorpses, and AnimatedModel's property block), none of which runs inside
      * drawIso: between its parts and its scope pass the value read back cannot change. (A tracked setter is not
@@ -589,7 +588,7 @@ public final class MuzzleHeatModel {
         if (hot.isEmpty() || !vpSurface() || scene == null) {
             return;
         }
-        // Performance pass 23.10.2026: the vertex array is read when ours is bound (else nothing to restore), the
+        // The vertex array is read when ours is bound (else nothing to restore), the
         // record fields are resolved once (ViewpointPipBridge resolves them once per session) and the layout
         // values are ModelDraws' static final constants.
         int previousVao = -1;

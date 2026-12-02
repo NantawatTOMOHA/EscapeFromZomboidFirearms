@@ -1,14 +1,15 @@
 -- Utility operations use the ordinary action queue and authored animation events.
 -- Pose/hand ownership stays with the same public path as magazine reloads.
 local R=require('TW/Runtime')
+local C=require('TW/Core')
 local Data=require('TW/WeaponInspectData')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local M={active=setmetatable({},{__mode='k'}),sounds={},completed=0,cancelled=0,errors=0}
 TWWeaponInspect=M
 
 function M.profile(gun)
     local key=gun and R.key(gun)
-    return key and Data.catalog[key],key
+    return key and Data.catalog[C.referenceKey(key)],key
 end
 
 function M.source(gun,kind,mode)
@@ -25,6 +26,23 @@ function M.source(gun,kind,mode)
         if not Data.actions[profile.family..':'..action] then action='Switch0' end
     end
     local id=profile.family..':'..action
+    if kind=='Inspect' and not Data.actions[id] then
+        local variants=Data.inspectVariants and Data.inspectVariants[profile.family]
+        local tree=variants and R.tree(gun)
+        local tpl=tree and tree.mod_magazine
+        local index=tpl and Data.magazineAnimationIndices and Data.magazineAnimationIndices[tpl]
+        if index~=nil and variants and #variants>0 then
+            -- Unity's 1D blend tree clamps values outside its authored thresholds.
+            -- An unresolved interior blend keeps the existing fallback below.
+            if index<=variants[1].index then id=variants[1].action
+            elseif index>=variants[#variants].index then id=variants[#variants].action
+            else
+                for _,variant in ipairs(variants) do
+                    if index==variant.index then id=variant.action;break end
+                end
+            end
+        end
+    end
     return Data.actions[id],id,key
 end
 
@@ -96,8 +114,7 @@ function M.play(action,parameter)
     return handle
 end
 
--- The fire-mode switch is a gesture over the current hold, not a timed action (FB4-A, user report 19.10.2026,
--- items 13 and 19): no body clip plays, the stance (aim, low/high ready, patrol) and ADS stay; the selector sound
+-- The fire-mode switch is a gesture over the current hold, not a timed action: no body clip plays, the stance (aim, low/high ready, patrol) and ADS stay; the selector sound
 -- and the Gunworks mode come at Tarkov's times; the right hand reaches the selector by GripIK (the source clip's
 -- reach is its weight) and Viewpoint plays the same Tarkov track on the gesture's clock (FpPose). While it runs,
 -- TWWeaponUtility names it: fire is blocked (WeaponUtilityGate) and the pose layer keeps ADS. It ends at the clip's
@@ -231,7 +248,7 @@ function M.updateGesture(player,dt)
     end
     if g.u>=g.source.commitAt then M.commitGesture(g) end
     g.weight=reachAt(g.source,g.u)
-    -- W8 animopt (the user's item 9): the hand on the selector and the first-person gesture are the mod's own hand
+    -- The hand on the selector and the first-person gesture are the mod's own hand
     -- animation; the selector itself (TWWeaponUtility, the fire gate and the sounds) keeps working.
     if not Anim.blocks() then
         if TWZB and TWZB.gripIKMagWeight then TWZB.gripIKMagWeight(player,g.weight) end

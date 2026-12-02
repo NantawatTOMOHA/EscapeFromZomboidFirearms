@@ -1,0 +1,174 @@
+module EscapeFromZomboidFirearms
+{
+    model BP_56ea8222d2720b69698b4567_open
+    {
+        mesh = TW/Bipods/56ea8222d2720b69698b4567_open,
+        texture = TW/b6f8dce8aed2,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_5888961624597754281f93f3_open
+    {
+        mesh = TW/Bipods/5888961624597754281f93f3_open,
+        texture = TW/9e6d44e437eb,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_622b397c9a3d4327e41843b6_open
+    {
+        mesh = TW/Bipods/622b397c9a3d4327e41843b6_open,
+        texture = TW/a3b92a949292,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_6464d870bb2c580352070cc4_open
+    {
+        mesh = TW/Bipods/6464d870bb2c580352070cc4_open,
+        texture = TW/1389e8e5097e,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_6513f037e06849f06c0957d7_open
+    {
+        mesh = TW/Bipods/6513f037e06849f06c0957d7_open,
+        texture = TW/4e25e693f463,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_66012d9a3dff5074ed002e33_open
+    {
+        mesh = TW/Bipods/66012d9a3dff5074ed002e33_open,
+        texture = TW/46318d66d8ed,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_6644920d49817dc7d505ca71_open
+    {
+        mesh = TW/Bipods/6644920d49817dc7d505ca71_open,
+        texture = TW/c8d8dcd73d2d,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_680f6d9a4d7624d36e06527b_open
+    {
+        mesh = TW/Bipods/680f6d9a4d7624d36e06527b_open,
+        texture = TW/6c7469963900,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model BP_680f7e4aeee716732708e84e_open
+    {
+        mesh = TW/Bipods/680f7e4aeee716732708e84e_open,
+        texture = TW/7169b0ff4d95,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+        attachment world
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+}

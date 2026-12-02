@@ -22,6 +22,16 @@ option EscapeFromZomboidFirearms.InjuryStates
     type = boolean, default = true,
     page = EscapeFromZomboidFirearmsBallistics, translation = EscapeFromZomboidFirearms_InjuryStates,
 }
+option EscapeFromZomboidFirearms.WeaponMounting
+{
+    type = boolean, default = true,
+    page = EscapeFromZomboidFirearmsBallistics, translation = EscapeFromZomboidFirearms_WeaponMounting,
+}
+option EscapeFromZomboidFirearms.WeaponBipods
+{
+    type = boolean, default = true,
+    page = EscapeFromZomboidFirearmsBallistics, translation = EscapeFromZomboidFirearms_WeaponBipods,
+}
 option EscapeFromZomboidFirearms.HandGrenadeSmokeVision
 {
     type = boolean, default = true,
@@ -260,6 +270,11 @@ option EscapeFromZomboidFirearms.Cal_57x28
     type = double, min = 0, max = 10, default = 1,
     page = EscapeFromZomboidFirearmsLootCalibres, translation = EscapeFromZomboidFirearms_Cal_57x28,
 }
+option EscapeFromZomboidFirearms.Cal_58x42
+{
+    type = double, min = 0, max = 10, default = 1,
+    page = EscapeFromZomboidFirearmsLootCalibres, translation = EscapeFromZomboidFirearms_Cal_58x42,
+}
 option EscapeFromZomboidFirearms.Cal_68x51
 {
     type = double, min = 0, max = 10, default = 1,
@@ -295,10 +310,20 @@ option EscapeFromZomboidFirearms.Cal_762x54R
     type = double, min = 0, max = 10, default = 1,
     page = EscapeFromZomboidFirearmsLootCalibres, translation = EscapeFromZomboidFirearms_Cal_762x54R,
 }
+option EscapeFromZomboidFirearms.Cal_784x49
+{
+    type = double, min = 0, max = 10, default = 1,
+    page = EscapeFromZomboidFirearmsLootCalibres, translation = EscapeFromZomboidFirearms_Cal_784x49,
+}
 option EscapeFromZomboidFirearms.Cal_338
 {
     type = double, min = 0, max = 10, default = 1,
     page = EscapeFromZomboidFirearmsLootCalibres, translation = EscapeFromZomboidFirearms_Cal_338,
+}
+option EscapeFromZomboidFirearms.Cal_93x64
+{
+    type = double, min = 0, max = 10, default = 1,
+    page = EscapeFromZomboidFirearmsLootCalibres, translation = EscapeFromZomboidFirearms_Cal_93x64,
 }
 option EscapeFromZomboidFirearms.Cal_9x18
 {
@@ -357,28 +382,28 @@ option EscapeFromZomboidFirearms.Vehicles
 }
 option EscapeFromZomboidFirearms.Presets
 {
-    type = enum, numValues = 3, default = 2,
+    type = enum, numValues = 3, default = 3,
     page = EscapeFromZomboidFirearmsLootFound, translation = EscapeFromZomboidFirearms_Presets,
     valueTranslation = EscapeFromZomboidFirearms_Presets,
 }
 option EscapeFromZomboidFirearms.BotBuildShare
 {
-    type = double, min = 0, max = 100, default = 50,
+    type = double, min = 0, max = 100, default = 55,
     page = EscapeFromZomboidFirearmsLootFound, translation = EscapeFromZomboidFirearms_BotBuildShare,
 }
 option EscapeFromZomboidFirearms.Loaded
 {
-    type = double, min = 0, max = 100, default = 35,
+    type = double, min = 0, max = 100, default = 55,
     page = EscapeFromZomboidFirearmsLootFound, translation = EscapeFromZomboidFirearms_Loaded,
 }
 option EscapeFromZomboidFirearms.SpareMagazines
 {
-    type = double, min = 0, max = 4, default = 1,
+    type = double, min = 0, max = 4, default = 1.5,
     page = EscapeFromZomboidFirearmsLootFound, translation = EscapeFromZomboidFirearms_SpareMagazines,
 }
 option EscapeFromZomboidFirearms.AmmoWithWeapon
 {
-    type = double, min = 0, max = 3, default = 0.5,
+    type = double, min = 0, max = 3, default = 1,
     page = EscapeFromZomboidFirearmsLootFound, translation = EscapeFromZomboidFirearms_AmmoWithWeapon,
 }
 option EscapeFromZomboidFirearms.KitParts

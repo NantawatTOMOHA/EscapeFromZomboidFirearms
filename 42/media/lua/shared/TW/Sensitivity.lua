@@ -1,11 +1,8 @@
--- Tarkov's sight sensitivity for Viewpoint's first person (W10 user item 9, 27.10.2026: "add sensitivity
--- options and a separate sensitivity in the sight depending on magnification - if Tarkov already has it,
--- use its logic").
+-- Tarkov's sight sensitivity for Viewpoint's first person.
 --
 -- Tarkov has two settings, MouseSensitivity (hip) and MouseAimingSensitivity (aim), and every sight mode
 -- carries its own AimSensitivity; a variable optic uses its smooth pair instead. Read from the installed
--- client (C:\SPT, EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll, ILSpy; raw output kept outside Git in
--- qa/evidence/20261016/viewpoint/R3 and W3-B1):
+-- client (EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll, inspected with ILSpy):
 --
 --   Player.GetRotationMultiplier (EFT.Player): aiming -> HandsController.AimingSensitivity, else
 --   GetSensitivity() * (1 + mouseSensitivityModifiers); Player.FirearmController.UpdateSensitivity:
@@ -26,7 +23,7 @@
 -- tools/viewpoint_optics_runtime.py).
 --
 -- This module is data and arithmetic only: no Viewpoint, no Java, no options object. It is shared so that a
--- camera-zoom mode (W10 task `nopip`) can ask for the sensitivity at the FOV it shows
+-- camera-zoom mode (task `nopip`) can ask for the sensitivity at the FOV it shows
 -- (S.sensitivity(view, fovDegrees)); the client module TW_Sensitivity.lua adds the options and hands the
 -- multiplier to the Java part, which scales Viewpoint's own mouse delta by it.
 local S={}

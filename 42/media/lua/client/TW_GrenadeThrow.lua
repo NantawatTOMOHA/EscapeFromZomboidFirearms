@@ -3,7 +3,7 @@
 local H=require('TW/HandGrenades')
 local C=require('TW_HandGrenadesClient')
 local D=require('TW/Data/GrenadeThrows')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local M={data=D,seq=0,releases=0,errors=0,cancels=0,status='off',left={},right={}}
 TWGrenadeThrow=M
 TW_GrenadeThrow=M
@@ -65,7 +65,7 @@ function M.supported(p)
     local ok,value=pcall(function()
         local a=api()
         local perspective=TWZB and TWZB.vpState and TWZB.vpState()~=0
-        -- W8 animopt (the user's item 9): the throw pose is the mod's animation. With this view's option on the throw
+        -- The throw pose is the mod's animation. With this view's option on the throw
         -- itself stays (C.throw's own hand-frame path, the mod's grenade action and flight), only the pose does not.
         return p and p:isLocalPlayer() and p:getPlayerNum()==0 and not p:isDead()
             and (not perspective or allowed()) and not Anim.blocks()

@@ -7,6 +7,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 
 import org.lwjgl.opengl.GL;
@@ -174,6 +177,11 @@ public final class PerfProbe {
         }
 
         double[] stats(long first, long last, Map<Long, Integer> pending, TreeSet<Long> missing) {
+            if (values.isEmpty() && (pending == null || pending.isEmpty()) && (missing == null || missing.isEmpty())) {
+                long frames = Math.max(0, Math.min(CAPACITY, last - first + 1));
+                if (frames == 0) return new double[]{0, Double.NaN, Double.NaN, Double.NaN};
+                return new double[]{frames, 0, 0, 0};
+            }
             int count = 0;
             double[] ms = new double[(int) Math.max(0, Math.min(CAPACITY, last - first + 1))];
             first = Math.max(first, last - CAPACITY + 1);
@@ -305,14 +313,29 @@ public final class PerfProbe {
         return s != null && clock.getAsLong() - s.logged >= 1_000_000_000L;
     }
 
-    /** Main thread, at most one log line per second. No GL and no render-thread wait. */
+    // A slow console may block its writer. Keep only the latest waiting sample.
+    // Initialize on first report and release the daemon after diagnostics go idle.
+    private static final class LogWriter {
+        static final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(1), task -> {
+                    Thread thread = new Thread(task, "EFZ performance log");
+                    thread.setDaemon(true);
+                    return thread;
+                }, new ThreadPoolExecutor.DiscardOldestPolicy());
+        static { worker.allowCoreThreadTimeOut(true); }
+    }
+
+    /** Capture the current session on the main thread. Only immutable text goes to the console writer. */
     public static void tick() {
         Session s = current;
         if (s == null) return;
         long now = clock.getAsLong();
         if (now - s.logged < 1_000_000_000L) return;
         s.logged = now;
-        System.out.println("[TWZB] perf " + info());
+        String line = "[TWZB] perf " + describe(s);
+        LogWriter.worker.execute(() -> {
+            if (current == s) System.out.println(line);
+        });
     }
 
     public static String info() {

@@ -60,6 +60,12 @@ module EscapeFromZomboidFirearms
         Fixer = EscapeFromZomboidFirearms.AK12; Aiming=5,
     }
 
+    fixing Fix AK308
+    {
+        Require = EscapeFromZomboidFirearms.AK308,
+        Fixer = EscapeFromZomboidFirearms.AK308; Aiming=5,
+    }
+
     fixing Fix AK50
     {
         Require = EscapeFromZomboidFirearms.AK50,
@@ -306,6 +312,12 @@ module EscapeFromZomboidFirearms
         Fixer = EscapeFromZomboidFirearms.HK416A5; Aiming=5,
     }
 
+    fixing Fix HK416A5RAL
+    {
+        Require = EscapeFromZomboidFirearms.HK416A5RAL,
+        Fixer = EscapeFromZomboidFirearms.HK416A5RAL; Aiming=5,
+    }
+
     fixing Fix KEDR
     {
         Require = EscapeFromZomboidFirearms.KEDR,
@@ -322,6 +334,24 @@ module EscapeFromZomboidFirearms
     {
         Require = EscapeFromZomboidFirearms.KS23M,
         Fixer = EscapeFromZomboidFirearms.KS23M; Aiming=2,
+    }
+
+    fixing Fix M110
+    {
+        Require = EscapeFromZomboidFirearms.M110,
+        Fixer = EscapeFromZomboidFirearms.M110; Aiming=5,
+    }
+
+    fixing Fix M16A1
+    {
+        Require = EscapeFromZomboidFirearms.M16A1,
+        Fixer = EscapeFromZomboidFirearms.M16A1; Aiming=5,
+    }
+
+    fixing Fix M16A2
+    {
+        Require = EscapeFromZomboidFirearms.M16A2,
+        Fixer = EscapeFromZomboidFirearms.M16A2; Aiming=5,
     }
 
     fixing Fix M1911A1
@@ -558,6 +588,24 @@ module EscapeFromZomboidFirearms
         Fixer = EscapeFromZomboidFirearms.MTS255; Aiming=3,
     }
 
+    fixing Fix MXLR
+    {
+        Require = EscapeFromZomboidFirearms.MXLR,
+        Fixer = EscapeFromZomboidFirearms.MXLR; Aiming=4,
+    }
+
+    fixing Fix NL545
+    {
+        Require = EscapeFromZomboidFirearms.NL545,
+        Fixer = EscapeFromZomboidFirearms.NL545; Aiming=5,
+    }
+
+    fixing Fix NL545DI
+    {
+        Require = EscapeFromZomboidFirearms.NL545DI,
+        Fixer = EscapeFromZomboidFirearms.NL545DI; Aiming=5,
+    }
+
     fixing Fix OPSKS
     {
         Require = EscapeFromZomboidFirearms.OPSKS,
@@ -574,6 +622,12 @@ module EscapeFromZomboidFirearms
     {
         Require = EscapeFromZomboidFirearms.P90,
         Fixer = EscapeFromZomboidFirearms.P90; Aiming=5,
+    }
+
+    fixing Fix P90DRAGON
+    {
+        Require = EscapeFromZomboidFirearms.P90DRAGON,
+        Fixer = EscapeFromZomboidFirearms.P90DRAGON; Aiming=5,
     }
 
     fixing Fix PB
@@ -630,6 +684,12 @@ module EscapeFromZomboidFirearms
         Fixer = EscapeFromZomboidFirearms.PPSH41; Aiming=5,
     }
 
+    fixing Fix QBZ191
+    {
+        Require = EscapeFromZomboidFirearms.QBZ191,
+        Fixer = EscapeFromZomboidFirearms.QBZ191; Aiming=5,
+    }
+
     fixing Fix RD704
     {
         Require = EscapeFromZomboidFirearms.RD704,
@@ -676,6 +736,12 @@ module EscapeFromZomboidFirearms
     {
         Require = EscapeFromZomboidFirearms.SA58,
         Fixer = EscapeFromZomboidFirearms.SA58; Aiming=5,
+    }
+
+    fixing Fix SAIGA12CHAMP
+    {
+        Require = EscapeFromZomboidFirearms.SAIGA12CHAMP,
+        Fixer = EscapeFromZomboidFirearms.SAIGA12CHAMP; Aiming=2,
     }
 
     fixing Fix SAIGA12K
@@ -768,6 +834,12 @@ module EscapeFromZomboidFirearms
         Fixer = EscapeFromZomboidFirearms.T5000M; Aiming=4,
     }
 
+    fixing Fix TKPD
+    {
+        Require = EscapeFromZomboidFirearms.TKPD,
+        Fixer = EscapeFromZomboidFirearms.TKPD; Aiming=5,
+    }
+
     fixing Fix TOZ106
     {
         Require = EscapeFromZomboidFirearms.TOZ106,
@@ -798,6 +870,12 @@ module EscapeFromZomboidFirearms
         Fixer = EscapeFromZomboidFirearms.TX15; Aiming=5,
     }
 
+    fixing Fix TYPE20
+    {
+        Require = EscapeFromZomboidFirearms.TYPE20,
+        Fixer = EscapeFromZomboidFirearms.TYPE20; Aiming=5,
+    }
+
     fixing Fix UMP45
     {
         Require = EscapeFromZomboidFirearms.UMP45,
@@ -826,6 +904,12 @@ module EscapeFromZomboidFirearms
     {
         Require = EscapeFromZomboidFirearms.UZIPROSMG,
         Fixer = EscapeFromZomboidFirearms.UZIPROSMG; Aiming=5,
+    }
+
+    fixing Fix VALMOD4
+    {
+        Require = EscapeFromZomboidFirearms.VALMOD4,
+        Fixer = EscapeFromZomboidFirearms.VALMOD4; Aiming=5,
     }
 
     fixing Fix VECTOR45

@@ -15,8 +15,9 @@ uniform vec2 ImageOrigin; // optical ray in the unchanged physical ellipse's loc
 uniform vec4 ImageBasis = vec4(1.0, 0.0, 0.0, 1.0); // physical glass axes -> camera right/up
 uniform float Bilinear;   // QA (A/B in one run): 1 - one bilinear tap, as before the eyepiece-sized picture
 uniform vec2 ImageSize;    // ScopeImage's level 0 in texels, from ScopePip (textureSize is GLSL 1.30+)
+uniform float NightShadowGain;
 
-// The user's performance question (20.10.2026): the picture is rendered at about the eyepiece's own size on the screen
+// The user's performance question: the picture is rendered at about the eyepiece's own size on the screen
 // (ScopePipGeometry.lensSize, ~1.25 texels a pixel). One bilinear tap there spreads a texel over ~1.5 pixels and softens
 // it; the Catmull-Rom spline (its 4x4 weights folded into 9 bilinear taps) reconstructs it as sharp as the twice larger
 // picture looked. Linear filtering, clamped to the edge (ScopePip's sampler).
@@ -60,13 +61,15 @@ void main() {
     // Keep r for the physical mask/vignette; only the source picture moves.
     p -= ImageOrigin;
     p = vec2(dot(ImageBasis.xy, p), dot(ImageBasis.zw, p));
-    // FB5 item 8 (20.10.2026: "entering ADS the scope picture is stretched at the sides for a second"): while the eye
+    // While the eye
     // is still off the scope's axis (the raise, a kick) part of the eyepiece looks past the rendered field, and the
     // edge texels were repeated across it (clamp to edge). Past the field there is no picture: the field stop's black,
     // as a real scope shows it (the scope shadow).
     float field = GlassCount > 0 ? max(abs(p.x), abs(p.y)) : length(p);
     float stop = 1.0 - smoothstep(1.0 - 2.0 * max(fwidth(field), 0.0001), 1.0, field);
-    vec3 color = (Bilinear > 0.5 ? texture2D(ScopeImage, p * 0.5 + 0.5).rgb : sharp(ScopeImage, p * 0.5 + 0.5, ImageSize)) * stop;
+    vec3 color = Bilinear > 0.5 ? texture2D(ScopeImage, p * 0.5 + 0.5).rgb : sharp(ScopeImage, p * 0.5 + 0.5, ImageSize);
+    // Keep the field stop black and let bright lights approach white without clipping sooner.
+    color = color * (1.0 + NightShadowGain) / (1.0 + NightShadowGain * color) * stop;
     float pixel = max(fwidth(r), 0.0001);
     float edge = GlassCount > 0 ? 1.0 : 1.0 - smoothstep(1.0 - pixel, 1.0, r);
     // The authored eye point is an ADS datum, not a measured exit pupil.

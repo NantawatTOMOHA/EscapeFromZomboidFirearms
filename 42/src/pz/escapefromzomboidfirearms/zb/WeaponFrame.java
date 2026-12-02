@@ -142,8 +142,7 @@ public final class WeaponFrame {
 
     /**
      * FpViewLatch.layer() for the weapon frame: the same pose layer conditions, its age in world frames (FpPose.freshFrame)
-     * instead of 500 ms of wall clock - one long frame right before a shot must not drop the latch the drawing has (W10
-     * item 18). The drawing's own latch keeps layer().
+     * instead of 500 ms of wall clock - one long frame right before a shot must not drop the latch the drawing has. The drawing's own latch keeps layer().
      */
     static boolean layer(zombie.characters.IsoPlayer p) {
         FpPose.Request r = FpPose.requests.get(p);

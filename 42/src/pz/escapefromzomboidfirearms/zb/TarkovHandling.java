@@ -6,7 +6,7 @@ import pz.escapefromzomboidfirearms.zb.TarkovHandlingData.Assembly;
 import pz.escapefromzomboidfirearms.zb.TarkovHandlingData.Bipod;
 import pz.escapefromzomboidfirearms.zb.TarkovHandlingData.Mount;
 
-/** Detached handling maths and caller-owned local transient state (VP-W5-B7).
+/** Detached handling maths and caller-owned local transient state.
  * Units: kilograms, seconds, original stamina points. No game state is accessed.
  * Tarkov-only skill/buff inputs are neutral zero, not mapped to PZ skills/moodles.
  * This class does not register itself or change the existing pose/recoil layer.
@@ -14,31 +14,88 @@ import pz.escapefromzomboidfirearms.zb.TarkovHandlingData.Mount;
 public final class TarkovHandling {
     public static final double EXHAUSTED_POINTS = 15;
     public static final double HOLD_INTENSITY = 0.15;
+    /** Fraction of lowered-arm recovery while the weapon rests on a validated support. */
+    private static final double SUPPORTED_RECOVERY = 0.25;
 
     /** Source playersuperior.Breath: TremorY/XRandom amplitudes, X/YRandom
      * delays, Intensity and AmplitudeGain.Speed (tarkov_gunplay_curves.json).
      * A continuous local oscillator is our PZ adaptation, not Unity's PRNG.
      * The result rotates the actual pose; it is never an extra spread roll.
      */
-    public record PanicOffset(double yawDegrees, double pitchDegrees, double multiplier) { }
+    public record PanicOffset(double yawDegrees, double pitchDegrees, double multiplier,
+                              double handRightMetres, double handUpMetres) { }
     public static final class PanicMotion {
         public static final double YAW_AMPLITUDE = 0.5, PITCH_AMPLITUDE = 0.10000000149011612;
         public static final double INTENSITY = 0.6000000238418579, GAIN = 5;
         public static final double YAW_PERIOD = 0.10000000149011612 + 0.5;
         public static final double PITCH_PERIOD = 0.30000001192092896 + 0.6000000238418579;
-        private double time, level;
+        /** Convert hand displacement over the shoulder-to-grip lever, with a small postural tremor. */
+        public static final double UNBRACED_LEVER_METRES = 0.34, UNBRACED_TREMOR_GAIN = 2.0;
+        private double time, level, handLevel;
+        private double lastDriftRight, lastDriftUp, lastTremorRight, lastTremorUp;
         public PanicOffset advance(double dt, int stress, int panic, double strength) {
+            return advance(dt, stress, panic, strength, 1, 1);
+        }
+        public PanicOffset advance(double dt, int stress, int panic, double strength, double drift, double tremorGain) {
             if (!Double.isFinite(dt) || dt < 0 || dt > 1 || stress < 0 || stress > 4 || panic < 0 || panic > 4
-                    || !Double.isFinite(strength) || strength < 0 || strength > 2) throw new IllegalArgumentException("Panic input");
+                    || !Double.isFinite(strength) || strength < 0 || strength > 2
+                    || !(drift >= 0 && drift <= 1 && tremorGain >= 0 && tremorGain <= 1)) throw new IllegalArgumentException("Panic input");
             time += dt;
             double target = 1 - (1 - stress / 4.0) * (1 - panic / 4.0);
             level += (target - level) * -Math.expm1(-GAIN * dt);
+            handLevel += (target - handLevel) * -Math.expm1(-1.5 * dt);
             // At zero moodles there is exactly zero added motion, including a
             // recovered player; no residual error or random accuracy penalty.
-            if (target == 0 || strength == 0) { level = 0; return new PanicOffset(0, 0, 0); }
+            if (target == 0 || strength == 0) {
+                level = 0; handLevel = 0;
+                lastDriftRight = lastDriftUp = lastTremorRight = lastTremorUp = 0;
+                return new PanicOffset(0, 0, 0, 0, 0);
+            }
             double amount = level * strength;
-            return new PanicOffset(Math.sin(time * 2 * Math.PI / YAW_PERIOD) * YAW_AMPLITUDE * INTENSITY * amount,
-                    Math.sin(time * 2 * Math.PI / PITCH_PERIOD) * PITCH_AMPLITUDE * INTENSITY * amount, amount);
+            // First-person pose: slow shoulder drift and a much smaller hand tremor.
+            // Phase and amplitude vary continuously, so a held sight does not trace a fixed ellipse.
+            double phase = time * 2 * Math.PI;
+            double driftAngle = .16 * phase + .10 * Math.sin(.06 * phase);
+            double driftRight = .0063 * Math.sin(driftAngle);
+            double driftUp = .0048 * Math.cos(driftAngle + .10 * Math.sin(.045 * phase));
+            double tremor = handLevel * tremorGain * (.000030 + .000015 * Math.sin(.61 * phase));
+            double finePhase = 8.2 * phase + .85 * Math.sin(.81 * phase);
+            double rawDriftR = .85 * drift * driftRight;
+            double rawDriftU = .85 * drift * driftUp;
+            double rawTremR = tremor * Math.sin(finePhase);
+            double rawTremU = tremor * (.65 * Math.cos(finePhase) + .35 * Math.sin(9.1 * phase));
+            lastDriftRight = rawDriftR * handLevel * strength;
+            lastDriftUp = rawDriftU * handLevel * strength;
+            lastTremorRight = rawTremR * handLevel * strength;
+            lastTremorUp = rawTremU * handLevel * strength;
+            double right = rawDriftR + rawTremR;
+            double up = rawDriftU + rawTremU;
+            double physical = amount * drift;
+            return new PanicOffset(Math.sin(time * 2 * Math.PI / YAW_PERIOD) * YAW_AMPLITUDE * INTENSITY * physical,
+                    Math.sin(time * 2 * Math.PI / PITCH_PERIOD) * PITCH_AMPLITUDE * INTENSITY * physical, physical,
+                    right * handLevel * strength, up * handLevel * strength);
+        }
+
+        public double driftRightMetres() { return lastDriftRight; }
+        public double driftUpMetres() { return lastDriftUp; }
+        public double tremorRightMetres() { return lastTremorRight; }
+        public double tremorUpMetres() { return lastTremorUp; }
+
+        /** Angular sway and tremor {rightRadians, upRadians} for unbraced hip, third-person, and isometric holds. */
+        public static double[] unbracedAnglesRad(double driftRight, double driftUp, double tremorRight, double tremorUp) {
+            double lat = driftRight + tremorRight * UNBRACED_TREMOR_GAIN;
+            double vert = driftUp + tremorUp * UNBRACED_TREMOR_GAIN;
+            return new double[] {
+                Math.atan2(lat, UNBRACED_LEVER_METRES),
+                Math.atan2(vert, Math.hypot(lat, UNBRACED_LEVER_METRES))
+            };
+        }
+
+        /** Partial compensation: apparent movement still grows with magnification, but only as M^0.2 at full ADS. */
+        static double zoomGain(double magnification, double ads) {
+            if (!Double.isFinite(magnification) || magnification <= 1) return 1;
+            double t = clamp(ads, 0, 1);
+            return Math.pow(magnification, -.8 * t*t*(3-2*t));
         }
     }
 
@@ -113,8 +170,22 @@ public final class TarkovHandling {
                          SupportEffect support, Breathing breathing) { }
 
     private final TarkovHandlingData data;
+    public static final double MIN_HANDS_CAPACITY_SCALE = 1.0, MAX_HANDS_CAPACITY_SCALE = 5.0;
+    private volatile double handsCapacityScale = 1.0;
 
     public TarkovHandling(TarkovHandlingData data) { this.data = Objects.requireNonNull(data); }
+
+    public double handsCapacityScale() { return handsCapacityScale; }
+
+    public synchronized void setHandsCapacityScale(double scale) {
+        TarkovHandlingData.finite(scale);
+        handsCapacityScale = clamp(scale, MIN_HANDS_CAPACITY_SCALE, MAX_HANDS_CAPACITY_SCALE);
+    }
+
+    public double handsCapacity() {
+        double s = handsCapacityScale, base = p("Stamina.HandsCapacity");
+        return s == 1.0 ? base : base * s;
+    }
 
     public double effectiveErgonomics(Assembly assembly, Conditions c) {
         Objects.requireNonNull(assembly); Objects.requireNonNull(c);
@@ -176,9 +247,11 @@ public final class TarkovHandling {
 
     public double handsRestoration(Pose pose, Conditions c) {
         Objects.requireNonNull(pose); Objects.requireNonNull(c);
-        return p("Stamina.HandsRestoration") * p("Stamina.RestorationMultiplierByPose." + pose.axis)
+        double base = p("Stamina.HandsRestoration") * p("Stamina.RestorationMultiplierByPose." + pose.axis)
                 * data.staminaFunction("StaminaRestoration", c.energy)
                 / data.staminaFunction("StaminaDrain", c.hydration);
+        double s = handsCapacityScale;
+        return s == 1.0 ? base : base * s;
     }
 
     public double oxygenCapacity(Conditions c) {
@@ -205,7 +278,7 @@ public final class TarkovHandling {
 
     private Breathing breathing(Input input, double hands, double oxygen, boolean holding, SupportEffect effect) {
         Conditions c = input.conditions;
-        double level = hands / p("Stamina.HandsCapacity");
+        double level = hands / handsCapacity();
         if (p("Stamina.StaminaExhaustionCausesJiggle") == 1) level = Math.min(level, c.bodyStamina);
         double lower = p("Breath.EnergyLowerLimit");
         level = clamp(level, lower, c.fracture ? p("Breath.EnergyFractureLimit") : 1);
@@ -232,15 +305,32 @@ public final class TarkovHandling {
      */
     public final class State {
         private double hands, oxygen, time, pending, handsBlockedUntil, oxygenBlockedUntil, held, lastHeld;
+        private double capacityScale = 1.0;
         private boolean holding, buttonDown, spill;
 
         public State() { reset(Conditions.NEUTRAL); }
 
         public void reset(Conditions c) {
             Objects.requireNonNull(c);
-            hands = p("Stamina.HandsCapacity"); oxygen = oxygenCapacity(c);
+            capacityScale = TarkovHandling.this.handsCapacityScale;
+            double cap = p("Stamina.HandsCapacity");
+            hands = capacityScale == 1.0 ? cap : cap * capacityScale;
+            oxygen = oxygenCapacity(c);
             time = pending = handsBlockedUntil = oxygenBlockedUntil = held = lastHeld = 0;
             holding = buttonDown = spill = false;
+        }
+
+        /** Rescale active hands immediately on multiplier changes while preserving fill fraction (hands / oldCapacity). */
+        public synchronized void syncCapacityScale() {
+            double next = TarkovHandling.this.handsCapacityScale;
+            if (next == capacityScale) return;
+            double baseCap = p("Stamina.HandsCapacity");
+            double oldCap = capacityScale == 1.0 ? baseCap : baseCap * capacityScale;
+            double newCap = next == 1.0 ? baseCap : baseCap * next;
+            if (hands >= oldCap) hands = newCap;
+            else if (oldCap > 0) hands = Math.min(newCap, Math.max(0.0, (hands / oldCap) * newCap));
+            else hands = newCap;
+            capacityScale = next;
         }
 
         public void cancelBreath() {
@@ -257,17 +347,24 @@ public final class TarkovHandling {
             TarkovHandlingData.nonnegative(seconds); Objects.requireNonNull(input);
             if (seconds > 3600) throw new IllegalArgumentException("Handling dt exceeds one hour");
             SupportEffect effect = support(input.assembly, input.support); // validate before mutating
+            syncCapacityScale();
+            boolean supported = input.support.kind != SupportKind.NONE;
+            double drain = !supported && input.assembly != null && (input.raised || input.aiming)
+                    ? handsDrain(input.assembly, input.pose, input.conditions, input.support) : 0;
+            double restore = handsRestoration(input.pose, input.conditions) * (supported ? SUPPORTED_RECOVERY : 1);
             pending += seconds;
             double step = p("Timing.Step");
             while (pending + 1e-12 >= step) {
-                tick(step, input, effect);
+                tick(step, input, drain, restore);
                 pending = Math.max(0, pending-step);
             }
-            return sample(input, effect);
+            return sample(input, effect, drain, restore);
         }
 
-        private void tick(double dt, Input input, SupportEffect effect) {
+        private void tick(double dt, Input input, double drain, double restore) {
             Conditions c = input.conditions;
+            double cap = handsCapacity();
+            hands = Math.min(hands, cap);
             oxygen = Math.min(oxygen, oxygenCapacity(c));
             boolean equipped = input.assembly != null;
             boolean canAim = equipped && input.aiming;
@@ -279,17 +376,15 @@ public final class TarkovHandling {
                 holding = true; held = 0;
             }
             buttonDown = input.holdBreath;
-            double drain = equipped && (input.raised || input.aiming)
-                    ? handsDrain(input.assembly, input.pose, c, input.support) : 0;
             time += dt;
             if (drain > 0) {
-                handsBlockedUntil = time + (1 - hands/p("Stamina.HandsCapacity"));
+                handsBlockedUntil = time + (1 - hands/cap);
                 hands = Math.max(0, hands - drain*dt);
                 if (hands == 0) spill = true;
             } else {
                 spill = false;
-                if (time > handsBlockedUntil) hands = Math.min(p("Stamina.HandsCapacity"),
-                        hands + handsRestoration(input.pose, c)*dt);
+                if (time > handsBlockedUntil) hands = Math.min(cap,
+                        hands + restore*dt);
             }
             // Vanilla routes Aim to Oxygen at empty hands. General stamina is
             // reported as a request only; this library never writes PZ stamina.
@@ -306,18 +401,16 @@ public final class TarkovHandling {
             }
         }
 
-        private Sample sample(Input input, SupportEffect effect) {
+        private Sample sample(Input input, SupportEffect effect, double drain, double restore) {
             Conditions c = input.conditions;
             double capacity = oxygenCapacity(c);
-            double drain = input.assembly != null && (input.raised || input.aiming)
-                    ? handsDrain(input.assembly, input.pose, c, input.support) : 0;
             double oxygenDrain = (spill ? drain : 0) + (holding ? holdConsumption(c) : 0);
             double ads = input.assembly == null ? 0 : adsSeconds(input.assembly, c);
             BreathState state = holding ? BreathState.HOLDING : oxygen == 0 ? BreathState.EXHAUSTED
                     : oxygen < capacity ? BreathState.RECOVERING : BreathState.NORMAL;
-            return new Sample(time, pending, hands, p("Stamina.HandsCapacity"), oxygen, capacity,
+            return new Sample(time, pending, hands, handsCapacity(), oxygen, capacity,
                     hands < EXHAUSTED_POINTS, hands == 0, state, held, lastHeld, drain,
-                    handsRestoration(input.pose, c), oxygenDrain, p("Stamina.OxygenRestoration"),
+                    restore, oxygenDrain, p("Stamina.OxygenRestoration"),
                     Math.max(0, handsBlockedUntil-time), Math.max(0, oxygenBlockedUntil-time), spill ? drain : 0,
                     ads, ads == 0 ? 0 : 1/ads, effect, breathing(input, hands, oxygen, holding, effect));
         }

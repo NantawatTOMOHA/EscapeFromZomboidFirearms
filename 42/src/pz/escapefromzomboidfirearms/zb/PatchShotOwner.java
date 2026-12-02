@@ -38,6 +38,14 @@ public class PatchShotOwner {
             ShotOwner.hook(ShotOwner.Hook.Made);return ShotOwner.suppress(actor,null);
         }
     }
+    /** Viewpoint 0.1.7+: CombatHooks.skipHitList -> RangedHitList.skip clears/skips calculateHitInfoList before EFZ. */
+    @Patch(className="viewpoint.game.RangedHitList", methodName="skip")
+    public static class VpHitList {
+        @Patch.OnEnter(skipOn=true)
+        public static boolean enter(@Patch.Argument(0) IsoGameCharacter actor) {
+            return ShotOwner.vpHitList(actor);
+        }
+    }
     @Patch(className="zombie.CombatManager", methodName="calculateHitInfoList", strictMatch=true)
     public static class HitList {
         @Patch.OnEnter(skipOn=true)

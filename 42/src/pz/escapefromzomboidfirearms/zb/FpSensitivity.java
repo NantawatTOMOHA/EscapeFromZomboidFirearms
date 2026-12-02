@@ -12,8 +12,7 @@ import zombie.characters.IsoPlayer;
 import zombie.iso.IsoCamera;
 
 /**
- * Tarkov's mouse sensitivity for Viewpoint's first person (W10 user item 9, 27.10.2026: "add sensitivity
- * options and a separate sensitivity in the sight depending on magnification"). The Lua side owns every
+ * Apply Tarkov's mouse sensitivity in Viewpoint's first person. The Lua side owns every
  * number (TW/Sensitivity.lua: Tarkov's formula from the extracted AimSensitivity data, TW_Sensitivity.lua:
  * the three mod options) and hands this class the one multiplier the look takes now; here it is applied to
  * Viewpoint's own mouse delta.

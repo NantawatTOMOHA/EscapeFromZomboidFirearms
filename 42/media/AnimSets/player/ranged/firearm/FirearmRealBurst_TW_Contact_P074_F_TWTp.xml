@@ -111,7 +111,7 @@
 	</m_Events>
 	<m_Events x_name="3e90259c-4516-5ddd-a83d-68d44660ddc9">
 		<m_EventName>AttackAnim</m_EventName>
-		<m_Time>0</m_Time>
+		<m_TimePc>0</m_TimePc>
 		<m_ParameterValue>FALSE</m_ParameterValue>
 	</m_Events>
 	<m_2DBlendTri>

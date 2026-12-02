@@ -5,7 +5,7 @@ import zombie.Lua.LuaManager;
 import zombie.core.SpriteRenderer;
 
 /**
- * The isometric laser line of TW/LaserRender (M.draw) in one call (performance pass 23.10.2026): per segment two
+ * The isometric laser line of TW/LaserRender (M.draw) in one call: per segment two
  * projections and two renderlinef from Lua cost ~320 reflective calls a frame with a laser on. The same loop: the
  * same alpha arithmetic in doubles, the same projection (LuaManager's isoToScreenX/Y with the arguments Lua passes)
  * and the same renderlinef calls in the same order with the values Kahlua would convert to float.

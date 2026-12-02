@@ -4,6 +4,8 @@ import java.util.ArrayList;
 
 import zombie.characters.IsoPlayer;
 import zombie.inventory.InventoryItem;
+import zombie.inventory.types.HandWeapon;
+import zombie.inventory.types.WeaponPart;
 import zombie.iso.IsoCell;
 import zombie.iso.IsoGridSquare;
 import zombie.iso.IsoWorld;
@@ -94,7 +96,7 @@ public final class VpLights {
     public static volatile long muzzles, blasts, pivots, frames, written, full, smokeLit, smokePz, lensMoved, lensKept, lensHidden;
     public static volatile String lastRecords = "";
     /**
-     * Performance pass 23.10.2026: the last frame with records keeps its raw floats here (lastRawCount of them, 0:
+     * The last frame with records keeps its raw floats here (lastRawCount of them, 0:
      * lastRecords is current) and info() formats them - String.format per record ran every first-person frame. While
      * an explosion QA capture is armed (ExplosionFx.capture, set from OnTick before the frame's lights) the field is
      * formatted at once as before, since ExplosionFx.Capture copies it directly.
@@ -331,8 +333,7 @@ public final class VpLights {
      * flashlight is that light - on, at the held item, the Tarkov weapon in the
      * primary hand the only torch-cone light active - its origin moves from the
      * grip to the lens, if the lens is on the player's side of any wall, and it
-     * shines along the bore instead of the camera (VpFlashAim; user report
-     * 19.10.2026, item 20). A vanilla flashlight, another light in the hands or
+     * shines along the bore instead of the camera. A vanilla flashlight, another light in the hands or
      * an infrared-only light (no call) keep Viewpoint's own. Once per frame.
      */
     public static boolean flashLens(double x, double y, double z, double dx, double dy, double dz) {
@@ -347,6 +348,64 @@ public final class VpLights {
         } catch (Throwable t) {
             ViewpointPass.fail("flash lens", t);
             return false;
+        }
+    }
+
+    /** Local emitter ABI for final-draw Viewpoint lighting; world position is only the existing wall/ownership guard. */
+    public static boolean flashLocal(double lx, double ly, double lz, double dx, double dy, double dz, double x, double y, double z) {
+        return registerLocal(null,null,null,lx,ly,lz,dx,dy,dz,x,y,z,false) != null;
+    }
+
+    /** Opaque selected-white candidate; only the later native aim path can publish applied proof. */
+    public static Object flashLocalRequest(IsoPlayer actor, HandWeapon weapon, WeaponPart lamp,
+                                          double lx, double ly, double lz, double dx, double dy, double dz, double x, double y, double z) {
+        if (actor == null || actor != IsoPlayer.getInstance() || weapon == null || actor.getPrimaryHandItem() != weapon
+                || lamp == null || weapon.getActiveLight() != lamp) return null;
+        return registerLocal(actor,weapon,lamp,lx,ly,lz,dx,dy,dz,x,y,z,true);
+    }
+
+    /** Optional authored white-cone payload; all older geometry entry points retain their original behavior. */
+    public static Object flashLocalAngleRequest(IsoPlayer actor, HandWeapon weapon, WeaponPart lamp,
+                                               double lx, double ly, double lz, double dx, double dy, double dz,
+                                               double x, double y, double z,double authoredFullDegrees) {
+        if (actor == null || actor != IsoPlayer.getInstance() || weapon == null || actor.getPrimaryHandItem() != weapon
+                || lamp == null || weapon.getActiveLight() != lamp) return null;
+        return registerLocal(actor,weapon,lamp,lx,ly,lz,dx,dy,dz,x,y,z,true,authoredFullDegrees);
+    }
+
+    private static Object registerLocal(IsoPlayer actor, HandWeapon weapon, WeaponPart lamp,
+                                        double lx, double ly, double lz, double dx, double dy, double dz, double x, double y, double z, boolean ticketed) {
+        return registerLocal(actor,weapon,lamp,lx,ly,lz,dx,dy,dz,x,y,z,ticketed,Double.NaN);
+    }
+
+    private static Object registerLocal(IsoPlayer actor, HandWeapon weapon, WeaponPart lamp,
+                                        double lx, double ly, double lz, double dx, double dy, double dz, double x, double y, double z,
+                                        boolean ticketed,double authoredFullDegrees) {
+        ViewpointPass.Batch b = ViewpointPass.open;
+        if (!enabled || b == null || b.scene == null || b == lensBatch || !ViewpointBridge.perspective() || !VpFlashAim.localAvailable()) {
+            return null;
+        }
+        lensBatch = b;
+        try {
+            IsoPlayer p = IsoPlayer.getInstance();
+            Object spots = ViewpointBridge.spots(b.scene);
+            if (p == null || ticketed && (actor != p || weapon == null || p.getPrimaryHandItem() != weapon
+                    || lamp == null || weapon.getActiveLight() != lamp)
+                    || !ours(p) || !beside(p,x,y,z) || spots == null
+                    || !ViewpointBridge.flashOn(spots) || !ViewpointBridge.flashAtItem(spots)) {
+                lensKept++;
+                return null;
+            }
+            Object request=ticketed ? VpFlashAim.rememberRequest(b,p,weapon,lamp,lx,ly,lz,dx,dy,dz,authoredFullDegrees)
+                    : (VpFlashAim.remember(b,p,lx,ly,lz,dx,dy,dz) ? Boolean.TRUE : null);
+            boolean accepted = request != null;
+            if (accepted) lensMoved++; else lensKept++;
+            return request;
+        } catch (Throwable error) {
+            // A new optional lighting capability cannot take the older bridge down.
+            lensKept++;
+            VpFlashAim.localLast = "register:" + error;
+            return null;
         }
     }
 
@@ -369,8 +428,7 @@ public final class VpLights {
     /**
      * TW/LightRender (main thread): the viewer's weapon is hidden by an action (TWDeviceGate: a magazine
      * top-off, unloading). Viewpoint's own flashlight, when it is that weapon's light at the held item, is
-     * off for this frame: it would shine from the hand that now holds a cartridge or nothing (user report
-     * 19.10.2026, item 14). The light item stays on; the next frame with the weapon drawn has it back.
+     * off for this frame: it would shine from the hand that now holds a cartridge or nothing. The light item stays on; the next frame with the weapon drawn has it back.
      * Once per frame (with flashLens).
      */
     public static boolean flashHidden() {
@@ -413,8 +471,7 @@ public final class VpLights {
      * Viewpoint's flashlight is the light of the Tarkov weapon in p's primary hand. Its snapshot takes
      * the torch-cone light item with the highest strength out of getActiveLightItems (the first on a
      * tie), so a weaker second torch - a pen light in the other hand, a lamp on the body - does not
-     * take that light away; this check follows the same choice (W9 torch, user report 26.10.2026:
-     * with any second cone light on, the flashlight kept Viewpoint's own origin at the grip).
+     * take that light away; this check follows the same choice (with any second cone light on, the flashlight kept Viewpoint's own origin at the grip).
      */
     static boolean ours(IsoPlayer p) {
         InventoryItem weapon = p.getPrimaryHandItem();
@@ -433,7 +490,7 @@ public final class VpLights {
     }
 
     /**
-     * QA (FB4-A item 16): a laser's points (x, y, z levels, alpha per point, as TW/LaserRender hands them to vpStrip) in
+     * QA: a laser's points (x, y, z levels, alpha per point, as TW/LaserRender hands them to vpStrip) in
      * the open frame with its live relief: the largest distance of an inner point from the line between the two ends,
      * lifted point by point (the former strip) and as ViewpointPass.strip draws it (straightened); scene units.
      */

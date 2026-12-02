@@ -1,5 +1,4 @@
--- Weapon characteristics of the Tarkov screens, only those that act in Project Zomboid (user's task
--- of 20.10.2026; what each one drives is in docs/REPORT_RU.md, "Меню Таркова"). Tarkov-only values
+-- Weapon characteristics of the Tarkov screens, only those that act in Project Zomboid (what each one drives is in docs/REPORT_RU.md, "Меню Таркова"). Tarkov-only values
 -- (sighting range, balance, prices, semi fire rate, recoil angle, mastering) are not shown.
 --   bars:  technical condition (the PZ item's condition: jams), weight, ergonomics (aiming time,
 --          first person ADS/stamina), accuracy (PZ hit chance), vertical recoil, horizontal recoil
@@ -13,7 +12,9 @@ local Groups=require('TW/TarkovUI/Groups')
 local D=C.data
 local S={}
 
--- Bar scales measured over the default presets of all 149 weapons (20.10.2026): weight to
+function S.description(id) return getText('IGUI_TWK_StatHint_'..id) end
+
+-- Bar scales measured over the default presets of all 149 weapons: weight to
 -- 14.6 kg, vertical recoil 30..536, horizontal 150..930, hit chance 45..65 %, range 12..50, sound
 -- radius to 220.
 S.BARS={
@@ -151,6 +152,9 @@ function S.rows(ctx)
         range.improved=pre.range>v.range
     end
     texts[#texts+1]=range
+    for _,list in ipairs({bars,texts}) do
+        for _,row in ipairs(list) do row.tooltip=S.description(row.id) end
+    end
     return bars,texts,v
 end
 

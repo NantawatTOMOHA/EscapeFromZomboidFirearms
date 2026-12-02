@@ -10,7 +10,7 @@ TWZoomRings=Z
 
 local function finite(n) return type(n)=='number' and n==n and math.abs(n)<math.huge end
 
--- C.sightChannels of a part at a path: a pure function of the two (player report 23.10.2026: built every tick).
+-- C.sightChannels of a part at a path: a pure function of the two (built every tick).
 local channelCache={}
 local function sightChannels(tpl,path)
     local byPath=channelCache[tpl]
@@ -63,7 +63,7 @@ function Z.update(player)
     end
     -- Without a zoom-ring part the rows are empty: checked on the shared snapshot (R.view), with no fresh read and no
     -- annotation every frame. A ring's rows read the live channel state and mode/range states of the same parts from
-    -- the snapshot too (player report 23.10.2026: a fresh read and an annotation of every entry each tick).
+    -- the snapshot too (a fresh read and an annotation of every entry each tick).
     local tree,shown,parts=(R.view or R.read)(weapon)
     local ring=false
     for _,entry in ipairs(shown) do if Data[entry.tpl] then ring=true;break end end

@@ -1,4 +1,4 @@
--- Volume of the mod's own sounds (W10, the player's item 20: an "Audio" page with sliders for gunshots,
+-- Volume of the mod's own sounds (an "Audio" page with sliders for gunshots,
 -- reload, bolt, magazine loading and so on). One place decides what this player hears:
 --
 -- * every sound the mod plays is a GameSound of this client (the game caches them per client; a dedicated
@@ -47,7 +47,18 @@ function A.categoryOf(name)
     end
     if Data.exact[name] then return Data.exact[name] end
     local event=name:match('_([^_]+)$')
-    if name:sub(1,11)=='TW_Utility_' then return event and Data.utility[event] or nil end
+    if name:sub(1,11)=='TW_Utility_' then
+        if not event then return nil end
+        local category=Data.utility[event]
+        if category then return category end
+        for _,rule in ipairs(Data.utilityPrefixes or {}) do
+            if event:sub(1,#rule[1])==rule[1] then return rule[2] end
+        end
+        for _,rule in ipairs(Data.utilityParts or {}) do
+            if event:find(rule[1],1,true) then return rule[2] end
+        end
+        return nil
+    end
     return event and Data.suffix[event] or nil
 end
 

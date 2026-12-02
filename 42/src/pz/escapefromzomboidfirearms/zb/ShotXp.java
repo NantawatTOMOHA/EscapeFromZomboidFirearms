@@ -13,8 +13,7 @@ import zombie.network.GameClient;
 import zombie.network.GameServer;
 
 /**
- * Aiming XP of an owned shot, by the vanilla B42 rules (user report 27.10.2026, item 8: "no experience from
- * shooting our weapons").
+ * Aiming XP of an owned shot, by the vanilla B42 rules.
  *
  * <p>Vanilla raises one Lua event per confirmed ranged hit, and the vanilla Lua then adds the Aiming XP:
  * <ul>
@@ -137,7 +136,7 @@ public final class ShotXp {
         }
     }
 
-    /** QA only: true raises nothing, i.e. the numbers of the build before this fix (user report 27.10.2026). */
+    /** QA only: true raises nothing, i.e. the numbers of the build before this fix. */
     public static void qaOff(boolean off) {
         qaOff = off;
         resetStats();

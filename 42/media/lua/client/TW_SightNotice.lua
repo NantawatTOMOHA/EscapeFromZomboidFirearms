@@ -1,6 +1,6 @@
 -- Weapon notices by topic: zero, sight, optic mode, fire mode, underbarrel, magazine check, chamber...
 -- The next notice of a topic replaces the text of that topic at once, without a queue; other topics
--- stay (FB4, the user's item 22, 19.10.2026: fast zero or fire mode changes must show the last value).
+-- stay (fast zero or fire mode changes must show the last value).
 -- In Viewpoint's first-person view the character's halo note is drawn right at the camera, over the
 -- sight: there the notices are short lines near the bottom of the screen. Every other view shows
 -- them in the character's halo note, the current text of each topic in one line.

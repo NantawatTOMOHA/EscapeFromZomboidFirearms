@@ -3,6 +3,11 @@
 return {
   rackClip = "Bob_Reload_Bolt_Rack",
   rackClipSeconds = 1.766667,
+  leverRackClip = "Bob_Reload_Lever_Rack",
+  leverRackClipSeconds = 1.133333,
+  leverAimRackClip = "Bob_Reload_Lever_AimRack",
+  leverAimRackClipSeconds = 1.200000,
+  leverDrySeconds = 0.566666,
   unloadClip = "Bob_Reload_Shotgun_Load",
   unloadClipSeconds = 0.700000,
   weapons = {
@@ -25,6 +30,7 @@ return {
     MP431C={unload={id="twmanual:twround:mr43:Unload",kind="unload",seconds=2.000000,speed=0.350000}},
     MP43SAWED={unload={id="twmanual:twround:mr43_sawed:Unload",kind="unload",seconds=2.000000,speed=0.350000}},
     MTS255={close={id="twmanual:twround:mc255:Close",kind="rack",seconds=1.266666,speed=1.394738},unload={id="twmanual:twround:mc255:Unload",kind="unload",seconds=2.800003,speed=0.250000},unloadLoop={id="twmanual:clip:mc255_ammo_out_0",kind="unload",seconds=1.333336,speed=0.524999}},
+    MXLR={rack={id="twmanual:clip:marlin_charge",kind="lever",seconds=0.666667,speed=1.699999,aimSpeed=1.799999,eject=0.304789,chamber=0.622535,sound=0.076056},unload={id="twmanual:clip:marlin_ammo_out",kind="unload",seconds=3.033333,speed=0.230769}},
     OPSKS={close={id="twmanual:twround:sks:Close",kind="rack",seconds=1.333333,speed=1.325001},rack={id="twmanual:clip:sks_ammo_out",kind="rack",seconds=2.500000,speed=0.706667},unload={id="twmanual:twround:sks:Unload",kind="unload",seconds=2.500000,speed=0.280000}},
     RSH12={close={id="twmanual:twround:rsh12:Close",kind="rack",seconds=1.333334,speed=1.325000},unload={id="twmanual:twround:rsh12:Unload",kind="unload",seconds=2.166668,speed=0.323077},unloadLoop={id="twmanual:clip:rsh12_shell_out_0",kind="unload",seconds=1.000000,speed=0.700000}},
     SKS={close={id="twmanual:twround:sks:Close",kind="rack",seconds=1.333333,speed=1.325001},rack={id="twmanual:clip:sks_ammo_out",kind="rack",seconds=2.500000,speed=0.706667},unload={id="twmanual:twround:sks:Unload",kind="unload",seconds=2.500000,speed=0.280000}},

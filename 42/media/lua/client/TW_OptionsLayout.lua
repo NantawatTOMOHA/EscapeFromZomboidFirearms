@@ -1,5 +1,4 @@
--- Layout of the mod options (FB3, user's item 1, 18.10.2026: "group the settings and controls menu
--- and make it clearer"). The options stay where they are read: each module adds its own to the page
+-- Layout of the mod options. The options stay where they are read: each module adds its own to the page
 -- 'EscapeFromZomboidFirearms' (or 'EscapeFromZomboidFirearmsCarry') and reads it through that page. This module only
 -- arranges them for the Mods tab of the options screen: three pages - controls, effects, Viewpoint -
 -- with titles, a fixed order, tooltips on keys and lists, and a short help line where a slider has no
@@ -10,7 +9,7 @@
 -- the lines saved under the old page ids before this layout are still read by the vanilla loader.
 -- The new pages share one option table, so a line saved under any of them restores its option.
 --
--- Key defaults changed with this layout (FB3, user's item 2: some defaults were taken by vanilla or
+-- Key defaults changed with this layout (some defaults were taken by vanilla or
 -- other mods). The vanilla loader prefers a saved key over a new default, and every apply of the
 -- options screen saves all keys, so a key still saved at its old default is moved to the new default
 -- once: when the saved file has no line of the new pages yet (it was written before this layout).
@@ -23,22 +22,28 @@ L.SOURCES={'EscapeFromZomboidFirearms','EscapeFromZomboidFirearmsCarry'}
 
 -- Pages in order. A section is a title, an optional help line and its options; option = id, or
 -- {id, tooltip} where tooltip is a translation key for a key binding or a list.
--- W11 options (the player's items 10 and 14, 29.10.2026): one topic per page - every key on the controls
+-- One topic per page - every key on the controls
 -- page, then aiming and sights, weapon handling, effects, audio and compatibility with other mods. The
 -- page ids of the earlier layout stay (a line saved under any of them still finds its option); the
 -- Viewpoint page id now holds aiming and sights. Texts and their limits: tools/check_option_texts.py.
 L.PAGES={
     {id='EscapeFromZomboidFirearmsControls',name='UI_TW_OptionsPageControls',sections={
+        {title='UI_TW_KeyLayoutSection',options={
+            {'ApplyKeyboardLayout','UI_TW_KeyLayoutApplyTip'},{'RestoreKeyboardLayout','UI_TW_KeyLayoutRestoreTip'}}},
         {title='UI_TW_OptionsWeapon',options={
             {'WeaponInspect'},{'CheckChamber'},{'MagazineCheck'},
             {'FireModeSwitch','UI_TW_FireModeSwitch_tooltip'},{'FireModeCheck'}}},
         {title='UI_TW_OptionsStance',options={
-            {'ReadyToggle','UI_TW_ReadyToggle_tooltip'},{'StanceMouse','UI_TW_StanceMouse_tooltip'},
-            {'StanceEnter','UI_TW_StanceEnter_tooltip'},{'StanceLeave','UI_TW_StanceLeave_tooltip'}}},
+            {'ReadyToggle','UI_TW_ReadyToggle_tooltip'},{'StanceToggle','UI_TW_StanceToggle_tooltip'},
+            {'StanceMouse','UI_TW_StanceMouse_tooltip'},
+            {'StanceEnter','UI_TW_StanceEnter_tooltip'},{'StanceLeave','UI_TW_StanceLeave_tooltip'},
+            {'MountWeapon','UI_TW_MountWeapon_tooltip'}}},
         {title='UI_TW_OptionsSights',options={
+            {'AdsFirstToggle'},
             {'HoldBreath','UI_TW_HoldBreath_tooltip'},
             {'SightMenu','UI_TW_SightMenu_tooltip'},{'CycleSight'},{'CycleOpticMode','UI_TW_CycleOpticMode_tooltip'},
             {'SightZoomModifier','UI_TW_SightZoomModifier_tooltip'},
+            {'SightZoomWheel','UI_TW_SightZoomWheel_tooltip'},{'SightZeroWheel','UI_TW_SightZeroWheel_tooltip'},
             {'ReticleBrightness','UI_TW_ReticleBrightness_tooltip'},
             {'SightZeroIncrease','UI_TW_SightZero_tooltip'},{'SightZeroDecrease','UI_TW_SightZero_tooltip'}}},
         {title='UI_TW_OptionsDevices',options={
@@ -48,7 +53,7 @@ L.PAGES={
     {id='EscapeFromZomboidFirearmsViewpoint',name='UI_TW_OptionsPageAiming',sections={
         {title='UI_TW_OptionsVpAiming',options={{'AdsFromThird'},{'AdsCamera'},{'AdsNarrowIron'},{'AdsNarrowOptic'},
             {'AdsHideCrosshair'}},help='UI_TW_AdsNarrowHelp'},
-        -- W10 item 9 (27.10.2026): mouse and aiming sensitivity and the per-sight sensitivity.
+        -- Mouse and aiming sensitivity and the per-sight sensitivity.
         {title='UI_TW_OptionsSensitivity',options={{'MouseSensitivity'},{'AimingSensitivity'},{'SightSensitivityByZoom'},
             {'SightZoomSensitivity'}},help='UI_TW_SensitivityHelp'},
         {title='UI_TW_OptionsVpScope',options={{'ScopePip'},{'ScopePicture','UI_TW_ScopePicture_tooltip'},{'ScopePipResolution'},
@@ -57,8 +62,10 @@ L.PAGES={
             help='UI_TW_SeeThroughHelp'},
     }},
     {id='EscapeFromZomboidFirearmsHandling',name='UI_TW_OptionsPageHandling',sections={
-        {title='UI_TW_OptionsRecoil',options={{'FpRecoil'},{'PanicSway'},{'PanicSwayStrength'},{'ArmStaminaBar'}},
+        {title='UI_TW_OptionsAssembly',options={{'NearbyAssemblyParts'}}},
+        {title='UI_TW_OptionsRecoil',options={{'FpRecoil'},{'PanicSway'},{'PanicSwayStrength'},{'PanicTremorPercent'},{'ArmStaminaBar'},{'ArmStaminaMultiplier'}},
             help='UI_TW_OptionsRecoilHelp'},
+        {title='UI_TW_OptionsMounting',options={{'WeaponMounting'},{'WeaponBipods'},{'AutoMount'}}},
         {title='UI_TW_OptionsShooting',options={{'HipFire'},{'AutoRack'},{'WeaponObstacleIsometric'}}},
         {title='UI_TW_OptionsBallistics',options={{'ViewpointBallistics','UI_TW_ViewpointBallistics_tooltip'},
             {'IsometricBallistics'}}},
@@ -72,7 +79,7 @@ L.PAGES={
         {title='UI_TW_OptionsShot',options={{'ShotSmoke'},{'ShotFlash'},{'ShotSparks'},{'ShotLight'},{'BarrelHeat'}}},
         {title='UI_TW_OptionsImpacts',options={{'ImpactParticles'},{'ImpactDecals'}}},
     }},
-    -- W10 (the player's items 20 + 21): the volume of the mod's own sounds, one slider per sound class
+    -- The volume of the mod's own sounds, one slider per sound class
     -- (TW_AudioOptions adds them, TW_Audio scales only what this player hears).
     {id='EscapeFromZomboidFirearmsAudio',name='UI_TW_OptionsPageAudio',sections={
         {title='UI_TW_OptionsAudioShots',options={{'AudioShots'},{'AudioSuppressed'}}},
@@ -82,7 +89,7 @@ L.PAGES={
         {help='UI_TW_OptionsAudioHelp'},
     }},
     -- Viewpoint and Shoot to Thrill, and the weapon animations given back to vanilla and other animation
-    -- mods (W8 animopt, the user's item 9).
+    -- mods.
     {id='EscapeFromZomboidFirearmsCompat',name='UI_TW_OptionsPageCompat',sections={
         {title='UI_TW_OptionsVpSupport',options={{'ViewpointSupport'},{'ViewpointGiveToStt'}}},
         {title='UI_TW_OptionsAnimations',options={{'ThirdPersonStances'},{'AnimVanillaThird'},{'AnimVanillaFirst'}}},
@@ -92,7 +99,7 @@ L.PAGES={
 -- Options a module adds after this layout was written land here, on the effects page.
 L.FALLBACK_PAGE='EscapeFromZomboidFirearmsEffects'
 
--- Key defaults up to 1.0.9 (before FB3) and the default of each key now (as its module adds it).
+-- Key defaults through 1.0.9 and the default of each key now (as its module adds it).
 L.OLD_KEYS={
     ToggleDevice=Keyboard.KEY_L,SightMenu=Keyboard.KEY_K,ReadyToggle=Keyboard.KEY_U,
     WeaponInspect=Keyboard.KEY_SEMICOLON,CheckChamber=Keyboard.KEY_APOSTROPHE,MagazineCheck=Keyboard.KEY_COMMA,
@@ -128,6 +135,7 @@ end
 -- Builds the pages from the options the modules added; safe to run again (the options screen of
 -- the main menu and of a loaded game each build the Mods tab).
 function L.arrange()
+    if TWKeyboardLayout then TWKeyboardLayout.registerOptions() end
     local api=PZAPI and PZAPI.ModOptions
     if not (api and api.Dict and api.Data and api.Options) then return false end
     if not api.Dict[L.SOURCES[1]] then return false end
@@ -205,22 +213,33 @@ function L.arrange()
 end
 
 -- Options retired by this layout whose saved value carries over once: the single 0..1 share of the
--- ADS narrowing became two sliders in percent (FB3, user's item 3).
+-- ADS narrowing became two sliders in percent.
 L.RETIRED={
     {page='EscapeFromZomboidFirearms',id='AdsCameraNarrowing',to={'AdsNarrowIron','AdsNarrowOptic'},scale=100,step=5},
 }
 
--- Options whose scale changed in W11 (item 16): AdsNarrowIron widened from 15 deg (default 25 %) to
+-- Options whose scale changed in : AdsNarrowIron widened from 15 deg (default 25 %) to
 -- 50 deg (default 30 % = 15 deg). An untouched old default (25) becomes 30; any other old value v
 -- keeps its visual effect (v * 15 / 50 rounded to step 5). Tagged in ModOptions.ini on save so a
 -- deliberate choice on the new scale is never remapped a second time.
 L.RESCALED={
+    {id='PanicSwayStrength',pages={'EscapeFromZomboidFirearmsHandling','EscapeFromZomboidFirearmsEffects','EscapeFromZomboidFirearms'},
+     oldDefault=1,newDefault=100,oldDelta=100,newDelta=1,step=1,tag='handsMax'},
+    {id='PanicTremorPercent',pages={'EscapeFromZomboidFirearmsHandling','EscapeFromZomboidFirearmsEffects','EscapeFromZomboidFirearms'},
+     oldDefault=4,newDefault=100,oldDelta=25,newDelta=1,step=1,tag='handsMax'},
     {id='AdsNarrowIron',pages={'EscapeFromZomboidFirearmsViewpoint','EscapeFromZomboidFirearms'},
      oldDefault=25,newDefault=30,oldDelta=15,newDelta=50,step=5,tag='w11'},
 }
 
 -- ModOptions.ini as read by the vanilla loader: saved[page][id]=value, and whether any line belongs
 -- to the new pages (the file was written after this layout).
+-- Keys whose default moved after the layout: a saved key still on the old default, never tagged, takes the new
+-- default once; the save then tags its line, so a key chosen again later stays. 1.2.0: ReadyToggle left G, where
+-- Gunworks (SWMG, loaded before this mod) switches its bipod mode and the game toggles the safety in multiplayer.
+L.MOVED_KEYS={
+    {id='ReadyToggle',old=Keyboard.KEY_G,tag='k120'},
+}
+
 function L.readSaved()
     local saved,withLayout,tags={},false,{}
     local mine={}
@@ -267,17 +286,20 @@ end
 
 function L.migrate()
     local saved,withLayout,tags=L.readSaved()
+    local preserveKeys=rawget(_G,'TWKeyboardLayout')~=nil
     L.withLayout=withLayout
     L.clean()
     local moved=0
     L.migrated={}
     if not withLayout then
-        for id,old in pairs(L.OLD_KEYS) do
-            local option=source(id)
-            if option and option.type=='keybind' and option.defaultkey~=old and tonumber(option.key)==old then
-                option.key=option.defaultkey
-                moved=moved+1
-                L.migrated[#L.migrated+1]=id
+        if not preserveKeys then
+            for id,old in pairs(L.OLD_KEYS) do
+                local option=source(id)
+                if option and option.type=='keybind' and option.defaultkey~=old and tonumber(option.key)==old then
+                    option.key=option.defaultkey
+                    moved=moved+1
+                    L.migrated[#L.migrated+1]=id
+                end
             end
         end
         for _,row in ipairs(L.RETIRED) do
@@ -308,12 +330,38 @@ function L.migrate()
         if value~=nil and tag~=row.tag then
             local mapped=value==row.oldDefault and row.newDefault
                 or math.floor(value*row.oldDelta/row.newDelta/row.step+.5)*row.step
+            if row.id=='PanicSwayStrength' and tag=='handsPct' then mapped=math.floor(value*100/85+.5) end
             local option=source(row.id)
             if option and option.type=='slider' then
                 option.value=math.max(option.min,math.min(option.max,mapped))
+                if row.id=='PanicSwayStrength' then
+                    local recorded=false
+                    for _,pageId in ipairs(row.pages) do
+                        if saved[pageId] and saved[pageId].PanicTremorPercent~=nil then recorded=true end
+                    end
+                    local tremor=source('PanicTremorPercent')
+                    if tremor and not recorded then tremor.value=math.max(0,math.min(100,mapped)) end
+                end
                 moved=moved+1
                 L.migrated[#L.migrated+1]=row.id
             end
+        end
+    end
+    for _,row in ipairs(L.MOVED_KEYS) do
+        local raw,tag
+        for _,spec in ipairs(L.PAGES) do
+            local p=spec.id
+            if saved[p] and saved[p][row.id]~=nil then
+                raw=saved[p][row.id]
+                tag=tags and tags[p] and tags[p][row.id]
+                break
+            end
+        end
+        local option=source(row.id)
+        if not preserveKeys and withLayout and tonumber(raw)==row.old and tag~=row.tag and option and option.type=='keybind' and option.defaultkey~=row.old then
+            option.key=option.defaultkey
+            moved=moved+1
+            L.migrated[#L.migrated+1]=row.id
         end
     end
     if moved>0 then print('[TW-OPTIONS] carried over to this layout: '..table.concat(L.migrated,', ')) end
@@ -325,6 +373,7 @@ function L.tagSaved()
     if not file then return end
     local byId={}
     for _,row in ipairs(L.RESCALED) do byId[row.id]=row.tag end
+    for _,row in ipairs(L.MOVED_KEYS) do byId[row.id]=row.tag end
     local lines,changed={},false
     while true do
         local line=file:readLine()
@@ -348,7 +397,7 @@ end
 -- Since 42.21 getText formats every text, and a text that is no translation key with a bare '%'
 -- ("Trip reduction (%)": a label another mod translated itself) throws out of the game's own error
 -- report. The Mods tab passes every label and tooltip through getText, so one such option of any mod
--- stopped the whole tab (player report 03.11.2026, Visible Vehicle Coupling - Viewpoint Addon; the
+-- stopped the whole tab (Visible Vehicle Coupling - Viewpoint Addon; the
 -- error named every wrapper on the way, ours included). Such a text gets its percents doubled, which
 -- getText shows as one '%'. A translation key is left alone: its bad text only logs a warning.
 function L.safeText(text)
@@ -368,7 +417,14 @@ function L.decorate()
     for _,spec in ipairs(L.PAGES) do
         for _,option in ipairs(L.pages and L.pages[spec.id] and L.pages[spec.id].data or {}) do
             if option.type=='combobox' and option.tooltip and option.element then
-                option.element.tooltip={defaultTooltip=getText(L.safeText(option.tooltip))}
+                local text=getText(L.safeText(option.tooltip))
+                if option.id=='StanceMouse' and TWStanceMouse and TWStanceMouse.conflict then
+                    local conflict=TWStanceMouse.conflict()
+                    if conflict then
+                        text=text..' '..getText(conflict=='freeLook' and 'UI_TW_StanceConflictFreeLook' or 'UI_TW_StanceConflictMelee')
+                    end
+                end
+                option.element.tooltip={defaultTooltip=text}
             end
         end
     end
@@ -391,6 +447,7 @@ function L.hook()
             guard('arrange',L.arrange)
             local result=load(self,...)
             guard('migrate',L.migrate)
+            if TWKeyboardLayout then guard('key layout',TWKeyboardLayout.loadBindings) end
             return result
         end
         L.loadHooked=true
@@ -399,7 +456,7 @@ function L.hook()
         local save=PZAPI.ModOptions.save
         PZAPI.ModOptions.save=function(self,...)
             local result=save(self,...)
-            guard('tagSaved',L.tagSaved)
+            if not self.twKeyLayoutKeptRaw then guard('tagSaved',L.tagSaved) end
             return result
         end
         L.saveHooked=true

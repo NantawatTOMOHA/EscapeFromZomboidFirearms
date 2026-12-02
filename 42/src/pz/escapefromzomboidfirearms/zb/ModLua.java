@@ -6,7 +6,7 @@ import zombie.ZomboidFileSystem;
 import zombie.Lua.LuaManager;
 
 /**
- * Whether this mod's Lua runs in the current Lua state (W10 task host). ZombieBuddy loads the JAR once, at the game
+ * Whether this mod's Lua runs in the current Lua state (task host). ZombieBuddy loads the JAR once, at the game
  * start, with the main menu's mods; a server whose mod list lacks the mod reloads the Lua without it (the player's
  * report: a Host server with an empty WorkshopItems, "loadMods(0 mods)"), and the JAR stays. The patches that would
  * still do work there (frame hooks with no request of the Lua behind them) return at once when this is false;

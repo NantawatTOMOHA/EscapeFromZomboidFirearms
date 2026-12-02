@@ -1,4 +1,4 @@
--- W8 animopt (the user's item 9): the state of the two client options that give the weapon animations
+-- The state of the two client options that give the weapon animations
 -- entirely back to vanilla and other animation mods - one for the third person (the isometric view and
 -- Viewpoint's third person), one for Viewpoint's first person. Both are off by default, where the mod
 -- poses as before.
@@ -41,7 +41,7 @@ function M.blocksFor(view)
     return M.third
 end
 
--- W9-inertia (Hardship Inertia): the same yield, for one character at a time. A compatibility module
+-- (Hardship Inertia): the same yield, for one character at a time. A compatibility module
 -- registers a predicate here and every node/layer of the mod treats a character it answers true for as
 -- if the view's option were on: no stance/contact/carry node, no grip or first-person pose on that
 -- character, the body left to the clips of the mod that owns it. The predicate is asked by
@@ -97,7 +97,7 @@ function M.keepsAds(player)
     return ok and value==true
 end
 
--- Do the two W8 "vanilla animations" options themselves forbid posing this character in the current view?
+-- Do the two "vanilla animations" options themselves forbid posing this character in the current view?
 -- Unlike not M.poses(player), a per-character yield (M.yielded) does not count here.
 function M.optionsBlock(player)
     if not (M.third or M.first) then return false end
@@ -110,7 +110,7 @@ function M.optionsBlock(player)
 end
 
 -- May the mod pose this character in the current view? A remote character is always third person.
--- W9-inertia: a character another mod owns (M.yielded) is never posed, whatever the view.
+-- A character another mod owns (M.yielded) is never posed, whatever the view.
 function M.poses(player)
     if player~=nil and M.yielded(player) then return false end
     if not (M.third or M.first) then return true end

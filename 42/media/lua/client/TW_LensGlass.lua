@@ -7,7 +7,7 @@ local Render=require('TW/Render')
 local L={}
 TWLensGlass=L
 local previous,previousKey,previousWeapon
--- C.entries of the last shared snapshot tree (player report 23.10.2026: a fresh read and a sorted entry list every
+-- C.entries of the last shared snapshot tree (a fresh read and a sorted entry list every
 -- aiming tick). Nobody changes the snapshot's tree: the same table, the same entries.
 local entriesTree,entriesKey,entriesList
 

@@ -16,7 +16,7 @@ public final class ReticleRendererPip {
     private static volatile long draws;
 
     /**
-     * Performance pass 23.10.2026: the drawn scope frame's info values; the line (selection key, blend weight, float
+     * The drawn scope frame's info values; the line (selection key, blend weight, float
      * texts) was built every magnified ADS frame. hud is ReticleRendererHud's info of that same draw.
      */
     private record Drawn(String key, ReticleProfile profile, float fov, ReticleGeometry.Aperture aperture,

@@ -8,7 +8,7 @@ import zombie.core.textures.Texture;
 import zombie.core.textures.TextureDraw;
 
 /**
- * The isometric light cone of TW/LightRender (M.drawBeam) in one call (W13): per white light and frame 70 projections
+ * The isometric light cone of TW/LightRender (M.drawBeam) in one call: per white light and frame 70 projections
  * and 24 render calls from Lua, each corner's cookie profile and Unity attenuation through Kahlua's own math.max/min.
  * The same loop: the same arithmetic in doubles in the same order (Kahlua's math.max/min are its stdlib's Lua
  * comparisons), the same projection (LuaManager's isoToScreenX/Y with the arguments Lua passes) and the same

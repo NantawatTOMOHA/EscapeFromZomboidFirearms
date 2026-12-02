@@ -41,7 +41,7 @@ import zombie.vehicles.BaseVehicle;
  * sight seen at 1x or a head device. Red = thermal input / HeatRenderer.SCALE,
  * the hottest wins (GL_MAX), as the isometric buffer (HeatRenderer), so the
  * thermal image reads both alike. Green (the scope camera only): the veil of the
- * glows out of its focus at the objective, added up (FB5). The warm things are collected on the main
+ * glows out of its focus at the objective, added up. The warm things are collected on the main
  * thread in the scene space of the frame (as ViewpointPass primitives) and
  * drawn on the render thread against that camera and its depth:
  *   heat volumes  a capsule (a vehicle: its box) round a warm thing; a pixel
@@ -80,7 +80,7 @@ public final class VpHeat {
     static final float BODY = 1.75f, LEVEL = (float) ViewpointBridge.LEVEL;
     /** Surfaces this close above the floor under a body keep the floor's own temperature (scene units). */
     static final float FLOOR_GAP = 0.04f;
-    /** Performance pass 23.10.2026: the wheel uniforms' names, built once (concatenated per vehicle run every frame). */
+    /** The wheel uniforms' names, built once (concatenated per vehicle run every frame). */
     static final String[] WHEELS = {"Wheels[0]", "Wheels[1]", "Wheels[2]", "Wheels[3]"};
 
     /**
@@ -678,13 +678,13 @@ public final class VpHeat {
     /** 0: the scope camera, 1: the frame's own camera. */
     static final Target[] targets = {new Target(), new Target()};
     /**
-     * FB5 item 5: the scope camera's focus distance (scene units, ~2.3 m). A glow nearer is out of its focus: the share
+     * The scope camera's focus distance (scene units, ~2.3 m). A glow nearer is out of its focus: the share
      * sharpness() of its heat is seen sharp (none up to NEAR_GLOW_FROM from the objective), the rest spreads over the
      * picture as a veil - VEIL_GAIN of it, added up in green; tw_vp_sensor_image moves the palette towards its hot end by
      * the veil, at most by its VEIL share. The own shot's gases stay in the picture, warmer things stay seen through them.
      */
     static final float SCOPE_FOCUS = 2.0f, NEAR_GLOW_FROM = 0.2f, VEIL_GAIN = 0.35f;
-    /** QA (FB5, A/B in one run): the scope camera's focus distance in use (0: every glow sharp at its full heat, as before), the glows it veiled. */
+    /** QA (A/B in one run): the scope camera's focus distance in use (0: every glow sharp at its full heat, as before), the glows it veiled. */
     static volatile float scopeFocus = SCOPE_FOCUS;
     static long nearGlows;
     static TwProgram program;
@@ -830,7 +830,7 @@ public final class VpHeat {
     }
 
     /**
-     * FB5 item 5 (20.10.2026: firing through a thermal the picture vanishes, worst in automatic fire): the scope camera
+     * (firing through a thermal the picture vanishes, worst in automatic fire): the scope camera
      * rides the shooter's own weapon, and the glows of its own shot (jets, fumes, sparks, trails) a few tens of
      * centimetres ahead of the objective were camera-facing squares filling its narrow field at full heat - the hottest
      * wins (GL_MAX), so the black-hot palettes turned the whole picture black for every shot. A scope focused far away
@@ -992,7 +992,7 @@ public final class VpHeat {
         if (f == null || f.primitives() == 0) {
             return t.texture;
         }
-        ModelHeatViewpoint.render(f, view, projection, depth, depthScaleX, depthScaleY, width, height);
+        ModelHeatViewpoint.render(f, view, projection, depth, depthScaleX, depthScaleY, width, height, slot == 0);
         Matrix4f vp = new Matrix4f(projection).mul(view);
         Vector3f eye = new Vector3f();
         new Matrix4f(view).invert().getTranslation(eye);
@@ -1086,6 +1086,7 @@ public final class VpHeat {
         return "frames=" + frames + " captures=" + captures + " volumes=" + volumesDrawn + " glows=" + glowsDrawn + " fires=" + firesDrawn
                 + " nearGlows=" + nearGlows + " veils=" + veilsDrawn + " scopeFocus=" + scopeFocus
                 + " modelMask=" + ModelHeatViewpoint.draws + " modelMaskErrors=" + ModelHeatViewpoint.errors
+                + " modelBaked=" + ModelHeatViewpoint.bakedDraws
                 + " modelSkin=" + ModelHeatViewpoint.lastSkin + " modelClothing=" + ModelHeatViewpoint.lastClothing
                 + " sourceClothing=" + ModelHeatViewpoint.sourceClothing + " missingOwner=" + ModelHeatViewpoint.missingOwners
                 + " animationOwner=" + ModelHeatViewpoint.animationOwners

@@ -95,8 +95,20 @@ final class LensGlassData {
         rows.put("6567e7681265c8a131069b0f", new Row("6567e7681265c8a131069b0f", "6567e7681265c8a131069b0f", 2, 2, 9656, 136, new int[] {9520, 136, 0, 0}));
         rows.put("676175789dcee773150c6925", new Row("676175789dcee773150c6925", "676175789dcee773150c6925", 2, 1, 10058, 240, new int[] {240, 8750, 1068, 0}));
         rows.put("67641b461c2eb66ade05dba6", new Row("67641b461c2eb66ade05dba6", "67641b461c2eb66ade05dba6", 2, 1, 13141, 144, new int[] {144, 12997, 0, 0}));
+        rows.put("688a0b38467521f9080693a3", new Row("688a0b38467521f9080693a3", "688a0b38467521f9080693a3", 2, 2, 4262, 46, new int[] {4216, 46, 0, 0}));
+        rows.put("688b44cb28bf8d85cd0ff108", new Row("688b44cb28bf8d85cd0ff108", "688b44cb28bf8d85cd0ff108", 2, 2, 7101, 197, new int[] {6904, 197, 0, 0}));
+        rows.put("688b4bd81cef2a61d0052738", new Row("688b4bd81cef2a61d0052738", "688b4bd81cef2a61d0052738", 2, 2, 7101, 197, new int[] {6904, 197, 0, 0}));
         rows.put("68a5ab09c44fa287ba0a97b5", new Row("68a5ab09c44fa287ba0a97b5", "68a5ab09c44fa287ba0a97b5", 2, 2, 6324, 50, new int[] {6274, 50, 0, 0}));
         rows.put("68a5ac69b55a6b93c20a2bc7", new Row("68a5ac69b55a6b93c20a2bc7", "68a5ac69b55a6b93c20a2bc7", 2, 2, 2528, 78, new int[] {2450, 78, 0, 0}));
+        rows.put("68caad7f933990601c07f47c", new Row("68caad7f933990601c07f47c", "68caad7f933990601c07f47c", 2, 1, 11400, 320, new int[] {320, 10104, 976, 0}));
+        rows.put("6985beb1812f88c79b0eed39", new Row("6985beb1812f88c79b0eed39", "6985beb1812f88c79b0eed39", 2, 1, 7423, 10, new int[] {10, 7413, 0, 0}));
+        rows.put("6985bebd812f88c79b0eed3b", new Row("6985bebd812f88c79b0eed3b", "6985bebd812f88c79b0eed3b", 2, 1, 4205, 4, new int[] {4, 4201, 0, 0}));
+        rows.put("69f9f0e4df2c2358a904186b", new Row("69f9f0e4df2c2358a904186b", "69f9f0e4df2c2358a904186b", 2, 1, 7035, 320, new int[] {320, 6715, 0, 0}));
+        rows.put("6a16dec146b811b32d0583ef", new Row("6a16dec146b811b32d0583ef", "6a16dec146b811b32d0583ef", 2, 2, 5976, 106, new int[] {5870, 106, 0, 0}));
+        rows.put("6a18508bae175e037a0be420", new Row("6a18508bae175e037a0be420", "6a18508bae175e037a0be420", 2, 1, 6346, 248, new int[] {248, 926, 5172, 0}));
+        rows.put("6a19487a4afae114f106ba39", new Row("6a19487a4afae114f106ba39", "6a19487a4afae114f106ba39", 2, 1, 11878, 320, new int[] {320, 11558, 0, 0}));
+        rows.put("6a3ceaff7047a606b90f5321", new Row("6a3ceaff7047a606b90f5321", "6a3ceaff7047a606b90f5321", 2, 1, 10879, 320, new int[] {320, 9571, 988, 0}));
+        rows.put("6a675e25dfb2de5e320d454e", new Row("6a675e25dfb2de5e320d454e", "6a675e25dfb2de5e320d454e", 2, 2, 5882, 246, new int[] {5636, 246, 0, 0}));
         rows.put("States/570fd721d2720bc5458b4596_mode1", new Row("States/570fd721d2720bc5458b4596_mode1", "570fd721d2720bc5458b4596", 2, 1, 2244, 332, new int[] {332, 1912, 0, 0}));
         rows.put("States/570fd721d2720bc5458b4596_mode2", new Row("States/570fd721d2720bc5458b4596_mode2", "570fd721d2720bc5458b4596", 2, 1, 2244, 332, new int[] {332, 1912, 0, 0}));
         rows.put("States/570fd721d2720bc5458b4596_mode3", new Row("States/570fd721d2720bc5458b4596_mode3", "570fd721d2720bc5458b4596", 2, 1, 2244, 332, new int[] {332, 1912, 0, 0}));
@@ -119,8 +131,6 @@ final class LensGlassData {
         rows.put("States/5c0a2cec0db834001b7ce47d_mode1", new Row("States/5c0a2cec0db834001b7ce47d_mode1", "5c0a2cec0db834001b7ce47d", 2, 1, 16099, 556, new int[] {556, 8399, 7144, 0}));
         rows.put("States/5c82342f2e221644f31c060e_mode1", new Row("States/5c82342f2e221644f31c060e_mode1", "5c82342f2e221644f31c060e", 2, 1, 18636, 684, new int[] {684, 17952, 0, 0}));
         rows.put("States/5c82343a2e221644f31c0611_mode1", new Row("States/5c82343a2e221644f31c0611_mode1", "5c82343a2e221644f31c0611", 2, 1, 18962, 684, new int[] {684, 594, 17684, 0}));
-        rows.put("States/5d0a3a58d7ad1a669c15ca14_mode1", new Row("States/5d0a3a58d7ad1a669c15ca14_mode1", "5d0a3a58d7ad1a669c15ca14", 2, 2, 10859, 388, new int[] {2430, 388, 8041, 0}));
-        rows.put("States/5d0a3e8cd7ad1a6f6a3d35bd_mode1", new Row("States/5d0a3e8cd7ad1a6f6a3d35bd_mode1", "5d0a3e8cd7ad1a6f6a3d35bd", 2, 2, 11291, 388, new int[] {2430, 388, 8473, 0}));
         rows.put("States/5d1b5e94d7ad1a2b865a96b0_mode1", new Row("States/5d1b5e94d7ad1a2b865a96b0_mode1", "5d1b5e94d7ad1a2b865a96b0", 2, 1, 8160, 688, new int[] {688, 7472, 0, 0}));
         rows.put("States/5d2dc3e548f035404a1a4798_mode1", new Row("States/5d2dc3e548f035404a1a4798_mode1", "5d2dc3e548f035404a1a4798", 2, 1, 6281, 312, new int[] {312, 406, 5563, 0}));
         rows.put("States/6165ac8c290d254f5e6b2f6c_mode1", new Row("States/6165ac8c290d254f5e6b2f6c_mode1", "6165ac8c290d254f5e6b2f6c", 2, 1, 5457, 122, new int[] {122, 628, 4707, 0}));
@@ -141,6 +151,7 @@ final class LensGlassData {
         rows.put("States/655f13e0a246670fb0373245_mode1", new Row("States/655f13e0a246670fb0373245_mode1", "655f13e0a246670fb0373245", 2, 2, 12195, 12, new int[] {12119, 12, 64, 0}));
         rows.put("States/655f13e0a246670fb0373245_mode2", new Row("States/655f13e0a246670fb0373245_mode2", "655f13e0a246670fb0373245", 2, 2, 12195, 12, new int[] {12119, 12, 64, 0}));
         rows.put("States/655f13e0a246670fb0373245_mode3", new Row("States/655f13e0a246670fb0373245_mode3", "655f13e0a246670fb0373245", 2, 2, 12195, 12, new int[] {12119, 12, 64, 0}));
+        rows.put("States/6a18508bae175e037a0be420_mode1", new Row("States/6a18508bae175e037a0be420_mode1", "6a18508bae175e037a0be420", 2, 1, 6346, 248, new int[] {248, 926, 5172, 0}));
         rows.put("ZoomRings/56ea70acd2720b844b8b4594_base_body", new Row("ZoomRings/56ea70acd2720b844b8b4594_base_body", "56ea70acd2720b844b8b4594", 2, 2, 7242, 560, new int[] {6682, 560, 0, 0}));
         rows.put("ZoomRings/57c5ac0824597754771e88a9_base_body", new Row("ZoomRings/57c5ac0824597754771e88a9_base_body", "57c5ac0824597754771e88a9", 2, 2, 5460, 238, new int[] {5222, 238, 0, 0}));
         rows.put("ZoomRings/5a37cb10c4a282329a73b4e7_base_body", new Row("ZoomRings/5a37cb10c4a282329a73b4e7_base_body", "5a37cb10c4a282329a73b4e7", 2, 2, 6976, 944, new int[] {6032, 944, 0, 0}));
@@ -148,9 +159,7 @@ final class LensGlassData {
         rows.put("ZoomRings/5b2388675acfc4771e1be0be_base_body", new Row("ZoomRings/5b2388675acfc4771e1be0be_base_body", "5b2388675acfc4771e1be0be", 2, 2, 2612, 432, new int[] {2116, 432, 64, 0}));
         rows.put("ZoomRings/5b3b99475acfc432ff4dcbee_base_body", new Row("ZoomRings/5b3b99475acfc432ff4dcbee_base_body", "5b3b99475acfc432ff4dcbee", 2, 2, 3246, 320, new int[] {2926, 320, 0, 0}));
         rows.put("ZoomRings/5d0a3a58d7ad1a669c15ca14_base_body", new Row("ZoomRings/5d0a3a58d7ad1a669c15ca14_base_body", "5d0a3a58d7ad1a669c15ca14", 2, 2, 8429, 388, new int[] {0, 388, 8041, 0}));
-        rows.put("ZoomRings/5d0a3a58d7ad1a669c15ca14_mode1_body", new Row("ZoomRings/5d0a3a58d7ad1a669c15ca14_mode1_body", "5d0a3a58d7ad1a669c15ca14", 2, 2, 8429, 388, new int[] {0, 388, 8041, 0}));
         rows.put("ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_base_body", new Row("ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_base_body", "5d0a3e8cd7ad1a6f6a3d35bd", 2, 2, 8861, 388, new int[] {0, 388, 8473, 0}));
-        rows.put("ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_mode1_body", new Row("ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_mode1_body", "5d0a3e8cd7ad1a6f6a3d35bd", 2, 2, 8861, 388, new int[] {0, 388, 8473, 0}));
         rows.put("ZoomRings/5dfe6104585a0c3e995c7b82_base_body", new Row("ZoomRings/5dfe6104585a0c3e995c7b82_base_body", "5dfe6104585a0c3e995c7b82", 2, 1, 10011, 456, new int[] {456, 0, 9555, 0}));
         rows.put("ZoomRings/61714eec290d254f5e6b2ffc_base_body", new Row("ZoomRings/61714eec290d254f5e6b2ffc_base_body", "61714eec290d254f5e6b2ffc", 2, 2, 7686, 238, new int[] {0, 238, 7448, 0}));
         rows.put("ZoomRings/617151c1d92c473c770214ab_base_body", new Row("ZoomRings/617151c1d92c473c770214ab_base_body", "617151c1d92c473c770214ab", 2, 2, 3994, 238, new int[] {3756, 238, 0, 0}));
@@ -158,6 +167,8 @@ final class LensGlassData {
         rows.put("ZoomRings/62850c28da09541f43158cca_base_body", new Row("ZoomRings/62850c28da09541f43158cca_base_body", "62850c28da09541f43158cca", 2, 1, 10454, 238, new int[] {238, 10216, 0, 0}));
         rows.put("ZoomRings/6567e7681265c8a131069b0f_base_body", new Row("ZoomRings/6567e7681265c8a131069b0f_base_body", "6567e7681265c8a131069b0f", 2, 2, 7564, 136, new int[] {7428, 136, 0, 0}));
         rows.put("ZoomRings/676175789dcee773150c6925_base_body", new Row("ZoomRings/676175789dcee773150c6925_base_body", "676175789dcee773150c6925", 2, 1, 8990, 240, new int[] {240, 8750, 0, 0}));
+        rows.put("ZoomRings/68caad7f933990601c07f47c_base_body", new Row("ZoomRings/68caad7f933990601c07f47c_base_body", "68caad7f933990601c07f47c", 2, 1, 10424, 320, new int[] {320, 10104, 0, 0}));
+        rows.put("ZoomRings/6a3ceaff7047a606b90f5321_base_body", new Row("ZoomRings/6a3ceaff7047a606b90f5321_base_body", "6a3ceaff7047a606b90f5321", 2, 1, 9891, 320, new int[] {320, 9571, 0, 0}));
         return Map.copyOf(rows);
     }
 }

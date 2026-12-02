@@ -1,6 +1,4 @@
--- Key combinations for every binding of the mod (user's item 6, 25.10.2026: "I can't really make complex
--- keybinds ... every time I try mixing ALT and T for the chamber check it just doesn't apply ... if we bind
--- SHIFT + T to switch sights it would just delete the SHIFT and stick with the T").
+-- Key combinations for every binding of the mod.
 --
 -- Vanilla B42 keeps a binding as a key plus shift/ctrl/alt: ISSetKeybindDialog:onKeyRelease takes the
 -- modifier held while binding (one of the three), MainOptions.keyPressHandler stores it on the row,
@@ -41,8 +39,7 @@ K.PAGES={'EscapeFromZomboidFirearms','EscapeFromZomboidFirearmsCarry',
 K.PREFIX='EscapeFromZomboidFirearms.'
 -- Our own file, in the same folder as ModOptions.ini and keysB42.ini; keysB42 syntax after the id.
 K.FILE='TWKeyCombos.ini'
--- A trigger that is the mouse wheel rather than a key (user's item 14, 26.10.2026: "change the brightness
--- of the reticle (the dot) with a hotkey, default Left Alt + Left Shift + mouse wheel"). 20000 is neither an
+-- A trigger that is the mouse wheel rather than a key. 20000 is neither an
 -- LWJGL key code nor Mouse.BTN_OFFSET + n (mouse buttons are 10000+), so no engine binding or key event can
 -- carry it; the wheel's own UI event hands the binding the notches (TW_SightInput), and this module keeps
 -- its modifier row. The options screen keeps it as an ordinary keybind value, so the vanilla loader, the
@@ -51,7 +48,11 @@ K.WHEEL_CODE=20000
 -- Bindings whose trigger is the wheel, with the default modifier row (the wheel needs at least one modifier:
 -- a bare wheel must keep scrolling the hotbar). Rebound in the options screen: open the row, hold the wanted
 -- modifiers and turn the wheel.
-K.WHEEL_BINDINGS={ReticleBrightness={shift=true,ctrl=false,alt=true}}
+K.WHEEL_BINDINGS={
+    ReticleBrightness={shift=true,ctrl=false,alt=true},
+    SightZoomWheel={shift=false,ctrl=false,alt=true},
+    SightZeroWheel={shift=true,ctrl=false,alt=false},
+}
 -- The wheel's name in a binding row ("ALT + SHIFT + MOUSE WHEEL"); the engine has no key name for it.
 K.WHEEL_KEY='UI_TW_MouseWheel'
 K.armed={}
@@ -340,7 +341,11 @@ function K.syncRow(option)
             row.shift,row.ctrl,row.alt=isTrue(default.shift),isTrue(default.ctrl),isTrue(default.alt)
         end
     end
-    if row.btn and row.btn.setTitle then row.btn:setTitle(K.rowText(row)) end
+    if row.btn and row.btn.setTitle then
+        local binding=K.rowText(row)
+        row.btn:setTitle(binding)
+        if option.tooltip and row.btn.setTooltip then row.btn:setTooltip(binding..' — '..getText(option.tooltip)) end
+    end
     return true
 end
 
@@ -390,7 +395,7 @@ end
 -- TWKeyCombos.ini: "Id=key:20;shift:false;ctrl:false;alt:true", the keysB42 line syntax.
 function K.readCombos()
     local out={}
-    pcall(function()
+    local ok=pcall(function()
         local file=getFileReader(K.FILE,false)
         if not file then return end
         while true do
@@ -405,7 +410,7 @@ function K.readCombos()
         end
         file:close()
     end)
-    return out
+    return out,ok
 end
 
 function K.writeCombos()
@@ -454,7 +459,7 @@ function K.migrate(option)
     local line=name and K.readKeysB42()[name]
     if not line then return nil end
     if line.key~=(tonumber(option.key) or 0) then return nil end
-    if not (line.shift or line.ctrl or line.alt) then return nil end
+    if not (line.shift or line.ctrl or line.alt or option.defaultCtrl) then return nil end
     return line
 end
 
@@ -478,7 +483,7 @@ function K.applySaved()
                 option.shift,option.ctrl,option.alt=line.shift,line.ctrl,line.alt
                 K.stats.migrated=K.stats.migrated+1
             else
-                option.shift,option.ctrl,option.alt=false,false,false
+                option.shift,option.ctrl,option.alt=false,option.defaultCtrl==true and key==option.defaultkey,false
             end
         end
         K.normalize(option)
@@ -564,6 +569,16 @@ local function attachWheel(dialog)
 end
 K.attachWheel=attachWheel
 
+local function attachMouseChord(dialog)
+    local option=dialog and K.optionByLabel(dialog.keybindName)
+    if not (option and option.defaultCtrl) then return end
+    dialog.twDefaultCtrl=option.defaultkey
+    dialog.onMouseButtonDown=function(self,button)
+        local shift,ctrl,alt=K.modifiers()
+        MainOptions.keyPressHandler(Mouse.BTN_OFFSET+button,shift,ctrl,alt)
+    end
+end
+
 local function installHooks()
     local api=PZAPI and PZAPI.ModOptions
     if not (api and api.load and api.save) then return false end
@@ -573,6 +588,7 @@ local function installHooks()
             local result=load(self,...)
             pcall(K.prepare)
             pcall(K.applySaved)
+            if TWKeyboardLayout then pcall(TWKeyboardLayout.loadBindings) end
             return result
         end
         api.keyComboLoadHooked=true
@@ -580,7 +596,12 @@ local function installHooks()
     if not api.keyComboSaveHooked then
         local save=api.save
         api.save=function(self,...)
+            self.twKeyLayoutKeptRaw=false
             pcall(K.capture)
+            if TWKeyboardLayout and TWKeyboardLayout.storeEdits then
+                local ok,stored,recovered=pcall(TWKeyboardLayout.storeEdits)
+                if not ok or not stored and not recovered then return TWKeyboardLayout.saveOtherOptions(save,self,...) end
+            end
             local result=save(self,...)
             pcall(K.writeCombos)
             pcall(K.registerAll)
@@ -602,6 +623,10 @@ local function installHooks()
                     return
                 end
                 key=K.WHEEL_CODE
+            end
+            -- The Default button sends the key code alone. A physical mouse press sends its modifier state.
+            if dialog and dialog.twDefaultCtrl==key and shift==nil and ctrl==nil and alt==nil then
+                shift,ctrl,alt=false,true,false
             end
             local result=press(key,shift,ctrl,alt)
             if name then
@@ -626,7 +651,9 @@ local function installHooks()
         local open=screen.onKeyBindingBtnPress
         screen.onKeyBindingBtnPress=function(self,button)
             local result=open(self,button)
-            pcall(attachWheel,rawget(screen,'setKeybindDialog'))
+            local dialog=rawget(screen,'setKeybindDialog')
+            pcall(attachWheel,dialog)
+            pcall(attachMouseChord,dialog)
             return result
         end
         screen.keyComboWheelHooked=true

@@ -11,7 +11,7 @@ import zombie.inventory.ItemContainer;
 import zombie.inventory.types.InventoryContainer;
 
 /**
- * Container fills of the game that never fire OnFillContainer (W11 loot, part B). The engine sends
+ * Container fills of the game that never fire OnFillContainer (loot, part B). The engine sends
  * that event from ItemPickerJava.fillContainerInternal only; the map stashes (StashSystem), the
  * story buildings (RBBasic, RBSafehouse, RBSWATStation, RDSSpecificProfession, RDSCorpsePsycho,
  * RBGunstoreSiege, RBHeatBreakAfternoon, RBPoliceSiege, RandomizedBuildingBase) and the vehicle and
@@ -33,7 +33,7 @@ public final class PatchLootPaths {
 
     private PatchLootPaths() { }
 
-    /** QA (W11 loot, before and after in one run): true is the build without this sweep. */
+    /** QA (loot, before and after in one run): true is the build without this sweep. */
     public static void qaOff(boolean off) { qaOff = off; }
 
     /**

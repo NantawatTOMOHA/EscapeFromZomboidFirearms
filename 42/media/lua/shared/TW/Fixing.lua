@@ -1,4 +1,4 @@
--- Repair of the mod's firearms (scripts/TW_Fixing.txt, tools/generate_scripts.py; the user's request of 30.10.2026):
+-- Repair of the mod's firearms (scripts/TW_Fixing.txt, tools/generate_scripts.py):
 -- as every vanilla firearm, a weapon of the same model is the spare. FixingManager.useFixer (B42.21) takes the spare
 -- apart the vanilla way before it removes it: every native part goes to the inventory as it is, then a NEW magazine of
 -- getMagazineType() with the round count, or loose rounds of getAmmoType(). On a mod weapon that would give the
@@ -34,6 +34,7 @@ end
 
 -- The inserted magazine and every round leave the weapon into the inventory, each with its kind.
 function F.unload(character,weapon)
+    if R.syncMagazine then R.syncMagazine(weapon) end
     if weapon:isContainsClip() then ISEjectMagazine:new(character,weapon):unloadAmmo() end
     local rack=ISRackFirearm:new(character,weapon)
     if weapon:haveChamber() and weapon:isRoundChambered() then

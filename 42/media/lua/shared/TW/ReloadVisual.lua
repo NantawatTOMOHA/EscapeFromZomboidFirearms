@@ -11,7 +11,7 @@ local D=C.data
 local Render=require('TW/Render')
 local RV={assemblies=setmetatable({},{__mode='k'})}
 -- TW/Runtime requires this file: loaded on first use and kept (a require inside the per-tick update scanned the
--- game's list of loaded files on every call; performance pass 23.10.2026).
+-- game's list of loaded files on every call).
 local Runtime
 local function runtime() Runtime=Runtime or require('TW/Runtime');return Runtime end
 
@@ -102,9 +102,13 @@ function RV.releaseAssembly(action,completed)
     local state=RV.assemblies[action.gun]
     if not state or state.owner~=action then return end
     local R=runtime()
+    local p=state.character
+    local remote=p and p.isLocalPlayer and not p:isLocalPlayer()
+    local installed=R.tree(action.gun).mod_magazine
+    local settled=installed==state.tpl or (remote and C.isClip(installed))
     -- The MP inventory receipt can follow perform(). Retain a seated magazine
     -- through that receipt, but never through a cancelled action or an unequip.
-    if completed and state.visible and R.tree(action.gun).mod_magazine~=state.tpl then
+    if completed and state.visible and not settled then
         state.pendingUntil=getTimestampMs()+10000
     else RV.assemblies[action.gun]=nil end
     R.applyRender(action.gun)
@@ -114,12 +118,17 @@ function RV.updateAssemblies()
     local R=runtime()
     for gun,state in pairs(RV.assemblies) do
         local p=state.character
+        local remote=p and p.isLocalPlayer and not p:isLocalPlayer()
+        local installed=state.pendingUntil and R.tree(gun).mod_magazine or nil
         local ended=not p or p:getPrimaryHandItem()~=gun or p:isDead()
         if state.pendingUntil then
-            ended=ended or R.tree(gun).mod_magazine==state.tpl or getTimestampMs()>state.pendingUntil
+            ended=ended or installed==state.tpl or (remote and state.visible and C.isClip(installed)) or getTimestampMs()>state.pendingUntil
         end
         if ended then
             RV.assemblies[gun]=nil
+            if remote and TWReloadMagazineNative and TWReloadMagazineNative.off and installed~=state.tpl then
+                TWReloadMagazineNative.off(p,gun)
+            end
             R.applyRender(gun)
         end
     end

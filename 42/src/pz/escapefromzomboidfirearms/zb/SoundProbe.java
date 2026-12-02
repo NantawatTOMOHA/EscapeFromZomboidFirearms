@@ -9,7 +9,7 @@ import fmod.javafmod;
 import me.zed_0xff.zombie_buddy.Exposer;
 
 /**
- * QA receipts for the audio options (W10, player items 20 + 21): the numbers the engine actually gives FMOD
+ * QA receipts for the audio options: the numbers the engine actually gives FMOD
  * for a playing mod sound - the channel audibility (the volume after the 3D distance attenuation FMOD applies),
  * the volume the emitter computed for the instance (GameSoundClip.getEffectiveVolume, i.e. clip volume times the
  * per-sound user volume the sliders write) and the sound's own 3D settings. Never used by the mod itself.

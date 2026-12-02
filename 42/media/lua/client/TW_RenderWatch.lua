@@ -25,8 +25,7 @@ local function watchPlayer(player)
     attached(player)
 end
 
--- Weapons on the ground (bug wave 324, 24.10.2026, the user's item 4: "models have no normal look on the ground - some
--- items are not shown at all, others crooked or unrealistic, others without half of their parts"). The engine draws a
+-- Weapons on the ground. The engine draws a
 -- ground weapon from its render copy and part list (TW/Render: rested on its side by the copy's `world`); they are
 -- rebuilt when the weapon reaches the ground - a loaded square (LoadGridsquare) and every other way in (Java
 -- GroundItems: InventoryItem.setWorldItem - drops from hands or bags, timed actions, loot, network, Gunworks) - and,
@@ -102,7 +101,7 @@ Events.LoadGridsquare.Add(function(square)
 end)
 
 -- The square unloads (its items are discarded; a reload makes new ones): forget what the line above registered
--- (performance pass 23.10.2026: Kahlua tables have no weak keys, every weapon ever seen on the floor stayed in memory).
+-- (Kahlua tables have no weak keys, every weapon ever seen on the floor stayed in memory).
 if Events.ReuseGridsquare then Events.ReuseGridsquare.Add(function(square)
     local objects=square and square:getWorldObjects()
     if not objects then return end
@@ -112,7 +111,7 @@ if Events.ReuseGridsquare then Events.ReuseGridsquare.Add(function(square)
     end
 end) end
 
--- A flying launcher round (bug wave 324, item 4): Gunworks draws it with the round's own item (worldModel,
+-- A flying launcher round: Gunworks draws it with the round's own item (worldModel,
 -- Render3DItem), whose model now rests on the ground (tools/generate_scripts.py rest_world). The flight instance alone
 -- takes the copy with the earlier zero `world` (MF_<tpl> of the ordnance round A_<tpl>; InventoryItem.getWorldStaticItem
 -- reads modData worldStaticModel first), so the round in the air looks as before and the same round lying down rests.

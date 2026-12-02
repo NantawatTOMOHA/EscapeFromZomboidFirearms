@@ -1,5 +1,4 @@
--- The melee surface of a hit belongs to that hit (W11 doorsound, the player's report of 29.10.2026: "when I
--- break doors or roller shutters with a gun, the door-breaking attack sound shows up when I push zombies").
+-- The melee surface of a hit belongs to that hit.
 --
 -- PZ keeps one melee-hit surface per player (IsoPlayer.setMeleeHitSurface, the FMOD parameter
 -- MeleeHitSurface) and the shove sound is played with it: SwipeStatePlayer plays AttackShove (AttackStomp for

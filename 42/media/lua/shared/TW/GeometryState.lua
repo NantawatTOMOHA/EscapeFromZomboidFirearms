@@ -10,7 +10,7 @@
 -- row of the same part type; the default prefab state keeps the ordinary row.
 -- Its lens glass rows belong to that mesh (LensGlassData key States/<tpl>_<state>).
 -- A launcher sight with a Tarkov range setting shows the pose of its stored range.
--- A belt box installed in its weapon (FB8 item 8) shows its belt as the weapon's
+-- A belt box installed in its weapon shows its belt as the weapon's
 -- idle clip holds it, up into the feed tray, without the spent links
 -- (tools/belt_feed.py); loose (world, inventory, hand) it keeps its own model.
 -- Read only: nothing is written to the parts.
@@ -167,7 +167,7 @@ function G.libraryIndex(e)
     return rows and rows[e.state] or D.libraryIndex[e.fullType]
 end
 
--- Part of TWRuntime.fingerprint: a sight mode or range change re-renders the weapon. withoutModes (FB4 item 9):
+-- Part of TWRuntime.fingerprint: a sight mode or range change re-renders the weapon. withoutModes:
 -- the signature of everything but the mode states (equal: TWRuntime.swapStates replaces only the changed meshes).
 -- Whether a part type has any state signature (TWRuntime's snapshot reads only those parts again).
 function G.hasStates(fullType)

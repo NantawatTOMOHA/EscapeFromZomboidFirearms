@@ -12,7 +12,7 @@ import zombie.inventory.InventoryItem;
  * the primary hand - a magazine top-off or unloading, eating with the gun equipped - hides the
  * weapon and with it the lights and lasers on it. The device frame (WeaponFrame) is whatever
  * hangs on the hand bone: during the mod's top-off display that is a cartridge re-bound from
- * one hand to the other, and the beams jumped with it (user report 19.10.2026, item 14).
+ * one hand to the other, and the beams jumped with it.
  * Same rule as ModelManager.DoCharacterModelEquipped: the first queued action, when it
  * overrides the hand models, puts its own primary item (or model name) on Bip01_Prop1.
  */

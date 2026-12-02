@@ -981,7 +981,7 @@ public final class TWImpactFx {
                 hit.token(),hit.sprite(),"");
     }
     /**
-     * Performance pass 23.10.2026: every vehicle of the cell was framed (three transforms, the ray in its space and
+     * Every vehicle of the cell was framed (three transforms, the ray in its space and
      * a dozen vectors) before its box test. The ray is put in the vehicle's box space by the same operations as
      * nativeVehicle's (scratch objects) and tested against the sphere round that box first: a ray that passes the
      * sphere by more than a generous margin cannot meet the box (Box.intersect's tolerance is 1e-9 of the ray), so

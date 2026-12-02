@@ -5,6 +5,16 @@ local C=require('TW/Core')
 local R=require('TW/Runtime')
 local Length=require('TW/WeaponLength')
 local D=require('TW/Data/WeaponObstacle')
+local function isSeated(p)
+    if not p then return false end
+    if p.isSittingOnFurniture and p:isSittingOnFurniture() then return true end
+    if p.isSitOnGround and p:isSitOnGround() then return true end
+    if p.getVariableBoolean and (p:getVariableBoolean('sittingonfurniture')
+        or p:getVariableBoolean('sitonground') or p:getVariableBoolean('SatChairStarted')) then
+        return true
+    end
+    return p.getVariableString and p:getVariableString('PerformingAction')=='SatChair' or false
+end
 local O={players=setmetatable({},{__mode='k'}),config=D}
 TWObstacle=O
 local G=D.geometry
@@ -200,7 +210,7 @@ function O.vehicle(vehicle,out,ray)
     local extents=script:getExtents()
     if not extents or extents:y()<=0 then return end
     -- A vehicle far from the ray is left before its hull is built (four getWorldPos per vehicle of the cell, every
-    -- sample; performance pass 23.10.2026). getWorldPos is rigid, so every corner lies within the local corner's
+    -- sample). getWorldPos is rigid, so every corner lies within the local corner's
     -- length of the vehicle's position; two tiles more cover the position lagging the physics body by a frame.
     local mass=ray and script:getCenterOfMassOffset()
     if mass then
@@ -368,7 +378,7 @@ end
 function O.update(player,now)
     if not player then return nil end
     local state=O.state(player)
-    if not player:isLocalPlayer() or player:isDead() or player:getVehicle() then return clear(state,'player') end
+    if not player:isLocalPlayer() or player:isDead() or player:getVehicle() or isSeated(player) then return clear(state,'player') end
     if not O.enabled() then return clear(state,'view') end
     local weapon=player:getPrimaryHandItem()
     local key=R.visualKey(weapon)

@@ -82,7 +82,6 @@ vec3 image(vec2 texel)
 void main()
 {
     // No scan line glitch (GlitchUtilities) or motion blur: left out at the
-    // user's request (2026-10-15).
     vec2 texel = gl_FragCoord.xy;
     float seed = Input.w;
     vec3 col = image(texel);

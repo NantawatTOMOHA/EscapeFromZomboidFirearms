@@ -13,14 +13,14 @@ import zombie.core.opengl.ShaderProgram;
 import zombie.core.skinnedmodel.shader.Shader;
 
 /**
- * The user's choice (23.10.2026, "do the shader warm-up"): the mod's GL programs are compiled once when the world
+ * The user's choice: the mod's GL programs are compiled once when the world
  * starts, on the render thread, not at their first use (the first shot, ADS, laser or light beam, night vision or
  * thermal; 10-100 ms each on a fresh driver cache). Each class's own lazy creation runs (its shaders()), so the first
  * use finds the program made exactly as it would have made it; the current program is restored after (a model Shader
  * binds its program to read its uniforms). Viewpoint's programs only while Viewpoint is there. QA: disabled - set
  * before the world starts - keeps the first use as before.
  *
- * macOS (02.11.2026): PZ's createShaderProgram never throws - a program that does not compile is only "not compiled" -
+ * macOS: PZ's createShaderProgram never throws - a program that does not compile is only "not compiled" -
  * so the warm-up reported failed=0 while 15 programs had not compiled on the player's GL 2.1 context. Every program
  * our classes create is registered here (made(); tools/check_shader_gl21.py checks that each creation is) and the
  * warm-up counts the ones that did not compile, by name, with one line of the GL environment at its start and the

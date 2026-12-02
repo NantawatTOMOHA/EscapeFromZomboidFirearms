@@ -1,17 +1,74 @@
 local C=require('TW/Core')
 local R=require('TW/Runtime')
+local Inventory=require('TW/AssemblyInventory')
 local T=require('TW/Tactical')
 local U=require('TW/UIHelpers')
 local Sight=require('TW/SightState')
+local A=require('TW/AttachmentAssembly')
+local takeAttachment=require('TW/TakeAttachment')
 require('TW/Action')
+require('TW/AttachmentAction')
 local Window=require('TW/AssemblyWindow')
 require('TW/TarkovUI/InspectWindow')
 -- A weapon in a container the player can reach but does not carry (a crate, the floor, a car trunk) is taken
 -- into the inventory before the change: the change must act on the copy the server owns, as vanilla's
 -- weapon-upgrade menu does (ISInventoryPaneContextMenu.onUpgradeWeapon transfers, then queues the action).
 local function queue(player,weapon,mode,path,part)
+    if part and not Inventory.available(player,part) then return false end
     if not R.inInventory(player,weapon) then ISInventoryPaneContextMenu.transferIfNeeded(player,weapon) end
+    if part and not R.inInventory(player,part) and not Inventory.transfer(player,part) then return false end
     ISTimedActionQueue.add(ISTWAssemblyAction:new(player,weapon,mode,path,part))
+end
+
+local function modifyAttachment(player,base,part,path,expectedID)
+    if not Inventory.available(player,base) or part and not Inventory.available(player,part) then return end
+    if part and not Inventory.transfer(player,part) then return end
+    ISTimedActionQueue.add(ISTWAttachmentAction:new(player,base,part,path,expectedID))
+end
+
+local function addAttachmentAssembly(context,player,items)
+    if #items~=1 then return end
+    local entry=items[1]
+    if entry.items and (#entry.items>2 or #entry.items==2 and entry.items[1]~=entry.items[2]) then return end
+    local base=entry.items and entry.items[1] or entry
+    local tpl=A.template(base)
+    if not tpl then return end
+    if R.reachable(player,base) then
+        context:addOption(getText('ContextMenu_TW_Inspect'),player,TWInspectWindow.open,base)
+    end
+    if not Inventory.available(player,base) then return end
+    local children=A.children(base)
+    local slots=C.partSlots(tpl,A.tree(children))
+    if #slots==0 then return end
+    local top=context:addOption(getText('ContextMenu_TW_Assembly'))
+    local menu=ISContextMenu:getNew(context)
+    context:addSubMenu(top,menu)
+    for _,slot in ipairs(slots) do
+        local name=U.slotName(slot.path)
+        if slot.tpl then
+            local child=children[slot.path]
+            local title=child.name or U.partName(child.tpl)
+            menu:addOption(getText('ContextMenu_TW_TakeAttachment',title,name),player,modifyAttachment,base,nil,slot.path,child.id)
+        else
+            local candidates={}
+            local allowed={}
+            for _,partTpl in ipairs(slot.definition.allowed) do allowed[partTpl]=true end
+            Inventory.eachItem(player,function(part)
+                if allowed[A.template(part)] and not part:getModData().TWPath and A.withChild(base,part,slot.path) then
+                    candidates[#candidates+1]=part
+                end
+            end)
+            if #candidates>0 then
+                local slotOption=menu:addOption(name)
+                local partMenu=ISContextMenu:getNew(menu)
+                menu:addSubMenu(slotOption,partMenu)
+                for _,part in ipairs(candidates) do
+                    partMenu:addOption(part:getName(),player,modifyAttachment,base,part,slot.path)
+                end
+            end
+        end
+    end
+    if menu.numOptions<=1 then top.notAvailable=true end
 end
 
 local function addDevices(context,player,weapon,key,tree,parts)
@@ -85,7 +142,11 @@ local function fill(playerIndex,context,items)
         end
         if R.isWeapon(item) then weapon=item; break end
     end
-    if not weapon then addPartPlanner(context,player,items); return end
+    if not weapon then
+        addAttachmentAssembly(context,player,items)
+        addPartPlanner(context,player,items)
+        return
+    end
     local key=R.key(weapon)
     -- Tarkov's item menu: INSPECT (the small window), MODDING and EDIT BUILD (the full screens).
     context:addOption(getText('ContextMenu_TW_Inspect'),player,function(p,w) TWInspectWindow.open(p,w) end,weapon)
@@ -135,12 +196,18 @@ local function fill(playerIndex,context,items)
             local allowed,reason=R.canRemove(player,weapon,path,false,transfer)
             local mode='remove'
             if reason=='hasChildren' then
-                mode='removeBranch'
+                mode='removeAssembly'
                 allowed,reason=R.canRemove(player,weapon,path,true,transfer)
             end
-            local option=menu:addOption(getText(mode=='removeBranch' and 'ContextMenu_TW_RemoveBranch' or 'ContextMenu_TW_Remove',part:getName()),player,queue,weapon,mode,path,nil)
+            local option
+            if transfer then
+                option=menu:addOption(getText('ContextMenu_TW_TakeAttachment',part:getName(),U.slotName(path,key)),
+                    player,takeAttachment,weapon,path,part:getID(),part:getName(),weapon:getContainer())
+            else
+                option=menu:addOption(getText(mode=='removeAssembly' and 'ContextMenu_TW_RemoveBranch' or 'ContextMenu_TW_Remove',part:getName()),player,queue,weapon,mode,path,nil)
+            end
             option.notAvailable=not allowed
-            if mode=='removeBranch' then
+            if mode=='removeAssembly' then
                 option.toolTip=ISWorldObjectContextMenu.addToolTip()
                 option.toolTip.description=getText('ContextMenu_TW_RemoveChildren')
             end
@@ -149,7 +216,7 @@ local function fill(playerIndex,context,items)
     -- The parts the player carries: the main inventory and the bags in it (a part in a bag is installed from
     -- there; the action takes it out of its own container).
     local parts,templates={},{}
-    R.eachItem(player,function(item)
+    Inventory.eachItem(player,function(item)
         local meta=R.meta(item)
         if meta then parts[#parts+1]=item;templates[item]=meta.tpl end
     end)
@@ -162,7 +229,7 @@ local function fill(playerIndex,context,items)
         local allowed={}
         for _,tpl in ipairs(slot.definition.allowed) do allowed[tpl]=true end
         for _,part in ipairs(parts) do
-            if count<40 and allowed[templates[part]] and R.canInstall(player,weapon,part,slot.path,transfer) then
+            if count<40 and allowed[templates[part]] and Inventory.canInstall(player,weapon,part,slot.path,transfer) then
                 count=count+1
                 menu:addOption(getText('ContextMenu_TW_Install',part:getName(),U.slotName(slot.path,key)),player,queue,weapon,'install',slot.path,part)
             end

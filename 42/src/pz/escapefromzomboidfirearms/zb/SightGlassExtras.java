@@ -12,8 +12,7 @@ import zombie.core.SpriteRenderer;
 import zombie.core.textures.TextureDraw;
 
 /**
- * FB8 item 5 (user report of 22.10.2026, "when another sight is chosen the others stop working, replaced by black
- * glass"): the marks of the collimators of the held assembly that are not aimed through (TW_SightGlass G.extras) - the
+ * The marks of the collimators of the held assembly that are not aimed through (TW_SightGlass G.extras) - the
  * other sights while aiming through one, all of them at the hip - on their open glass (LensGlassSelection extras), as
  * Tarkov's collimators show their mark on the lens whatever sight is in use. Each mark lies at infinity along its sight's
  * axis, clipped to its glass: it shows only where that direction crosses the window. The selected sight keeps
@@ -140,7 +139,7 @@ public final class SightGlassExtras {
         public void render() {
             if (failed || !ViewpointBridge.ready() || !ViewpointPipBridge.ready()) return;
             PerfProbe.Scope perf = PerfProbe.render(PerfProbe.RETICLE);
-            // performance pass 23.10.2026: the reticle's light boundary (ScopePipGL.reticle), every frame with a collimator
+            // The reticle's light boundary (ScopePipGL.reticle), every frame with a collimator
             try (ScopePipGL saved = ScopePipGL.reticle()) {
                 Matrix4f matrix = ViewpointBridge.viewProjection();
                 for (int i = 0; i < shots.size(); i++) {

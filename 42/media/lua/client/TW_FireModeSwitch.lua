@@ -4,6 +4,7 @@ local R=require('TW/Runtime')
 local M=require('TW/WeaponInspect')
 local Modes=require('WeaponSystems/ISUI/RateOfFire_ISUI')
 local Client=require('WeaponSystems/Client')
+require('TW/WeaponKeyOwnership')
 local NativeApply=Modes.ApplyFiremode
 M.applyMode=function(player,gun,mode,rpmStage)
     M.committing=true
@@ -15,7 +16,7 @@ end
 
 local function request(player,gun,mode,rpmStage)
     if not (gun and R.key(gun)) or M.committing then return NativeApply(player,gun,mode,rpmStage) end
-    -- A press during a gesture: its pending step first, then this one (FB4-A: every press is one step).
+    -- A press during a gesture: its pending step first, then this one (every press is one step).
     M.flushGesture(player)
     if not Modes.HasMultipleFiremodes(gun) then return false end
     if gun:getFireMode()==mode then return NativeApply(player,gun,mode,rpmStage) end
@@ -29,7 +30,7 @@ local function request(player,gun,mode,rpmStage)
 end
 Modes.ApplyFiremode=request
 -- Gunworks' fire-mode key steps from the current mode: a pending step of a running gesture is applied first, so
--- rapid presses each advance the mode once (FB4-A, user report 19.10.2026, item 22 with FB4-B).
+-- rapid presses each advance the mode once.
 local NativeCycle=Modes.CycleFiremode
 Modes.CycleFiremode=function(player,gun,...)
     if gun and R.key(gun) then M.flushGesture(player) end
@@ -73,6 +74,23 @@ function M.switch(player)
     choice=choice or (Modes.GetSelectableFiremodeEntries(gun) or {})[1]
     if not choice or choice.isCurrent then return false end
     return request(player,gun,choice.mode,choice.rpmStage)
+end
+
+function M.checkMode(player)
+    local gun=player and player:getPrimaryHandItem()
+    if not gun or not R.key(gun) then return false end
+    local mode=gun:getFireMode()
+    local rpmStage
+    for _,entry in ipairs(Modes.GetFiremodeEntries(gun) or {}) do
+        if entry.isCurrent then mode,rpmStage=entry.mode,entry.rpmStage;break end
+    end
+    local notice=rawget(_G,'TWFireModeNotice')
+    if not (notice and notice(player,gun,mode,rpmStage)) then
+        local label=Modes.GetFiremodeLabel(mode)
+        if label then M.notice(player,label) end
+    end
+    if M.source(gun,'ModeCheck') then M.request(player,gun,'ModeCheck') end
+    return true
 end
 
 -- The fire-mode gesture's clock (TW/WeaponInspect): every tick for each local player running one. An error clears

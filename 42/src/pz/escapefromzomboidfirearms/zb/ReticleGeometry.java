@@ -74,7 +74,7 @@ public final class ReticleGeometry {
     }
 
     /**
-     * Performance pass 23.10.2026: the unit-lens coloured stream that coloredVertices(..., Aperture) maps onto its
+     * The unit-lens coloured stream that coloredVertices(..., Aperture) maps onto its
      * aperture. It depends only on the profile, the layer, the mesh and the FOV (90 for a collimator layer), not on the
      * aperture, so the renderer keeps it between frames (ReticleRenderer) and maps only the positions (place).
      */
@@ -186,7 +186,7 @@ public final class ReticleGeometry {
             if (layer.collimator() && !layer.projection().angularVertices().isEmpty()) {
                 float focal = focalPixels(fov, lens.halfHeight);
                 List<Float> source = layer.projection().angularVertices();
-                // performance pass 23.10.2026: one scratch vertex (5 floats, as the array it replaces) for every index
+                // One scratch vertex (5 floats, as the array it replaces) for every index
                 float[] vertex = new float[5];
                 for (int index : layer.projection().angularTriangles()) {
                     int i = index*5;
@@ -216,7 +216,7 @@ public final class ReticleGeometry {
             float focal = focalPixels(projectionFov, lens.halfHeight);
             if (layer.crossfair()) focal *= layer.renderScale();
             float near = Math.max(.0001f, profile.nearClip());
-            // Performance pass 23.10.2026: the camera-space rows in one flat array (stride floats each) and the clipped
+            // The camera-space rows in one flat array (stride floats each) and the clipped
             // polygon in one scratch; the same float operations in the same order as the row arrays, V3/V4 records
             // and per-triangle lists they replace (the stream is bit for bit the same).
             int stride = colored ? 9 : 5, count = mesh.vertexCount();

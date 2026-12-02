@@ -9,8 +9,7 @@ import zombie.scripting.objects.ModelScript;
 import zombie.scripting.objects.ModelWeaponPart;
 
 /**
- * One part model of the drawn weapon replaced in place (FB4, 19.10.2026, user's item 9: "switching the magnification
- * of thermal sights jerks the hands and for a second the picture loses the thermal effect"). A sight mode with its own
+ * One part model of the drawn weapon replaced in place. A sight mode with its own
  * mesh (FLIR RS-32, REAP-IR...) is another render library row of the same part; the full refresh re-created every
  * hand model for it (resetEquippedHandsModels): the hands' pose restarted, the sight was gone for a frame and the scope
  * picture lost its pairing. Here only that part's instance is replaced, the way ModelManager.addWeaponPartModels adds

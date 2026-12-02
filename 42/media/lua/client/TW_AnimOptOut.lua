@@ -1,6 +1,3 @@
--- W8 animopt (the user's item 9, 25.10.2026): "add two options to the settings: one to turn off entirely
--- all animations and hand attachments (IK) to the weapon in THIRD person, and a second one for FIRST person -
--- i.e. give the animations completely to vanilla and other mods."
 --
 -- Two client options, off by default (the mod animates as before):
 --   Third person: vanilla animations - the isometric view and Viewpoint's third person;

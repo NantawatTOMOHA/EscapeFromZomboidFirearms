@@ -16,7 +16,7 @@ import zombie.vehicles.VehiclePart;
 import zombie.vehicles.VehicleWindow;
 
 /**
- * Vehicle glass where the vehicle draws it (W10 carglass, user's item "car windows cannot be shot through").
+ * Vehicle glass where the vehicle draws it (carglass, user's item "car windows cannot be shot through").
  * ShotVehicleGlassData holds the window triangles of every vanilla vehicle mesh, found by its mask texture with the
  * native zone of each window part (tools/vehicle_glass.py). For a script whose model file, mask, model script mesh and
  * scale match that data, the shot owner traces the real panes (Tarkov Glass) instead of the script-area proxies, and the

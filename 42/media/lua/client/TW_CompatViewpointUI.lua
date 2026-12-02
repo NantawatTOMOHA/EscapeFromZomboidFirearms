@@ -1,6 +1,6 @@
 -- Viewpoint - Interface (Workshop 3812616893, mod id ViewpointUI; read at 0.14.0) compatibility.
 --
--- User's report of 02.11.2026 (screenshot): a slightly damaged firearm stretched the item menu of ViewpointUI's
+-- (screenshot): a slightly damaged firearm stretched the item menu of ViewpointUI's
 -- INVENTORY screen past the edge of the screen; an intact one did not. ViewpointUI reads the game's context menu
 -- (Util/Harvest.lua) and, for a greyed entry, writes the entry's tooltip description beside its label
 -- (Harvest.labelWithReason) after taking out only <br> and line breaks. The game's tooltips are ISRichTextPanel

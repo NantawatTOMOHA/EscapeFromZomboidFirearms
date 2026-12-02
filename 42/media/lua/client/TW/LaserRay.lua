@@ -3,7 +3,7 @@
 local P=require('TW/LaserGeometry')
 local R={EPS=.0001}
 local abs,min,max,floor=math.abs,math.min,math.max,math.floor
--- The trace in Java (zb/WorldRay.java, performance pass 23.10.2026): the same scene, shapes, order and
+-- The trace in Java (zb/WorldRay.java): the same scene, shapes, order and
 -- arithmetic as the Lua below, without the tens of thousands of reflective calls per trace that cost the
 -- frame rate with lasers and lights on. R.legacy (QA A/B and parity) or no Java part: the Lua form below.
 R.legacy=false
@@ -290,7 +290,7 @@ function R.scene(ray,owner,includeVehicles,context)
                     if context.loaded[key]==nil then context.loaded[key]=cell:getGridSquare(x,y,g[3]) or false end
                     local sq=context.loaded[key];shapes={}
                     -- Flags are read live (no context.flags): Kahlua tables keyed by PropertyContainer mixed up different
-                    -- containers (game QA 23.10.2026, perfdiff: an item on the floor took the next wall's WallSE, an
+                    -- containers (an item on the floor took the next wall's WallSE, an
                     -- upper floor lost its solidfloor), so beams met walls and floors that are not there. As WorldRay.
                     if sq then R.squareShapes(sq,shapes,owner,{},nil) end
                     context.squares[key]=shapes

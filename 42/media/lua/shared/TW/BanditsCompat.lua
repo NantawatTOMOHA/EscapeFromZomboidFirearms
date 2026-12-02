@@ -14,7 +14,7 @@
 -- and its own melee) with a pack weapon and a build, and every item Bandits makes from that kit gets
 -- the build before Bandits reads the weapon (capacity, range, sound, damage).
 --
--- Hooks (Bandits2 42.21, read 29.10.2026):
+-- Hooks (Bandits2 42.21):
 --   Bandit.ApplyVisuals            brain kit -> pack weapon (deterministic: brain id, clan, slot,
 --                                  vanilla type; never ZombRand) before Bandits shows it
 --   BanditUtils.ModifyWeapon       every weapon item Bandits makes from a kit gets its build (the
@@ -47,7 +47,7 @@ A.PLACE={
     ['10_Mafia']='caches',           -- suits and pistols: organised crime
     ['11_Cannibals']='caches',       -- hide and bone, melee only
     ['12_Medieval']='civil',         -- armour and swords, melee only
-    ['12_Militia']='caches',         -- irregulars in army surplus: a gang, no state force (coordinator 29.10.2026)
+    ['12_Militia']='caches',         -- irregulars in army surplus: a gang, no state force
     ['13_Trash']='caches',           -- garbage-bag ponchos, melee only
     ['14_Hermits']='civil',          -- burlap dresses and bone spears, melee only
     ['15_Legion']='caches',          -- a gang in stolen SWAT gear: not a police unit
@@ -343,10 +343,17 @@ function A.remember(brain,slot,kit,item)
     A.display[id]={type=kit.name,code=kit.TWBuild,item=item}
 end
 
+function A.keepIssued(item)
+    if not item or not item.isRanged or not item:isRanged() then return end
+    LI.mark(item)
+    item:getModData().TWLootKeep=true
+end
+
 function A.apply(item,kit,o)
     A.deps()
     if not item or type(kit)~='table' or type(kit.TWBuild)~='string' then return false end
     local md=item:getModData()
+    A.keepIssued(item)
     if md.TWBuilt==kit.TWBuild then return true end
     local key,tree=Builds.decode(kit.TWBuild)
     if not key or key~=kit.TWKey or not R.applyTree(item,tree) then return false end
@@ -459,7 +466,10 @@ end
 
 local function wrapModify(original,weapon,brain,...)
     local item=original(weapon,brain,...)
-    if item~=nil and type(brain)=='table' then item=A.safe('item',A.touch,item,brain) or item end
+    if item~=nil and type(brain)=='table' then
+        A.safe('keepIssued',A.keepIssued,item)
+        item=A.safe('item',A.touch,item,brain) or item
+    end
     return item
 end
 
@@ -470,10 +480,36 @@ local function wrapDrop(original,zombie,brain,...)
     return a,b
 end
 
+local function withScope(original,weapon,...)
+    local bridge=rawget(_G,'TWBanditScope')
+    if not bridge or not weapon or weapon:getModule()~=A.ID then return original(...) end
+    local scope=weapon:getActiveSight()
+    local _,unmagnified=C.sightBand(1)
+    if not scope or scope:getMaxSightRange()<=unmagnified then return original(...) end
+    local previous=bridge.use(weapon)
+    local ok,result=pcall(original,...)
+    bridge.use(previous)
+    if not ok then error(result,0) end
+    return result
+end
+
+local function wrapHit(original,shooter,weapon,...)
+    return withScope(original,weapon,shooter,weapon,...)
+end
+
+local function wrapRange(original,weapon,...)
+    return withScope(original,weapon,weapon,...)
+end
+
 A.HOOKS={
     {'Bandit','ApplyVisuals',wrapVisuals,true},
     {'BanditUtils','ModifyWeapon',wrapModify,true},
     {'Bandit','UpdateItemsToSpawnAtDeath',wrapDrop,true},
+}
+
+local combatHooks={
+    {'BanditUtils','Hit',wrapHit},
+    {'BanditCompatibility','GetMaxRange',wrapRange},
 }
 
 function A.detect()
@@ -501,6 +537,15 @@ function A.install(wrap)
         elseif hook[4] then
             log('required hook missing: '..hook[1]..'.'..hook[2])
             return false
+        end
+    end
+    local scope=rawget(_G,'TWBanditScope')
+    if scope and type(scope.use)=='function' then
+        for _,hook in ipairs(combatHooks) do
+            local owner=part(hook[1])
+            if owner and type(owner[hook[2]])=='function' and wrap(owner,hook[2],hook[3]) then
+                A.hooked[#A.hooked+1]=hook[1]..'.'..hook[2]
+            end
         end
     end
     A.installed=true

@@ -34,7 +34,6 @@ public final class ImpactSurfaces {
         family("construction_01","MetalThick","wall",31);
         family("crafted_01","Stone","decor",87);
         family("crafted_02","Stone","decor",84);
-        family("crafted_03","Stone","decor",74);
         family("crafted_04","WoodThin","decor",80);
         family("crafted_05","Fabric","decor",82);
         family("crafting_ore","WoodThick","decor",6);
@@ -67,7 +66,6 @@ public final class ImpactSurfaces {
         family("fixtures_windows_curtains_01","Fabric","window",96);
         family("fixtures_windows_curtains_02","Fabric","window",32);
         family("fixtures_windows_detailing_01","Glass","window",20);
-        family("fixtures_windows_detailing_02","WoodThick","window",20);
         family("fixtures_windows_metal","Glass","window",100);
         family("fixtures_windows_white","Glass","window",100);
         family("fixtures_windows_wood","Glass","window",100);
@@ -97,7 +95,7 @@ public final class ImpactSurfaces {
         family("industry_03","MetalThick","decor",72);
         family("industry_04","MetalThin","decor",16);
         family("industry_bunker_01","MetalThin","wall",6);
-        family("industry_railroad_05","MetalThin","wall",48);
+        family("industry_railroad_05","MetalThick","wall",48);
         family("industry_trucks_01","MetalThick","wall",40);
         family("invisible_01","Concrete","invisible",1);
         family("lighting_indoor_01","WoodThin","decor",24);
@@ -136,7 +134,7 @@ public final class ImpactSurfaces {
         family("location_restaurant_spiffos_02","WoodThin","decor",19);
         family("location_restaurant_spiffos_03","Plastic","invisible",1);
         family("location_services_beauty_01","MetalThick","decor",4);
-        family("location_sewer_01","Concrete","wall",30);
+        family("location_sewer_01","MetalThick","wall",30);
         family("location_shop_accessories_01","Plastic","decor",22);
         family("location_shop_bargNclothes_01","MetalThick","wall",40);
         family("location_shop_fossoil_01","MetalThick","decor",64);

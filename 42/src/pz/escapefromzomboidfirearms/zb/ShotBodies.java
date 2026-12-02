@@ -17,7 +17,7 @@ import pz.escapefromzomboidfirearms.zb.TarkovBallistics.Vec3;
  * and a body-sized envelope. Standard Java only; zone indices stay PZ's enums.
  */
 public final class ShotBodies {
-    /** ANIMAL (W10 srvlive): an IsoAnimal, its online ID in AnimalInstanceManager's own ID space; reported only to a
+    /** ANIMAL: an IsoAnimal, its online ID in AnimalInstanceManager's own ID space; reported only to a
      * server that names ShotProtocol.ANIMAL_CAPABILITY (an older one refuses a whole intent with an unknown kind). */
     public static final int MAX_BODIES = 32, MAX_ZONES = 24, ZOMBIE = 0, PLAYER = 1, ANIMAL = 2;
     private ShotBodies() { }
@@ -49,7 +49,20 @@ public final class ShotBodies {
     /** An animal's capsules reach further from its root along its length: a grown bull is about 2.7 m from rump to
      * muzzle with the root mid-body (B42 cow/bull model at getAnimalSize 1.1); the height band is a person's. */
     public static final Limits ANIMAL_LIMITS = new Limits(1.5, 0.6, 2.2, 0.6, 2.4);
+    /** Default live-MP root tolerances by kind and ownership (client-owned zombies can drift up to ~4 s sprinting). */
+    public static final double ZOMBIE_OWNED_ROOT_METRES = 18.0, ZOMBIE_ROOT_METRES = 6.0, CHARACTER_ROOT_METRES = 4.5;
+    public static final Limits ZOMBIE_OWNED_LIMITS = new Limits(ZOMBIE_OWNED_ROOT_METRES, 0.6, 1.4, 0.6, 2.4);
+    public static final Limits ZOMBIE_LIMITS = new Limits(ZOMBIE_ROOT_METRES, 0.6, 1.4, 0.6, 2.4);
+    public static final Limits PLAYER_LIMITS = new Limits(CHARACTER_ROOT_METRES, 0.6, 1.4, 0.6, 2.4);
+    public static final Limits SERVER_ANIMAL_LIMITS = new Limits(CHARACTER_ROOT_METRES, 0.6, 2.2, 0.6, 2.4);
     public static Limits limits(int kind, Limits person) { return kind == ANIMAL ? ANIMAL_LIMITS : person; }
+    /** Live server limits: honours any explicit custom Limits passed by tests, else applies kind/ownership defaults. */
+    public static Limits serverLimits(int kind, boolean clientOwned, Limits configured) {
+        if (configured != null) return limits(kind, configured);
+        if (kind == ZOMBIE) return clientOwned ? ZOMBIE_OWNED_LIMITS : ZOMBIE_LIMITS;
+        if (kind == ANIMAL) return SERVER_ANIMAL_LIMITS;
+        return PLAYER_LIMITS;
+    }
 
     static boolean finite(Vec3 v) { return Float.isFinite(v.x()) && Float.isFinite(v.y()) && Float.isFinite(v.z()); }
 

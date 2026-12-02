@@ -1,4 +1,4 @@
--- Hip fire in Viewpoint's first person (VP-W12-H3, the user's decision on Q31): with an own firearm or
+-- Hip fire in Viewpoint's first person: with an own firearm or
 -- launcher the attack button without aiming fires from Tarkov's ready (hip) pose - no ADS, no FOV
 -- narrowing, no PIP (the player does not aim) - and the shot owner takes the bore, as it does for every
 -- shot without aiming. PZ fires only while aiming (IsoPlayer's attack branch needs isAiming()); this
@@ -19,7 +19,7 @@ require('TW_Tactical')
 require('TW_SightInput')
 local R=require('TW/Runtime')
 local HipData=require('TW/Data/HipFire')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local options=PZAPI.ModOptions:getOptions('EscapeFromZomboidFirearms')
 options:addTickBox('HipFire',getText('UI_TW_HipFire'),true,getText('UI_TW_HipFire_tooltip'))
 
@@ -150,7 +150,7 @@ end
 
 function M.update(p)
     if not (TWZB and TWZB.fpPoseTrigger) then return end
-    -- W8 animopt (the user's item 9): the hip pose is the mod's first-person animation. With "First person: vanilla
+    -- The hip pose is the mod's first-person animation. With "First person: vanilla
     -- animations" on both the pose and its own trigger go: the weapon fires from aim as in vanilla (no pose, no
     -- Tarkov hip shot). The layer's state is released once, so nothing stays held.
     if Anim.blocks() then

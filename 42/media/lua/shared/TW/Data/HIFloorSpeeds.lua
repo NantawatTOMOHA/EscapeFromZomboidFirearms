@@ -29,6 +29,7 @@ return {
     {name = 'TWHIS_ReloadSpeed_553', var = 'ReloadSpeed', ratio = 0.553},
     {name = 'TWHIS_ReloadSpeed_556', var = 'ReloadSpeed', ratio = 0.556},
     {name = 'TWHIS_ReloadSpeed_571', var = 'ReloadSpeed', ratio = 0.571},
+    {name = 'TWHIS_ReloadSpeed_590', var = 'ReloadSpeed', ratio = 0.59},
     {name = 'TWHIS_ReloadSpeed_605', var = 'ReloadSpeed', ratio = 0.605},
     {name = 'TWHIS_ReloadSpeed_625', var = 'ReloadSpeed', ratio = 0.625},
     {name = 'TWHIS_ReloadSpeed_629', var = 'ReloadSpeed', ratio = 0.629},

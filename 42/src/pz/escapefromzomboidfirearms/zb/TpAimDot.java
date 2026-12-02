@@ -24,26 +24,11 @@ import zombie.iso.IsoCell;
 import zombie.iso.IsoWorld;
 
 /**
- * Third-person Viewpoint floating aim dot and spread-ring centre linkage (W12 reticle).
- *
- * Viewpoint's own SceneDrawer.crosshair projects a synthetic point 1000 scene units along the
- * third-person camera's look ray (CameraView.steady: eye + dir * 1000) without muzzle origin,
- * weapon bore/sight zeroing, gravity/drag, FarRelief curvature, or world/cover/character
- * obstruction. While the local player aims an EFZ firearm in Viewpoint third person and
- * ShotOwner owns the shot, afterWorld traces the first-contact Tarkov ballistic + FarRelief
- * path from the drawn weapon frame using a private read-only ShotContactsPz probe (stopping at
- * the first solid/glass/thin-cover/vehicle/character contact, or reporting a non-contact
- * trajectory horizon at MAX_TRACE_METRES / MAX_SEGMENTS / unloaded chunk boundary), writes an
- * immediate snapshot-camera projection for pipelines that bypass WorldRenderer.drawWeather
- * (Iris shader packs and Graphics.mode 0), and afterWeather refines that projection on the
- * render thread with SceneDrawer.view (Look.readBeforeDrawing) right before SceneDrawer draws
- * View.crosshairX/Y and View.ringX/Y. Weapon spread, damage, velocities and penetration
- * authority remain completely untouched.
- *
- * 02.11.2026: the contact projection is diagnostic only. The first contact can jump from a
- * nearby zombie/edge to the distant background without any camera movement. Moving the dot
- * and ring to that contact looked like aim assist. Viewpoint now owns their position and
- * visibility throughout the frame; only the first-contact target colour is overridden.
+ * Third-person HUD dot for the local EFZ shot. The game thread traces the central
+ * trajectory using the same launch as the laser, and publishes the first contact (or the
+ * loaded-world horizon) with its captured scene. At WorldRenderer.begin, SceneDrawer has
+ * placed the native dot and spread ring. Project the matching mark with that render camera
+ * and replace only the visible dot. The ring still drives the camera pick.
  */
 public final class TpAimDot {
     /** Required Viewpoint members for third-person dot placement. */
@@ -135,10 +120,6 @@ public final class TpAimDot {
             float sz,
             boolean contact,
             boolean onTarget,
-            boolean origShown,
-            float origX,
-            float origY,
-            boolean origOnTarget,
             String ammoTpl,
             float initialSpeed,
             ShotPoseSnapshot.Pz muzzle,
@@ -161,31 +142,30 @@ public final class TpAimDot {
     private static final ArrayList<ShotPenetration.Piece> piecesScratch = new ArrayList<>(8);
     private static final float[] mainOrigin = new float[6];
     private static final Vec3[] mainLaunchHolder = new Vec3[1];
-    private static final Matrix4f mainView = new Matrix4f();
-    private static final Matrix4f mainVp = new Matrix4f();
-    private static final Vector4f mainClip = new Vector4f();
-    private static final float[] mainScreen = new float[2];
     private static CachedAssembly cachedAssembly;
     private static IsoCell probeCell;
     private static ShotContactsPz probeWorld;
     private static ShotContacts probeContacts;
     private static IsoGameCharacter currentShooter;
 
-    // Hand-off from main thread (afterWorld) to render thread (afterWeather), keyed by Frame.scene.
+    // Hand-off from main thread (afterWorld) to render thread (renderDot), keyed by Frame.scene.
     private static final Map<Object, Mark> byScene = new IdentityHashMap<>();
     private static volatile int sceneMarks;
     private static volatile Mark latestMark;
+    private static Object lastHipScene;
+    private static long lastHipWorldFrame = Long.MIN_VALUE;
 
-    // Render-thread scratch objects (used exclusively inside ViewpointPass.afterWeather).
+    // Render-thread scratch objects (used exclusively inside renderDot).
     private static final Matrix4f renderVp = new Matrix4f();
     private static final Vector4f renderClip = new Vector4f();
     private static final float[] renderScreen = new float[2];
 
     // Telemetry and QA diagnostics.
-    private static volatile long tracedFrames, mainProjectedFrames, renderedFrames, behindCameraFrames, disownedFrames;
+    private static volatile long tracedFrames, renderedFrames, behindCameraFrames, disownedFrames;
     private static volatile long lastTraceNanos, maxTraceNanos, totalTraceNanos;
     private static volatile float lastOrigX = Float.NaN, lastOrigY = Float.NaN;
     private static volatile float lastOutX = Float.NaN, lastOutY = Float.NaN;
+    private static volatile float lastRingX = Float.NaN, lastRingY = Float.NaN;
     private static volatile float lastHitX = Float.NaN, lastHitY = Float.NaN;
     private static volatile boolean lastOrigOnTarget, lastRenderShown, lastBehindCamera;
 
@@ -270,6 +250,8 @@ public final class TpAimDot {
 
     private static void clearScenes() {
         latestMark = null;
+        lastHipScene = null;
+        lastHipWorldFrame = Long.MIN_VALUE;
         if (sceneMarks != 0) {
             synchronized (byScene) {
                 byScene.clear();
@@ -418,7 +400,7 @@ public final class TpAimDot {
                 disown("not-aiming");
                 return;
             }
-            if (!ShotOwner.policy(r) || !ShotOwner.ownsShots() || data == null) {
+            if (!ShotOwner.policy(r) || !ShotOwner.ownsShots() || !ShotOwner.nextShotOwned() || data == null) {
                 disown("shot-not-owned");
                 return;
             }
@@ -651,14 +633,6 @@ public final class TpAimDot {
                 return;
             }
 
-            boolean origShown = fCrosshairShown.getBoolean(null);
-            float origX = fCrosshairX.getFloat(null);
-            float origY = fCrosshairY.getFloat(null);
-            boolean origOnTarget = fCrosshairOnTarget.getBoolean(null);
-            lastOrigX = origX;
-            lastOrigY = origY;
-            lastOrigOnTarget = origOnTarget;
-
             Mark mark = new Mark(
                     drawn.vpFrame(),
                     drawn.pose().frameNumber(),
@@ -668,10 +642,6 @@ public final class TpAimDot {
                     sz,
                     contact,
                     onTarget,
-                    origShown,
-                    origX,
-                    origY,
-                    origOnTarget,
                     asm.profile().ammoTpl(),
                     initialSpeed,
                     muzzle,
@@ -691,19 +661,6 @@ public final class TpAimDot {
             latestMark = mark;
             reason = "owned";
 
-            // Immediate main-thread projection using SceneDrawer.view so pipelines that skip
-            // WorldRenderer.drawWeather (Iris shader packs, Graphics.mode 0) still draw the
-            // ballistic contact diagnostics and target colour; afterWeather refines these when
-            // WorldRenderer.drawWeather runs with Look.readBeforeDrawing.
-            Matrix4f proj = ViewpointBridge.projection(drawn.vpFrame());
-            if (proj != null) {
-                Matrix4f fallbackView = snapshotView();
-                if (fallbackView != null) {
-                    projectToCrosshair(
-                            drawn.scene(), mark, fallbackView, proj, mainVp, mainClip, mainScreen, false);
-                }
-            }
-
             long elapsed = System.nanoTime() - traceStart;
             lastTraceNanos = elapsed;
             totalTraceNanos += elapsed;
@@ -716,52 +673,31 @@ public final class TpAimDot {
         }
     }
 
-    private static Matrix4f snapshotView() {
-        Matrix4f v = ViewpointBridge.view();
-        if (v == null) {
-            return null;
-        }
-        mainView.set(v);
-        if (!Float.isFinite(mainView.m00()) || !Float.isFinite(mainView.m33()) || Math.abs(mainView.m33()) < 1e-4f) {
-            return null;
-        }
-        return mainView;
-    }
-
-    private static void projectToCrosshair(
-            Object scene,
-            Mark mark,
-            Matrix4f view,
-            Matrix4f proj,
-            Matrix4f scratchVp,
-            Vector4f scratchClip,
-            float[] scratchScreen,
-            boolean renderPass)
+    private static void projectToCrosshair(Object scene, Mark mark, Matrix4f view, Matrix4f proj)
             throws Throwable {
-        // Read the current native output, never restore origX/Y: SceneDrawer may already have
-        // advanced to a newer camera. Neither contact depth nor a behind-camera muzzle contact
-        // may move/hide Viewpoint's steady aiming reference or its spread ring.
-        lastOutX = fCrosshairX.getFloat(null);
-        lastOutY = fCrosshairY.getFloat(null);
+        lastOrigX = lastOutX = fCrosshairX.getFloat(null);
+        lastOrigY = lastOutY = fCrosshairY.getFloat(null);
+        lastRingX = fRingX != null ? fRingX.getFloat(null) : Float.NaN;
+        lastRingY = fRingY != null ? fRingY.getFloat(null) : Float.NaN;
+        lastOrigOnTarget = fCrosshairOnTarget.getBoolean(null);
         lastRenderShown = fCrosshairShown.getBoolean(null);
+        lastHitX = lastHitY = Float.NaN;
         if (!lastRenderShown) {
             lastBehindCamera = false;
             return;
         }
-        Matrix4f vp = proj.mul(view, scratchVp);
-        Vector4f clip = scratchClip.set(mark.sx(), mark.sy(), mark.sz(), 1f);
+        Matrix4f vp = proj.mul(view, renderVp);
+        Vector4f clip = renderClip.set(mark.sx(), mark.sy(), mark.sz(), 1f);
         vp.transform(clip);
         if (!Float.isFinite(clip.w) || clip.w <= 1e-4f) {
+            // A contact behind the camera has no screen position. Clip this frame's dot
+            // outside the viewport without changing the native visibility option or ring.
+            fCrosshairX.setFloat(null, -2f);
+            lastOutX = -2f;
             fCrosshairOnTarget.setBoolean(null, false);
-            lastHitX = Float.NaN;
-            lastHitY = Float.NaN;
             lastBehindCamera = true;
-            if (renderPass) {
-                behindCameraFrames++;
-                renderedFrames++;
-            } else {
-                mainProjectedFrames++;
-            }
+            behindCameraFrames++;
+            renderedFrames++;
             return;
         }
 
@@ -772,34 +708,111 @@ public final class TpAimDot {
         if (fScenePanini != null && mhPaniniOf != null && mhPaniniToScreen != null) {
             float paniniStrength = fScenePanini.getFloat(scene);
             Object panini = mhPaniniOf.invoke(proj, paniniStrength);
-            mhPaniniToScreen.invoke(panini, ndcX, ndcY, scratchScreen);
-            outX = scratchScreen[0];
-            outY = scratchScreen[1];
+            mhPaniniToScreen.invoke(panini, ndcX, ndcY, renderScreen);
+            outX = renderScreen[0];
+            outY = renderScreen[1];
         }
         if (!Float.isFinite(outX) || !Float.isFinite(outY)) {
             return;
         }
-        outX = Math.max(-1f, Math.min(1f, outX));
-        outY = Math.max(-1f, Math.min(1f, outY));
-
+        // Offscreen points have no on-screen impact. Let the HUD clip the dot naturally.
+        fCrosshairX.setFloat(null, outX);
+        fCrosshairY.setFloat(null, outY);
         fCrosshairOnTarget.setBoolean(null, mark.onTarget());
-        lastHitX = outX;
-        lastHitY = outY;
+        lastOutX = lastHitX = outX;
+        lastOutY = lastHitY = outY;
         lastBehindCamera = false;
-        if (renderPass) {
+        renderedFrames++;
+    }
+
+    /** Shift the visible hip-fire crosshair in 1P and 3P when stress/panic sway is active. */
+    private static void renderHipCrosshair(Object scene) {
+        if (scene == null || !ViewpointBridge.ready() || OldPointCompat.overhead()) {
+            return;
+        }
+        int state = ViewpointBridge.state();
+        if (state != 1 && state != 2) {
+            return;
+        }
+        if (!detect()) {
+            return;
+        }
+        try {
+            long wf = FpRecoil.worldFrame();
+            if (scene == lastHipScene && wf == lastHipWorldFrame) {
+                return;
+            }
+            IsoPlayer p = IsoPlayer.players[0];
+            if (p == null || !p.isLocalPlayer() || p.getPlayerNum() != 0 || p.isDead()
+                    || !(p.getPrimaryHandItem() instanceof HandWeapon w) || !ShotOwner.ourWeapon(p, w)) {
+                return;
+            }
+            double[] ang;
+            if (state == 1) {
+                if (FpAdsCamera.aiming(p)) {
+                    return;
+                }
+                ang = FpRecoil.liveHipAnglesRad(p);
+            } else {
+                if (p.isAiming()) {
+                    return;
+                }
+                ang = PanicSway.unbracedAnglesRad(p);
+            }
+            if ((ang[0] == 0 && ang[1] == 0) || FpAimRing.isWeaponOrReloadAction(p)) {
+                return;
+            }
+            lastOrigX = lastOutX = fCrosshairX.getFloat(null);
+            lastOrigY = lastOutY = fCrosshairY.getFloat(null);
+            lastRenderShown = fCrosshairShown.getBoolean(null);
+            if (!lastRenderShown) {
+                return;
+            }
+            Field fProj = ViewpointBridge.field("viewpoint.render.SceneData.projection");
+            Matrix4f proj = fProj == null ? null : (Matrix4f) fProj.get(scene);
+            if (proj == null) {
+                return;
+            }
+            float dx = (float) (Math.tan(ang[0]) * proj.m00());
+            float dy = (float) ((Math.tan(ang[1]) / Math.cos(ang[0])) * proj.m11());
+            float ndcX = lastOrigX + dx;
+            float ndcY = lastOrigY + dy;
+            float outX = ndcX;
+            float outY = ndcY;
+            if (fScenePanini != null && mhPaniniOf != null && mhPaniniToScreen != null) {
+                float paniniStrength = fScenePanini.getFloat(scene);
+                if (Math.abs(paniniStrength) > 1e-5f) {
+                    Object panini = mhPaniniOf.invoke(proj, paniniStrength);
+                    mhPaniniToScreen.invoke(panini, ndcX, ndcY, renderScreen);
+                    outX = renderScreen[0];
+                    outY = renderScreen[1];
+                }
+            }
+            if (!Float.isFinite(outX) || !Float.isFinite(outY)) {
+                return;
+            }
+            fCrosshairX.setFloat(null, outX);
+            fCrosshairY.setFloat(null, outY);
+            lastOutX = outX;
+            lastOutY = outY;
+            lastBehindCamera = false;
             renderedFrames++;
-        } else {
-            mainProjectedFrames++;
+            lastHipScene = scene;
+            lastHipWorldFrame = wf;
+        } catch (Throwable t) {
+            failDot("renderHipCrosshair", t);
         }
     }
 
-    /**
-     * Render thread (ViewpointPass.afterWeather, right before WorldRenderer.finish and
-     * SceneDrawer.drawCrosshair): refine the frame's 3P trajectory point projection with the
-     * live render camera (SceneDrawer.view with Look.readBeforeDrawing), projection, and Panini.
-     */
-    static void afterWeather() {
-        if (sceneMarks == 0 || qaLegacy || failed || contactsFailed) {
+    /** Render thread, after Viewpoint computes the native sway and before the world rendering paths split. */
+    public static void renderDot(Object scene) {
+        if (sceneMarks == 0) {
+            if (!qaLegacy && !failed) {
+                renderHipCrosshair(scene);
+            }
+            return;
+        }
+        if (qaLegacy || failed || contactsFailed) {
             return;
         }
         if (!ViewpointBridge.ready() || ViewpointBridge.state() != 2 || OldPointCompat.overhead()) {
@@ -810,7 +823,6 @@ public final class TpAimDot {
             return;
         }
         try {
-            Object scene = ViewpointBridge.currentScene();
             if (scene == null) {
                 return;
             }
@@ -835,10 +847,9 @@ public final class TpAimDot {
             if (view == null || proj == null) {
                 return;
             }
-            projectToCrosshair(
-                    scene, mark, view, proj, renderVp, renderClip, renderScreen, true);
+            projectToCrosshair(scene, mark, view, proj);
         } catch (Throwable t) {
-            failDot("afterWeather", t);
+            failDot("renderDot", t);
         }
     }
 
@@ -858,10 +869,10 @@ public final class TpAimDot {
         String base = String.format(
                 Locale.ROOT,
                 "status=%s active=%b reason=%s legacy=%b capable=%b ring=%b panini=%b"
-                        + " traced=%d mainProj=%d rendered=%d behindCam=%d disowned=%d"
+                        + " traced=%d rendered=%d behindCam=%d disowned=%d"
                         + " lastUs=%.1f avgUs=%.1f maxUs=%.1f"
                         + " orig=%.5f,%.5f origOnTarget=%b out=%.5f,%.5f shown=%b behind=%b"
-                        + " position=native hitScreen=%.5f,%.5f",
+                        + " ringScreen=%.5f,%.5f hitScreen=%.5f,%.5f",
                 status,
                 active,
                 reason,
@@ -870,7 +881,6 @@ public final class TpAimDot {
                 fRingX != null && fRingY != null,
                 mhPaniniToScreen != null,
                 tracedFrames,
-                mainProjectedFrames,
                 renderedFrames,
                 behindCameraFrames,
                 disownedFrames,
@@ -884,6 +894,8 @@ public final class TpAimDot {
                 lastOutY,
                 lastRenderShown,
                 lastBehindCamera,
+                lastRingX,
+                lastRingY,
                 lastHitX,
                 lastHitY);
         if (m == null) {

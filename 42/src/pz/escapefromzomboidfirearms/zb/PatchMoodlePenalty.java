@@ -4,7 +4,7 @@ import me.zed_0xff.zombie_buddy.Patch;
 import zombie.CombatManager;
 import zombie.characters.IsoGameCharacter;
 
-/** Only PZ is patched. User's decision of 24.10.2026 (W6 item 5): the stress and panic terms leave
+/** Only PZ is patched. : the stress and panic terms leave
  * the hit chance of this mod's weapons in Viewpoint, so a fallback shot keeps the accuracy the live
  * shot has; every other moodle term and every other weapon stay as vanilla (MoodlePenalty). */
 public final class PatchMoodlePenalty {

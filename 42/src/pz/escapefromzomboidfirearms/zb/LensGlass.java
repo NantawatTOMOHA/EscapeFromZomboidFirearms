@@ -49,7 +49,7 @@ public final class LensGlass {
     static final int COPY_LIMIT = 2 * LensGlassData.ROWS.size();
     private static final Map<ModelMesh, Copy> copies = new IdentityHashMap<>();
     private static boolean checked;
-    /** Performance pass 23.10.2026: the check is over (set after it): detect() from every model draw without the lock. */
+    /** The check is over (set after it): detect from every model draw without the lock. */
     private static volatile boolean settled;
     private static volatile boolean ready, failed;
     private static volatile boolean enabled;
@@ -182,7 +182,7 @@ public final class LensGlass {
             }
             LensGlassSelection.Selection selected = LensGlassSelection.active(player, instance, row.tpl());
             if (selected == null) {
-                // FB8 item 5: another collimator of the held weapon (or any at the hip) - its glass open too
+                // Another collimator of the held weapon (or any at the hip) - its glass open too
                 String extra = LensGlassSelection.extraProfile(player, instance, row.tpl());
                 result = extra == null ? null : copy.channels.get(extra);
                 if (result == null || result == source) return source;
@@ -203,7 +203,7 @@ public final class LensGlass {
     }
 
     /**
-     * FB4 item 9: true when a sight state's mesh can be drawn in the held weapon at once - it has no glass row, the
+     * True when a sight state's mesh can be drawn in the held weapon at once - it has no glass row, the
      * glass is off, or its copy is made (or rejected). Otherwise the copy is started (render thread) and false is
      * returned: PartModelSwap waits a frame or two instead of drawing the mesh's own glass over the scope picture.
      */
@@ -254,7 +254,7 @@ public final class LensGlass {
 
     /**
      * PZ's CPU copy of a mesh's index stream (the EBO holds exactly these ints: VertexBufferObject.LoadVBO), or null.
-     * macOS (02.11.2026): preferred to a GPU read-back, which the Metal shim does not implement.
+     * macOS: preferred to a GPU read-back, which the Metal shim does not implement.
      */
     private static int[] cpuIndices(VertexBufferObject vb, int count) {
         try {
@@ -305,11 +305,11 @@ public final class LensGlass {
             }
             ByteBuffer vertices = BufferUtils.createByteBuffer(bytes).order(ByteOrder.nativeOrder());
             // The model's buffer is PZ's, on the real context: under the Metal shim its id means nothing to the shim's
-            // glGetBufferSubData, which read nothing (player log 04.11.2026, "the sight glass stays drawn").
+            // glGetBufferSubData, which read nothing.
             if (GLCompat.metalPath()) RealGL.readBuffer(vbo.vboId, vertices);
             else GL15.glGetBufferSubData(GL31.GL_COPY_READ_BUFFER, 0, vertices.asFloatBuffer());
             if (empty(vertices)) {
-                // macOS (02.11.2026, the Metal shim: "glGetBufferSubData not implemented"): nothing came back. Not a
+                // macOS ("glGetBufferSubData not implemented"): nothing came back. Not a
                 // geometry mismatch - the copy cannot be made on this context; the glass stays drawn, one line.
                 throw new IllegalStateException("GPU buffer read-back unavailable on this GL context"
                         + " (glGetBufferSubData returned no data): the sight glass stays drawn");

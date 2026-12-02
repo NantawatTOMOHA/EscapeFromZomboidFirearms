@@ -10,8 +10,7 @@ final class LensGlassSelection {
     private static volatile Selection selected;
     private static volatile String window = "none";
     /**
-     * FB4 (19.10.2026, user's item 9: "switching the magnification of thermal sights ... the picture loses the thermal
-     * effect"): a new mode of the open window has no completed image on its first frame, so the sight's own glass was
+     * A new mode of the open window has no completed image on its first frame, so the sight's own glass was
      * drawn over the scope picture (the FLIR RS-32's is opaque black). The window of the same weapon, sight and channel
      * stays open through the switch (SWITCH_NS at most), its glass cut by the previous mode's profile while the drawn
      * mesh is still that mode's.
@@ -52,7 +51,7 @@ final class LensGlassSelection {
         if (!matches(s, player, player.getPrimaryHandItem(), tpl, instance.attachmentNameParent)
                 || !HipFireInput.aimIntent(player) || player.isDead()) return null;
         FpPose.Request pose = FpPose.requests.get(player);
-        if (!FpPose.enabled || pose == null || pose.item != s.weapon || !pose.allowed || !pose.aiming || pose.acting
+        if (!FpPose.enabled || pose == null || pose.item != s.weapon || !pose.allowed || !pose.aiming || (pose.acting && !pose.cycling)
                 || pose.sight == null || !(pose.ads > 0) || !(pose.fpW > 0)
                 || System.nanoTime() - pose.stamp > FpPose.STALE_NS) return null;
         // These are completed draws, not the Lua intent to draw a window. A first
@@ -86,7 +85,7 @@ final class LensGlassSelection {
     }
 
     /**
-     * FB8 item 5: the collimators of the held assembly other than the one aimed through (all of them at the hip) - their
+     * The collimators of the held assembly other than the one aimed through (all of them at the hip) - their
      * glass stays open (TW_SightGlass G.extras); their marks are drawn by SightGlassExtras.
      */
     record Extra(String tpl, String anchor, String profile) { }

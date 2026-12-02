@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="cffa2906-384c-5583-a3cf-f2e067f91659">
+	<m_Name>TWInspect_eft1x_saiga12_Chamber_TW_Contact_P121</m_Name>
+	<m_AnimName>TWInspect_eft1x_saiga12_Chamber_TW_Contact_P121</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:saiga12:Chamber</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P121</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>false</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="7e55634e-df40-5118-a5c5-7bdbb1c62821"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.006668</m_TimePc><m_ParameterValue>eft1x:saiga12:Chamber|1|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="d87f893b-7765-500f-98cb-e1bc7b01c2fb"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.230047</m_TimePc><m_ParameterValue>eft1x:saiga12:Chamber|2|SndChamberCheck_in</m_ParameterValue></m_Events>
+	<m_Events x_name="2586e0e2-593f-52f1-b006-d996cad96cd1"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.518202</m_TimePc><m_ParameterValue>eft1x:saiga12:Chamber|3|SndChamberCheck_out</m_ParameterValue></m_Events>
+	<m_Events x_name="4027cc24-dd42-53fe-b118-28ff267750a1"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.779185</m_TimePc><m_ParameterValue>eft1x:saiga12:Chamber|4|SndHandOn</m_ParameterValue></m_Events>
+	<m_Events x_name="ec0d7357-85e3-519d-9330-d097efaf1ff8"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:saiga12:Chamber</m_ParameterValue></m_Events>
+</animNode>

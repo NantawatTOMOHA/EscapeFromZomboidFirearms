@@ -2,7 +2,7 @@
 // GLSL 1.20 dialect of PZ's own shaders (gl_FragColor, texture2D): compiles as written and after PZ's GL 2.1
 // rewrite of every shader on macOS (ShaderUnit.processShaderSyntax; tools/check_shader_gl21.py).
 
-// See-through weapon (pz.escapefromzomboidfirearms.zb.SeeThrough, FB3 item 4): the defocus of the own weapon
+// See-through weapon (pz.escapefromzomboidfirearms.zb.SeeThrough): the defocus of the own weapon
 // and hands in Viewpoint's HDR target, before its fog, bloom, tone mapping and anti-aliasing.
 // The weapon and the hands are the pixels nearer than the weapon's far end (Viewpoint's depth):
 // their faded records leave the scene behind in the other pixels, which stay sharp. A near pixel

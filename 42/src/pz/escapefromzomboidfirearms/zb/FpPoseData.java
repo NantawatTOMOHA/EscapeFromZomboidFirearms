@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,7 +27,7 @@ public final class FpPoseData {
     static final String RESOURCE = "media/viewpoint/TW_FpPoses.bin";
     static final byte[] MAGIC = {'T', 'W', 'F', 'P', 'P', 'O', 'S', 'E'};
     static final int VERSION = 6;
-    static final int F_ROLL = 1, F_HOST = 2, F_IDLE = 4;
+    static final int F_ROLL = 1, F_HOST = 2, F_IDLE = 4, F_MEMBERS = 8;
     static final int T_RELATIVE = 1, T_LOOP = 2, T_GOALS = 4, T_HOST = 8, T_HANDS = 16, T_MANUAL = 32;
     private static final int MAX_BYTES = 16 * 1024 * 1024, MAX_COUNT = 65536;
     private static FpPoseData cached;
@@ -64,16 +65,24 @@ public final class FpPoseData {
         final String name, weapon;
         final int flags;
         final double[] idle, goals, hands, readyHands;
-        /** The PZ hand frames on Tarkov's hand landmarks (VP-W12-H4): male/female, left/right. */
+        /** The PZ hand frames on Tarkov's hand landmarks: male/female, left/right. */
         final double[][][] wrists;
         /** The source contact (marker or FK palm) of each wrist frame: male/female, left/right, xyz. */
         final double[][][] contacts;
         /** Finger0 / Finger1 rotations relative to the hand (4x4, no translation): male/female, left/right, finger. */
         final double[][][][] fingers;
+        /** Every weapon directly owned by this family -> its own Prop1 -> reference Prop1 Y shift (model units). */
+        final Map<String, Double> memberShiftY;
         Track patrol, patrolIn, patrolOut, ready;
 
         Family(String name, String weapon, int flags, double[] idle, double[] goals, double[] hands, double[] readyHands, double[][][] wrists,
                double[][][] contacts, double[][][][] fingers) {
+            this(name, weapon, flags, idle, goals, hands, readyHands, wrists, contacts, fingers,
+                    weapon != null && !weapon.isEmpty() ? Map.of(weapon, 0.0) : Map.of());
+        }
+
+        Family(String name, String weapon, int flags, double[] idle, double[] goals, double[] hands, double[] readyHands, double[][][] wrists,
+               double[][][] contacts, double[][][][] fingers, Map<String, Double> memberShiftY) {
             this.name = name;
             this.weapon = weapon;
             this.flags = flags;
@@ -84,10 +93,24 @@ public final class FpPoseData {
             this.wrists = wrists;
             this.contacts = contacts;
             this.fingers = fingers;
+            this.memberShiftY = Collections.unmodifiableMap(memberShiftY);
         }
 
         boolean hasIdle() {
             return (flags & F_IDLE) != 0;
+        }
+
+        boolean owns(String w) {
+            return w != null && memberShiftY.containsKey(w);
+        }
+
+        double[] memberShift(String w) {
+            Double dy = w == null ? null : memberShiftY.get(w);
+            if (dy == null) {
+                return null;
+            }
+            return dy == 0.0 ? FpPose.identity()
+                    : new double[] {1, 0, 0, 0, 0, 1, 0, dy, 0, 0, 1, 0, 0, 0, 0, 1};
         }
     }
 
@@ -305,7 +328,22 @@ public final class FpPoseData {
                 }
             }
             links.add(new int[] {b.getInt(), b.getInt(), b.getInt(), b.getInt()});
-            fams.add(new Family(name, weapon, flags, idle, goals, hands, readyHands, wrists, contacts, fingers));
+            Map<String, Double> memberShiftY = new LinkedHashMap<>();
+            memberShiftY.put(weapon, 0.0);
+            if ((flags & F_MEMBERS) != 0) {
+                int nm = count(b);
+                if (nm < 1 || (flags & F_HOST) != 0) {
+                    throw new IOException("family " + name + " extra members " + nm);
+                }
+                for (int m = 0; m < nm; m++) {
+                    String extraWeapon = text(b);
+                    double dy = finite(b.getFloat());
+                    if (extraWeapon.isEmpty() || memberShiftY.put(extraWeapon, dy) != null) {
+                        throw new IOException("duplicate/empty member weapon in " + name + ": " + extraWeapon);
+                    }
+                }
+            }
+            fams.add(new Family(name, weapon, flags, idle, goals, hands, readyHands, wrists, contacts, fingers, memberShiftY));
         }
         int nc = count(b);
         Map<String, String> classes = new HashMap<>();
@@ -392,7 +430,11 @@ public final class FpPoseData {
             f.ready = track(tracks, l[3]);
             families.put(f.name, f);
             if ((f.flags & F_HOST) == 0) {
-                byWeapon.put(f.weapon, f);
+                for (String w : f.memberShiftY.keySet()) {
+                    if (byWeapon.put(w, f) != null) {
+                        throw new IOException("duplicate family weapon " + w);
+                    }
+                }
             }
         }
         for (Map.Entry<String, String> e : classes.entrySet()) {

@@ -40,7 +40,7 @@ public final class ShotProtocol implements ShotSnapshot.Protocol {
             if (epoch == 0) throw new IllegalArgumentException("Hello epoch");
         }
     }
-    /** The view a shot was aimed from: a Viewpoint first-person pose, or the isometric aim (W10 srvlive: the server's
+    /** The view a shot was aimed from: a Viewpoint first-person pose, or the isometric aim (the server's
      * "Live: Viewpoint and isometric" policy flies the latter; its "Live: Viewpoint first person" refuses it). */
     public enum View { VIEWPOINT, ISOMETRIC }
     /** launch is the shooter's calibrated central launch direction (the zeroed sight line, the bore
@@ -132,7 +132,7 @@ public final class ShotProtocol implements ShotSnapshot.Protocol {
         }
     }
     /**
-     * The drawn world's relief along the launch line (user's report of 27.10.2026, item 13: in MP the server flew the
+     * The drawn world's relief along the launch line (in MP the server flew the
      * bullet in PZ's flat world while Viewpoint drew the targets lifted onto its far relief, FarRelief$Lift, so far hits
      * landed above the sight). The shooter samples its own flight's Warp (ShotOwner.reliefWarp of the shot's frame): the
      * lift in millimetres relative to the muzzle at horizontal distances (millimetres, rising) along the launch's

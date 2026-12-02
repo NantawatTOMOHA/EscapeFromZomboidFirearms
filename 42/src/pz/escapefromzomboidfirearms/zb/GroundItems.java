@@ -20,8 +20,7 @@ import zombie.iso.IsoGridSquare;
 import zombie.iso.objects.IsoWorldInventoryObject;
 
 /**
- * Mod weapons arriving on the ground (bug wave 324, 24.10.2026, the user's item 4: "models have no normal look on the
- * ground ... others without half of their parts"). A weapon on the ground is drawn through the HandWeapon branch of
+ * Mod weapons arriving on the ground. A weapon on the ground is drawn through the HandWeapon branch of
  * ItemModelRenderer: its WeaponSprite render copy and its ModelWeaponPart list, both transient per client (TW/Render).
  * TW_RenderWatch rebuilt them only on LoadGridsquare, so a weapon dropped from a bag, received over the network, dropped
  * by Gunworks or a timed action, or spawned by loot after its square loaded kept an unconfigured copy (the bare
@@ -251,7 +250,7 @@ public final class GroundItems {
     }
 
     /**
-     * W11 grenades (items 12 & 13): keep a thrown grenade or launched ordnance IsoWorldInventoryObject registered in
+     * Grenades (& 13): keep a thrown grenade or launched ordnance IsoWorldInventoryObject registered in
      * both Isometric (FBORenderCell / FBORenderChunk via invalidateRenderChunkLevel) and Viewpoint (ChunkCache$Level
      * modelledItems + ModelAsks) without calling IsoWorldInventoryObject.setOffset (which sends network SyncIsoObject)
      * and without letting the constructor randomize xoff/yoff == 0.

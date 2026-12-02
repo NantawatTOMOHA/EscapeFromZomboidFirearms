@@ -23,8 +23,7 @@ import me.zed_0xff.zombie_buddy.Patch;
  * IsoGameCharacter and IsoPlayer are loaded but not linked when the patches are applied;
  * ZombieBuddy's transform asks them for their methods, which links them, and the verifier loads
  * CharacterSoundEmitter (ActionSound), IsoGameCharacter$TorchInfo (TorchAim) and ParameterDeaf
- * (HandGrenadeNative) inside that lock - those three patches never applied (class load log of
- * 20.10.2026: -XX:LogClassLoadingCauseFor=zombie.characters.CharacterSoundEmitter).
+ * (HandGrenadeNative) inside that lock - those three patches never applied (XX:LogClassLoadingCauseFor=zombie.characters.CharacterSoundEmitter).
  */
 @Exposer.LuaClass(name="TWPatchTargetsNative")
 public final class PatchTargets {

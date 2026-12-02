@@ -145,7 +145,7 @@ function TWLootTables.poolFallbacks()
     return report
 end
 
--- W11 milloot (item 6, the user's option B, 29.10.2026): the share of a fill that reaches a weapon
+-- Milloot (the user's option B): the share of a fill that reaches a weapon
 -- pool. The engine picks one entry of a container's procList by weightChance (an entry without one
 -- counts as 1: ItemPickerJava.fillContainerTypeInternal/getDistribInHashMap), so a military crate
 -- reached ArmyStorageGuns in 10 of its 230 fills (0.043) and a metal shelf in 5 of 215 (0.023), and
@@ -243,7 +243,7 @@ function TWLootTables.militaryPoolWeights()
     return report
 end
 
--- QA only (W11 milloot): the build before this change in the same run. off=true restores every
+-- QA only: the previous distribution in the same run. off=true restores every
 -- weight the mod changed and removes the pools it added; off=false applies them again.
 function TWLootTables.qaMilitaryPools(off)
     local list=TWLootTables.militaryOriginal or {}
@@ -274,7 +274,7 @@ function TWLootTables.apply(o)
     if not o then require('TW/WorldSandbox').load() end
     o=o or Loot.options()
     local report={lists=0,skipped={},tickets=0,ticketWeight=0,anchorWeight=0,removed=0,halved=0,byKind={},byPlace={},options=o}
-    -- 0. Military containers (W11 milloot): the share of a fill that reaches a weapon pool, on the
+    -- 0. Military containers: the share of a fill that reaches a weapon pool, on the
     -- server's own room tables, once and idempotently. With Loot 0 the mod leaves the tables alone.
     if o.Loot>0 then
         report.pools=TWLootTables.poolFallbacks()

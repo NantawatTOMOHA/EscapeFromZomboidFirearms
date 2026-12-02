@@ -22,7 +22,7 @@ import pz.escapefromzomboidfirearms.zb.TarkovBallistics.Vec3;
 
 /** Demand-loaded binary data; the future shot owner supplies a resolved mod path.
  * No PZ or Viewpoint classes are needed, and merely loading the JAR reads no files.
- * Format and provenance: tools/ballistics_runtime.py and the W5-B4 report.
+ * Format and provenance: tools/ballistics_runtime.py and the report.
  */
 public final class TarkovBallisticsData {
     public static final String RESOURCE = "media/viewpoint/TW_Ballistics.bin";

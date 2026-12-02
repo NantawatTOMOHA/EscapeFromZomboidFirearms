@@ -230,7 +230,7 @@ public final class FpDepthOfField {
 
     /**
      * The scene depth into one of ours (same size and format). GL 4.3 / ARB_copy_image copies the image as before;
-     * without it (macOS, 02.11.2026: PZ's GL 2.1 context) a framebuffer blit of depth (and stencil, for a packed format)
+     * without it (PZ's GL 2.1 context) a framebuffer blit of depth (and stencil, for a packed format)
      * copies the same texels, the read and draw framebuffers and the scissor test as they were after it.
      */
     private static void copy(int from, int to) {

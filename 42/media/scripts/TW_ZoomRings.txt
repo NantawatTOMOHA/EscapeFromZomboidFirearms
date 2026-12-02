@@ -196,34 +196,6 @@ module EscapeFromZomboidFirearms
         }
     }
 
-    model ZR_5d0a3a58d7ad1a669c15ca14_mode1_body
-    {
-        mesh = TW/ZoomRings/5d0a3a58d7ad1a669c15ca14_mode1_body,
-        texture = TW/78f1784ed1a5,
-        shader = basicEffect,
-        static = true,
-        scale = 1.0,
-        attachment origin
-        {
-            offset = 0.00000000 0.00000000 0.00000000,
-            rotate = 0.00000000 0.00000000 0.00000000,
-        }
-    }
-
-    model ZR_5d0a3a58d7ad1a669c15ca14_mode1_ring
-    {
-        mesh = TW/ZoomRings/5d0a3a58d7ad1a669c15ca14_mode1_ring,
-        texture = TW/78f1784ed1a5,
-        shader = basicEffect,
-        static = true,
-        scale = 1.0,
-        attachment origin
-        {
-            offset = 0.00000000 0.00000000 0.00000000,
-            rotate = 0.00000000 0.00000000 0.00000000,
-        }
-    }
-
     model ZR_5d0a3e8cd7ad1a6f6a3d35bd_base_body
     {
         mesh = TW/ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_base_body,
@@ -241,34 +213,6 @@ module EscapeFromZomboidFirearms
     model ZR_5d0a3e8cd7ad1a6f6a3d35bd_base_ring
     {
         mesh = TW/ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_base_ring,
-        texture = TW/da690c6d2988,
-        shader = basicEffect,
-        static = true,
-        scale = 1.0,
-        attachment origin
-        {
-            offset = 0.00000000 0.00000000 0.00000000,
-            rotate = 0.00000000 0.00000000 0.00000000,
-        }
-    }
-
-    model ZR_5d0a3e8cd7ad1a6f6a3d35bd_mode1_body
-    {
-        mesh = TW/ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_mode1_body,
-        texture = TW/da690c6d2988,
-        shader = basicEffect,
-        static = true,
-        scale = 1.0,
-        attachment origin
-        {
-            offset = 0.00000000 0.00000000 0.00000000,
-            rotate = 0.00000000 0.00000000 0.00000000,
-        }
-    }
-
-    model ZR_5d0a3e8cd7ad1a6f6a3d35bd_mode1_ring
-    {
-        mesh = TW/ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_mode1_ring,
         texture = TW/da690c6d2988,
         shader = basicEffect,
         static = true,
@@ -466,6 +410,62 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/ZoomRings/676175789dcee773150c6925_base_ring,
         texture = TW/17e2b165d237,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_68caad7f933990601c07f47c_base_body
+    {
+        mesh = TW/ZoomRings/68caad7f933990601c07f47c_base_body,
+        texture = TW/289694a3537f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_68caad7f933990601c07f47c_base_ring
+    {
+        mesh = TW/ZoomRings/68caad7f933990601c07f47c_base_ring,
+        texture = TW/289694a3537f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_6a3ceaff7047a606b90f5321_base_body
+    {
+        mesh = TW/ZoomRings/6a3ceaff7047a606b90f5321_base_body,
+        texture = TW/6f1b763d9caf,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_6a3ceaff7047a606b90f5321_base_ring
+    {
+        mesh = TW/ZoomRings/6a3ceaff7047a606b90f5321_base_ring,
+        texture = TW/6f1b763d9caf,
         shader = basicEffect,
         static = true,
         scale = 1.0,

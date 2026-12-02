@@ -4,21 +4,21 @@
 -- back, scrambling, the knock-down and get-up moves, sitting against a wall and hanging on a tall fence.
 -- Its animation nodes are additional nodes with m_ConditionPriority 100 (see its README and its AnimSets);
 -- this mod's grip-class and stance nodes carry 100..200, so for a Tarkov weapon in hand ours won the state
--- and Hardship's posture never played at all (QA 26.10.2026: bare hands + Hardship prone = body prone,
+-- and Hardship's posture never played at all (bare hands + Hardship prone = body prone,
 -- camera 0.31 m; the same with an M4A1 or a GLOCK17 = the body still standing at 1.33 m).
 --
--- The fix is the mod's own W8 "vanilla animations" mechanism, for one character at a time: TW/AnimOptOut
+-- The fix is the mod's own "vanilla animations" mechanism, for one character at a time: TW/AnimOptOut
 -- (shared) now takes per-character yield predicates, and TW_TacHoldOverride clears TWGripOwned and the
 -- carry variables for a yielded character, so every stance/contact/carry node of this mod stops matching
 -- and Hardship's own clips play. The Java layers ask AnimOptOut.blocks(character) and yield the same way
 -- (TWZB.animOptOutYield, pushed from the sync hooks below). Without Hardship this file changes nothing: the
 -- predicate is always false and the walk speed variable is the value the handgun walk node had before.
 --
--- W10 prone / proneback (player item 5, 27.10.2026):
+-- Prone / proneback:
 --   1. GripIK.seatYielded keeps Bip01_Prop1 firearm-oriented in Bip01_R_Hand (and seated by dR) while
 --      Hardship's unarmed prone/fours/crawl clips own the body (touching zero body or arm bones there),
 --      and when lying on the back (supine > 0 while TWHIFloor is true) holds the weapon on the upper chest
---      with the right arm and right fingers on the grip, while leaving W8's "vanilla animations" options
+--      with the right arm and right fingers on the grip, while leaving "vanilla animations" options
 --      as a full yield.
 --   2. TWHIFloor gates standalone zero-weight turning substate nodes (TW_HI_FloorTurn*) and non-aim
 --      Viewpoint strafe floor/transition nodes (strafe/TW_HI_*) so neither unmasked turning sublayers nor
@@ -28,7 +28,7 @@
 --
 -- What is NOT yielded: aiming from the ground in Viewpoint's first person keeps this mod's Tarkov ADS -
 -- the eye on the sight, the sight picture, the recoil camera and the point of impact from the drawn
--- weapon - over Hardship's face-down body (M.keepFpPose; coordinator decision 26.10.2026). Its own
+-- weapon - over Hardship's face-down body. Its own
 -- face-down aim clips are the pose of the body under it.
 --
 -- Gun handling: Hardship forbids reloading, racking, loading/unloading a magazine and unloading bullets
@@ -104,7 +104,7 @@ function M.ownsWeapon(player)
     return false
 end
 
--- Hardship's low crouch (player report 04.11.2026): crouched and still with a gun up it kneels on one knee, its own
+-- Hardship's low crouch: crouched and still with a gun up it kneels on one knee, its own
 -- HI_KneelAim*, HI_KneelAimTurn* and HI_KneelFirearm*/Handgun* nodes (HIPose=none, sneaking=true). They carry priority
 -- 100 with 3..6 conditions, this mod's aim nodes 100 with 4 (handguns 101 with 8), and AnimState.getAnimNodes takes the
 -- higher priority, then the most conditions: with a Tarkov weapon the body stood up to the standing aim as soon as the
@@ -132,7 +132,7 @@ end
 
 -- Should our standalone floor turning/strafe AnimSet nodes (TWHIFloor) govern this character right now?
 -- True only while Hardship is active, QA bypass is off, the character is alive and out of a vehicle,
--- holds a firearm of this mod, W8's vanilla-animations option for its view is off, and Hardship has the
+-- holds a firearm of this mod, vanilla-animations option for its view is off, and Hardship has the
 -- body in a floor pose or floor transition (HIPose ~= "none" or HIDown ~= "").
 function M.floorActive(player)
     if M.qaBypass or not M.detected then return false end
@@ -155,7 +155,7 @@ function M.keepFpPose(player)
     if not (player and M.offFeet(player)) then return false end
     local local_ = player.isLocalPlayer and pcallOk(player.isLocalPlayer, player)
     if local_ ~= true then return false end
-    if State.blocksFor(1) then return false end          -- the user asked for vanilla first-person animations
+    if State.blocksFor(1) then return false end          -- the for vanilla first-person animations
     local z = rawget(_G, 'TWZB')
     if not (type(z) == 'table' and type(z.vpState) == 'function') then return false end
     if pcallOk(z.vpState) ~= 1 then return false end
@@ -168,6 +168,7 @@ end
 
 local pushed = setmetatable({}, {__mode = 'k'})
 local floored = setmetatable({}, {__mode = 'k'})
+local kneeled = setmetatable({}, {__mode = 'k'})
 local wasOff = setmetatable({}, {__mode = 'k'})
 local wasGun = setmetatable({}, {__mode = 'k'})
 
@@ -184,7 +185,7 @@ local function pushFloorVar(player, on)
     end
 end
 
--- W11 inertia (player item 15): the face-down copies of this mod's gun-action nodes (AnimSets/player/*/TW_HI_F_*,
+-- The face-down copies of this mod's gun-action nodes (AnimSets/player/*/TW_HI_F_*,
 -- tools/hi_floor_nodes.py) play Hardship's own prone clips; where the node's speed is a variable, the copy reads
 -- that variable times (Hardship clip / standing clip) so the move lasts as long as standing (TW/Data/HIFloorSpeeds).
 local FloorSpeeds = pcallOk(require, 'TW/Data/HIFloorSpeeds') or {}
@@ -221,12 +222,17 @@ end
 local function syncPlayer(player)
     if not player then return end
     if not M.detected and hardship() then M.detected = true end
-    local off = M.ownsBody(player)
+    local kneel = M.kneelAim(player)
+    local off = kneel or M.offFeet(player)
     local gun = player.getPrimaryHandItem and pcallOk(player.getPrimaryHandItem, player) or false
     local changed = (wasOff[player] ~= off) or (wasGun[player] ~= gun)
     wasOff[player] = off
     wasGun[player] = gun
     pushFloorVar(player, M.floorActive(player))
+    if kneeled[player] ~= kneel then
+        pcall(player.setVariable, player, 'TWHIKneel', kneel)
+        kneeled[player] = kneel
+    end
     pushToJava(player)
     if not M.qaBypass and changed then
         local tac = rawget(_G, 'TWTacHoldOverride')
@@ -242,8 +248,8 @@ local function syncPlayer(player)
 end
 M.syncPlayer = syncPlayer
 
--- QA (W10 prone before/after in one run): true disables GripIK.floorSeat, TWHIFloor and same-frame sync,
--- reproducing the pre-W10 behavior (commit 6da9e7224e) without changing any mod option.
+-- QA (prone before/after in one run): true disables GripIK.floorSeat, TWHIFloor and same-frame sync,
+-- reproducing the legacy behavior (commit 6da9e7224e) without changing any mod option.
 function M.setQaBypass(on)
     M.qaBypass = on == true
     local z = rawget(_G, 'TWZB')
@@ -356,10 +362,10 @@ end
 
 -- Hardship forbids aiming on all fours, on the back and between postures (its aimControl, HI_Client): it sets the
 -- game's aim-input flag once, when the posture changes, and IsoGameCharacter.isAiming answers false while the flag is
--- up. Player report 04.11.2026 (video 1104): on the back the right button still stood the body up, in a mod list this
+-- up. On the back the right button still stood the body up, in a mod list this
 -- project does not have (with Hardship and this mod alone isAiming stays false). The aim state has no floor node, so
 -- anything that clears the flag stands the body up for as long as the button is held. Put Hardship's rule back after
--- every update and say once what happened: the player's log then names the path if the body still stands up.
+-- every update and say once what happened: then names the path if the body still stands up.
 M.floorAimGuards = 0
 local guardNoted, aimNoted = false, false
 local function guardFloorAim(player)

@@ -350,6 +350,48 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model MB_689166b6c2d6fa42e7044756_body
+    {
+        mesh = TW/Moving/689166b6c2d6fa42e7044756_body,
+        texture = TW/6ce0b7de8c70,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_689166b6c2d6fa42e7044756_weapon_bolt
+    {
+        mesh = TW/Moving/689166b6c2d6fa42e7044756_weapon_bolt,
+        texture = TW/6ce0b7de8c70,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_689166b6c2d6fa42e7044756_weapon_bolt_larva
+    {
+        mesh = TW/Moving/689166b6c2d6fa42e7044756_weapon_bolt_larva,
+        texture = TW/6ce0b7de8c70,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
     model MB_67d0576f29f580ebc10efd08_body
     {
         mesh = TW/Moving/67d0576f29f580ebc10efd08_body,
@@ -1403,7 +1445,7 @@ module EscapeFromZomboidFirearms
     model MB_623063e994fc3f7b302a9696_body
     {
         mesh = TW/Moving/623063e994fc3f7b302a9696_body,
-        texture = TW/a9bf68c38542,
+        texture = TW/bdedf80eba96,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -1417,7 +1459,7 @@ module EscapeFromZomboidFirearms
     model MB_623063e994fc3f7b302a9696_weapon_bolt
     {
         mesh = TW/Moving/623063e994fc3f7b302a9696_weapon_bolt,
-        texture = TW/a9bf68c38542,
+        texture = TW/bdedf80eba96,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -1431,7 +1473,7 @@ module EscapeFromZomboidFirearms
     model MB_623063e994fc3f7b302a9696_weapon_bolt_carrier
     {
         mesh = TW/Moving/623063e994fc3f7b302a9696_weapon_bolt_carrier,
-        texture = TW/a9bf68c38542,
+        texture = TW/bdedf80eba96,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -1445,7 +1487,7 @@ module EscapeFromZomboidFirearms
     model MB_623063e994fc3f7b302a9696_weapon_bolt_spring
     {
         mesh = TW/Moving/623063e994fc3f7b302a9696_weapon_bolt_spring,
-        texture = TW/a9bf68c38542,
+        texture = TW/bdedf80eba96,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -1459,7 +1501,7 @@ module EscapeFromZomboidFirearms
     model MB_623063e994fc3f7b302a9696_weapon_charge_handle
     {
         mesh = TW/Moving/623063e994fc3f7b302a9696_weapon_charge_handle,
-        texture = TW/a9bf68c38542,
+        texture = TW/bdedf80eba96,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -1488,6 +1530,34 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/Moving/5bb2475ed4351e00853264e3_weapon_bolt,
         texture = TW/e3be91b1505c,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6a15ae2ae5267ba21c07f98f_body
+    {
+        mesh = TW/Moving/6a15ae2ae5267ba21c07f98f_body,
+        texture = TW/94551b6d8530,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6a15ae2ae5267ba21c07f98f_weapon_bolt
+    {
+        mesh = TW/Moving/6a15ae2ae5267ba21c07f98f_weapon_bolt,
+        texture = TW/94551b6d8530,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -1586,6 +1656,90 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/Moving/5e848cc2988a8701445df1e8_weapon_bolt_rotation,
         texture = TW/188570c2ee7d,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6932abeb5403890d0c09c926_body
+    {
+        mesh = TW/Moving/6932abeb5403890d0c09c926_body,
+        texture = TW/515f80ff6c18,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6932abeb5403890d0c09c926_weapon_bolt
+    {
+        mesh = TW/Moving/6932abeb5403890d0c09c926_weapon_bolt,
+        texture = TW/515f80ff6c18,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68a639748e1fe612970728e9_body
+    {
+        mesh = TW/Moving/68a639748e1fe612970728e9_body,
+        texture = TW/8e67bfa46845,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68a639748e1fe612970728e9_weapon_bolt
+    {
+        mesh = TW/Moving/68a639748e1fe612970728e9_weapon_bolt,
+        texture = TW/8e67bfa46845,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68a6399922b1e0bd360afe56_body
+    {
+        mesh = TW/Moving/68a6399922b1e0bd360afe56_body,
+        texture = TW/900f3e7dad31,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68a6399922b1e0bd360afe56_weapon_bolt
+    {
+        mesh = TW/Moving/68a6399922b1e0bd360afe56_weapon_bolt,
+        texture = TW/900f3e7dad31,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -2075,7 +2229,7 @@ module EscapeFromZomboidFirearms
     model MB_6184055050224f204c1da540_body
     {
         mesh = TW/Moving/6184055050224f204c1da540_body,
-        texture = TW/f15ae5e88bfb,
+        texture = TW/a766a18d5fa4,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -2089,7 +2243,7 @@ module EscapeFromZomboidFirearms
     model MB_6184055050224f204c1da540_weapon_bolt
     {
         mesh = TW/Moving/6184055050224f204c1da540_weapon_bolt,
-        texture = TW/f15ae5e88bfb,
+        texture = TW/a766a18d5fa4,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -2103,7 +2257,7 @@ module EscapeFromZomboidFirearms
     model MB_618428466ef05c2ce828f218_body
     {
         mesh = TW/Moving/618428466ef05c2ce828f218_body,
-        texture = TW/51e06f06d198,
+        texture = TW/d5ad27a53edf,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -2117,7 +2271,7 @@ module EscapeFromZomboidFirearms
     model MB_618428466ef05c2ce828f218_weapon_bolt
     {
         mesh = TW/Moving/618428466ef05c2ce828f218_weapon_bolt,
-        texture = TW/51e06f06d198,
+        texture = TW/d5ad27a53edf,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -2131,7 +2285,7 @@ module EscapeFromZomboidFirearms
     model MB_6183afd850224f204c1da514_body
     {
         mesh = TW/Moving/6183afd850224f204c1da514_body,
-        texture = TW/e1bf17810e86,
+        texture = TW/c9378275cd3b,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -2145,7 +2299,7 @@ module EscapeFromZomboidFirearms
     model MB_6183afd850224f204c1da514_weapon_bolt
     {
         mesh = TW/Moving/6183afd850224f204c1da514_weapon_bolt,
-        texture = TW/e1bf17810e86,
+        texture = TW/c9378275cd3b,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -2954,6 +3108,160 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model MB_67c6de3ce39861860909e8e5_body
+    {
+        mesh = TW/Moving/67c6de3ce39861860909e8e5_body,
+        texture = TW/45c3e6652c71,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_67c6de3ce39861860909e8e5_weapon_bolt
+    {
+        mesh = TW/Moving/67c6de3ce39861860909e8e5_weapon_bolt,
+        texture = TW/45c3e6652c71,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_67c6de3ce39861860909e8e5_weapon_carrier
+    {
+        mesh = TW/Moving/67c6de3ce39861860909e8e5_weapon_carrier,
+        texture = TW/45c3e6652c71,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_67c6de3ce39861860909e8e5_weapon_loading_gate
+    {
+        mesh = TW/Moving/67c6de3ce39861860909e8e5_weapon_loading_gate,
+        texture = TW/45c3e6652c71,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_67c6de3ce39861860909e8e5_weapon_trigger_group
+    {
+        mesh = TW/Moving/67c6de3ce39861860909e8e5_weapon_trigger_group,
+        texture = TW/45c3e6652c71,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68c2940aecc41cc5490bd40e_body
+    {
+        mesh = TW/Moving/68c2940aecc41cc5490bd40e_body,
+        texture = TW/84c102dad197,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68c2940aecc41cc5490bd40e_weapon_bolt
+    {
+        mesh = TW/Moving/68c2940aecc41cc5490bd40e_weapon_bolt,
+        texture = TW/84c102dad197,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68c2940aecc41cc5490bd40e_weapon_bolt_assemnly
+    {
+        mesh = TW/Moving/68c2940aecc41cc5490bd40e_weapon_bolt_assemnly,
+        texture = TW/84c102dad197,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68c16b9ab6b75a8a480520a6_body
+    {
+        mesh = TW/Moving/68c16b9ab6b75a8a480520a6_body,
+        texture = TW/9d3d7c4efe41,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68c16b9ab6b75a8a480520a6_weapon_bolt
+    {
+        mesh = TW/Moving/68c16b9ab6b75a8a480520a6_weapon_bolt,
+        texture = TW/9d3d7c4efe41,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68c16b9ab6b75a8a480520a6_weapon_bolt_assemnly
+    {
+        mesh = TW/Moving/68c16b9ab6b75a8a480520a6_weapon_bolt_assemnly,
+        texture = TW/9d3d7c4efe41,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
     model MB_587e02ff24597743df3deaeb_body
     {
         mesh = TW/Moving/587e02ff24597743df3deaeb_body,
@@ -3014,6 +3322,34 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/Moving/5cc82d76e24e8d00134b4b83_weapon_bolt,
         texture = TW/4554afd7d3d5,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6a78b7f8c2016eb33e0027cd_body
+    {
+        mesh = TW/Moving/6a78b7f8c2016eb33e0027cd_body,
+        texture = TW/11b201780637,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6a78b7f8c2016eb33e0027cd_weapon_bolt
+    {
+        mesh = TW/Moving/6a78b7f8c2016eb33e0027cd_weapon_bolt,
+        texture = TW/11b201780637,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -3364,6 +3700,48 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/Moving/5ea03f7400685063ec28bfa8_weapon_bolt,
         texture = TW/af46fabdef03,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_69f9ebbcaae020b0db02f65d_body
+    {
+        mesh = TW/Moving/69f9ebbcaae020b0db02f65d_body,
+        texture = TW/d9fd0486bb8b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_69f9ebbcaae020b0db02f65d_weapon_bolt
+    {
+        mesh = TW/Moving/69f9ebbcaae020b0db02f65d_weapon_bolt,
+        texture = TW/d9fd0486bb8b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_69f9ebbcaae020b0db02f65d_weapon_bolt_carrier
+    {
+        mesh = TW/Moving/69f9ebbcaae020b0db02f65d_weapon_bolt_carrier,
+        texture = TW/d9fd0486bb8b,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -3752,6 +4130,62 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model MB_6981d72ed009ad83920da43a_body
+    {
+        mesh = TW/Moving/6981d72ed009ad83920da43a_body,
+        texture = TW/5dfd9e2a9032,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6981d72ed009ad83920da43a_weapon_bolt
+    {
+        mesh = TW/Moving/6981d72ed009ad83920da43a_weapon_bolt,
+        texture = TW/5dfd9e2a9032,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6981d72ed009ad83920da43a_weapon_bolt_cover
+    {
+        mesh = TW/Moving/6981d72ed009ad83920da43a_weapon_bolt_cover,
+        texture = TW/5dfd9e2a9032,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6981d72ed009ad83920da43a_weapon_bolt_larva
+    {
+        mesh = TW/Moving/6981d72ed009ad83920da43a_weapon_bolt_larva,
+        texture = TW/5dfd9e2a9032,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
     model MB_576165642459773c7a400233_body
     {
         mesh = TW/Moving/576165642459773c7a400233_body,
@@ -3909,7 +4343,7 @@ module EscapeFromZomboidFirearms
     model MB_6165ac306ef05c2ce828ef74_body
     {
         mesh = TW/Moving/6165ac306ef05c2ce828ef74_body,
-        texture = TW/031fa832e3fa,
+        texture = TW/3df43c9f2c71,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -3923,7 +4357,7 @@ module EscapeFromZomboidFirearms
     model MB_6165ac306ef05c2ce828ef74_weapon_bolt
     {
         mesh = TW/Moving/6165ac306ef05c2ce828ef74_weapon_bolt,
-        texture = TW/031fa832e3fa,
+        texture = TW/3df43c9f2c71,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -4396,6 +4830,48 @@ module EscapeFromZomboidFirearms
         }
     }
 
+    model MB_68aee763130c00663d08aea8_body
+    {
+        mesh = TW/Moving/68aee763130c00663d08aea8_body,
+        texture = TW/9a02ed535526,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68aee763130c00663d08aea8_weapon_bolt
+    {
+        mesh = TW/Moving/68aee763130c00663d08aea8_weapon_bolt,
+        texture = TW/9a02ed535526,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_68aee763130c00663d08aea8_weapon_bolt_larva
+    {
+        mesh = TW/Moving/68aee763130c00663d08aea8_weapon_bolt_larva,
+        texture = TW/9a02ed535526,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
     model MB_5a38e6bac4a2826c6e06d79b_body
     {
         mesh = TW/Moving/5a38e6bac4a2826c6e06d79b_body,
@@ -4512,6 +4988,48 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/Moving/5d43021ca4b9362eab4b5e25_weapon_bolt,
         texture = TW/227effe3928f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6a3bffbebc377285900b85cf_body
+    {
+        mesh = TW/Moving/6a3bffbebc377285900b85cf_body,
+        texture = TW/7d407242c396,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6a3bffbebc377285900b85cf_weapon_bolt
+    {
+        mesh = TW/Moving/6a3bffbebc377285900b85cf_weapon_bolt,
+        texture = TW/7d407242c396,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6a3bffbebc377285900b85cf_weapon_bolt_carrier
+    {
+        mesh = TW/Moving/6a3bffbebc377285900b85cf_weapon_bolt_carrier,
+        texture = TW/7d407242c396,
         shader = basicEffect,
         static = true,
         scale = 1.0,
@@ -4694,6 +5212,62 @@ module EscapeFromZomboidFirearms
     {
         mesh = TW/Moving/668e71a8dadf42204c032ce1_weapon_bolt_assembly,
         texture = TW/aca358d11da8,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6871284e9a353bb50606f3ed_body
+    {
+        mesh = TW/Moving/6871284e9a353bb50606f3ed_body,
+        texture = TW/6579bfb05cd3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6871284e9a353bb50606f3ed_weapon_bolt
+    {
+        mesh = TW/Moving/6871284e9a353bb50606f3ed_weapon_bolt,
+        texture = TW/6579bfb05cd3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6871284e9a353bb50606f3ed_weapon_bolt_rotate
+    {
+        mesh = TW/Moving/6871284e9a353bb50606f3ed_weapon_bolt_rotate,
+        texture = TW/6579bfb05cd3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6871284e9a353bb50606f3ed_weapon_bolt_spring
+    {
+        mesh = TW/Moving/6871284e9a353bb50606f3ed_weapon_bolt_spring,
+        texture = TW/6579bfb05cd3,
         shader = basicEffect,
         static = true,
         scale = 1.0,

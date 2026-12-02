@@ -1,9 +1,9 @@
 -- CODE ONLY: own low/high/patrol carry. TH is an optional compatibility neighbour.
 -- No TH resources, state variables, functions or implementation are required.
 -- The carry key cycles low/high/patrol; held it opens the stance menu (TW/HoldMenu).
--- FB3 (user's item 2, 18.10.2026): its default moved from U (vanilla vehicle mechanics and the
+-- Its default moved from U (vanilla vehicle mechanics and the
 -- Gunworks underbarrel toggle) to G (vanilla's only in multiplayer: toggle safety).
--- FB4 (user's items 2 and 8, 19.10.2026): Patrol by default, no "no stance" mode (the vanilla pose);
+-- Patrol by default, no "no stance" mode (the vanilla pose);
 -- in Viewpoint's first person a shot or the side mouse button raises the weapon to Tarkov's ready
 -- only there (M.ready) until a stance is chosen again. A refused stance key says why ([TW-CARRY]),
 -- and a stuck state recovers by itself (M.watchdog).
@@ -12,17 +12,52 @@ local R=require('TW/Runtime')
 local G=require('TW/Grips')
 local RD=require('TW/ReloadData')
 local H=require('TW/HoldMenu')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local Combo=require('TW_KeyCombo')
+local Keys=require('TW/WeaponKeyOwnership')
 local Carry=assert(G.Carry,'Shared own-carry controller addition is required')
+if not Carry.isSeated then
+ function Carry.isSeated(player)
+  if not player then return false end
+  if player.isSittingOnFurniture and player:isSittingOnFurniture() then return true end
+  if player.isSitOnGround and player:isSitOnGround() then return true end
+  if player.getVariableBoolean and (player:getVariableBoolean('sittingonfurniture')
+   or player:getVariableBoolean('sitonground') or player:getVariableBoolean('SatChairStarted')) then
+   return true
+  end
+  if player.getVariableString and player:getVariableString('PerformingAction')=='SatChair' then return true end
+  return false
+ end
+ local origRouteReady=Carry.routeReady
+ function Carry.routeReady(player)
+  if Carry.isSeated(player) then return false end
+  return origRouteReady(player)
+ end
+ local origActionStance=Carry.actionStance
+ function Carry.actionStance(player,route,now)
+  if Carry.isSeated(player) then
+   local savedOn=Carry.actionStanceOn
+   Carry.actionStanceOn=false
+   origActionStance(player,false,now)
+   Carry.actionStanceOn=savedOn
+   return false
+  end
+  return origActionStance(player,route,now)
+ end
+ local origRouteRefusal=Carry.routeRefusal
+ function Carry.routeRefusal(player)
+  if player and not player:isDead() and not player:getVehicle() and Carry.isSeated(player) then return 'sitting' end
+  return origRouteRefusal(player)
+ end
+end
 local M={installed=false,approved=setmetatable({},{__mode='k'}),selected=setmetatable({},{__mode='k'}),ready=setmetatable({},{__mode='k'}),
     stale=setmetatable({},{__mode='k'}),sequence=0,session=tostring(getTimestampMs()),recovered=0,refusals=0,lastRefusal=''}
 TWTacHoldOverride=M
--- Shown on the controls page of TW_OptionsLayout (FB3); the page id keeps the saved key.
+-- Shown on the controls page of TW_OptionsLayout; the page id keeps the saved key.
 local options=PZAPI.ModOptions:create('EscapeFromZomboidFirearmsCarry','UI_TW_OptionsPageControls')
-options:addKeyBind('ReadyToggle',getText('UI_TW_ReadyToggle'),Keyboard.KEY_G)
+options:addKeyBind('ReadyToggle',getText('UI_TW_ReadyToggle'),Keyboard.KEY_0)
 options:addDescription(getText('UI_TW_CarryHelp'))
--- The user's request of 23.10.2026 (variant A): the mod's stances in the third person can be switched off for
+-- (variant A): the mod's stances in the third person can be switched off for
 -- animation mods of other authors (Tactical Hold and the like). Off: the body plays the weapon class's own pose
 -- without a stance node, the foreign hand masks (RightHandMask, LeftHandMask) stay and Tactical Hold's pose key
 -- works for the mod's weapons. Viewpoint's first person of the local player keeps the mod's stances, the key and
@@ -69,7 +104,7 @@ function M.setReady(player,on,why)
  if was~=(on==true) then M.clear(player) end
 end
 -- The stance the first-person layer shows (TW_FirstPersonPose): none while ready or not carrying.
--- W10 torchpistol (item 29): a second item in the other hand (flashlight, lantern, bag, umbrella, ...).
+-- A second item in the other hand (flashlight, lantern, bag, umbrella...).
 -- Two-handed firearms equip the same weapon in both slots (sec == pri), so this is nil for all of them.
 function M.offhandItem(player)
  if not player or player:isDead() then return nil end
@@ -92,7 +127,7 @@ local function clear(player)
  local gun=player:getPrimaryHandItem()
  local key=not player:isDead() and R.visualKey(gun) or nil
  local owned=key~=nil
- -- W8 animopt (the user's item 9): with "Third person: vanilla animations" on - or "First person" in Viewpoint's
+ -- With "Third person: vanilla animations" on - or "First person" in Viewpoint's
  -- first person - the mod poses nothing in this view. Every AnimSet node the mod ships is gated by TWGripOwned, so
  -- clearing it hands the body back to the vanilla clips and to the other animation mods' nodes; the weapon stays on
  -- the vanilla hand bone. TWCarryMode and the rest stay for the first-person pose, which has its own switch.
@@ -103,8 +138,12 @@ local function clear(player)
   player:clearVariable('TWCarryMode');player:setVariable('TWCarryActive',false)
   player:setVariable('TWCarryRouteReady',false);player:setVariable('TWCarryActionStance',false)
   player:setVariable('TWCarryHandgunActive',false);player:setVariable('TWCarryHandgunRouteReady',false)
-  player:setVariable('TWCarryHandgunHeldReady',false);player:clearVariable('TWRackStyle')
+  player:setVariable('TWCarryHandgunHeldReady',false);player:clearVariable('TWRackStyle');player:clearVariable('TWMagStyle')
   return
+ end
+ if owned and G.classFor then
+  local profile=G.classFor(gun)
+  if profile then player:setVariable('GunworksGripAnim',profile) end
  end
  local handgunProfile=owned and Carry.handgunProfile(gun) or nil
  if handgunProfile then player:setVariable('TWCarryHandgunProfile',handgunProfile)
@@ -113,13 +152,15 @@ local function clear(player)
  -- the charging handle style picks the rack clip (tools/reload_clips.py; TW_ReloadVisual)
  local rack=owned and RD.rackWeapons and RD.rackWeapons[key]
  if rack then player:setVariable('TWRackStyle',rack[1]) else player:clearVariable('TWRackStyle') end
+ local magStyle=owned and RD.magStyle and RD.magStyle[key]
+ if magStyle then player:setVariable('TWMagStyle',magStyle) else player:clearVariable('TWMagStyle') end
  if not owned then
   player:clearVariable('TWCarryMode');player:setVariable('TWCarryActive',false)
   player:setVariable('TWCarryRouteReady',false);player:setVariable('TWCarryActionStance',false)
   return
  end
  if offhand then
-  -- W10 torchpistol (item 29): primary hand plays vanilla one-handed Handgun animations while
+  -- Primary hand plays vanilla one-handed Handgun animations while
   -- maskingleft plays the secondary item's LeftHandMask; TWCarryHandgunProfile stays for actions.
   player:clearVariable('RightHandMask')
   player:clearVariable('TWCarryMode');player:setVariable('TWCarryActive',false)
@@ -130,7 +171,11 @@ local function clear(player)
  end
  if not M.stancesFor(player) then
   -- Third-person stances off: no stance node (rifles: the class's base nodes, handguns: the native ones) and
-  -- the foreign hand masks stay.
+  -- the foreign hand masks stay while standing, but seated poses never keep a standing upper-body mask.
+  if Carry.isSeated(player) then
+   player:clearVariable('RightHandMask')
+   if not offhand then player:clearVariable('LeftHandMask') end
+  end
   player:clearVariable('TWCarryMode');player:setVariable('TWCarryActive',false)
   player:setVariable('TWCarryRouteReady',false);player:setVariable('TWCarryActionStance',false)
   player:setVariable('TWCarryHandgunActive',false);player:setVariable('TWCarryHandgunRouteReady',false)
@@ -143,10 +188,10 @@ local function clear(player)
  player:setVariable('TWCarryActive',Carry.canCarry(player))
  local route=Carry.routeReady(player)
  player:setVariable('TWCarryRouteReady',route)
- -- FB5 (the user's item 2): the stance's node stays through the mod's own weapon action and its exit
+ -- The stance's node stays through the mod's own weapon action and its exit
  player:setVariable('TWCarryActionStance',Carry.actionStance(player,route))
 end
--- One route decision for the whole update (TW/Grips Carry.withRoute; performance pass 23.10.2026).
+-- One route decision for the whole update (TW/Grips Carry.withRoute).
 function M.clear(player)
  if not player then return end
  Carry.withRoute(player,clear)
@@ -258,7 +303,7 @@ function M.refusal(player,key)
  if player:isAiming() then return 'aiming' end
  if not M.stancesFor(player) then return 'third-person stances off (options)' end
  if M.offhandItem(player) and not M.firstPerson(player) then return 'secondary hand occupied' end
- -- W8 animopt: the stance key would change an animation this view has given to vanilla.
+ -- The stance key would change an animation this view has given to vanilla.
  if not Anim.poses(player) then return 'weapon animations off (options)' end
  local route=Carry.routeRefusal(player)
  if route then return route end
@@ -297,7 +342,7 @@ function M.setMode(player,mode)
  else Carry.persist(player,mode);M.clear(player)end
 end
 -- A native round of the own weapon in Viewpoint's first person raises it to Tarkov's ready there
--- (the user's decision B of 17.10.2026, VP-W12-H6); the stance stays. A cancelled raise, a dry trigger,
+-- The stance stays. A cancelled raise, a dry trigger,
 -- a shove, a remote actor or another view never reaches this path.
 function M.onShot(player,weapon)
  if not player or not instanceof(player,'IsoPlayer') or not player:isLocalPlayer() or player:isDead() or player:isDoShove()
@@ -317,22 +362,35 @@ end
 local function crouch(player)
  player:setSneaking(not player:isSneaking())
 end
+local function toggleReady(player)
+ local stance=rawget(_G,'TWStanceMouse')
+ if stance and stance.allowed(player) then stance.toggle(player,'menu') end
+end
 local function fillStances(menu,player)
  local mode=not M.isReady(player) and M.mode(player) or nil
  menu:addSlice(H.text(getText('IGUI_TW_Radial_LowReady'),mode=='low' and getText('IGUI_TW_Radial_Current') or nil),H.texture('LowReady'),choose,player,'low')
  menu:addSlice(H.text(getText('IGUI_TW_Radial_HighReady'),mode=='high' and getText('IGUI_TW_Radial_Current') or nil),H.texture('HighReady'),choose,player,'high')
  menu:addSlice(H.text(getText('IGUI_TW_Radial_Patrol'),mode=='patrol' and getText('IGUI_TW_Radial_Current') or nil),H.texture('LowReady'),choose,player,'patrol')
+ local stance=rawget(_G,'TWStanceMouse')
+ if stance and stance.allowed(player) then
+  local label=M.isReady(player) and 'IGUI_TW_Radial_RestoreStance' or 'IGUI_TW_Radial_RaiseReady'
+  menu:addSlice(getText(label),H.texture('HighReady'),toggleReady,player)
+ end
  if player:isSneaking()then menu:addSlice(getText('IGUI_TW_Radial_Stand'),H.texture('Stand'),crouch,player)
  else menu:addSlice(getText('IGUI_TW_Radial_Crouch'),H.texture('Crouch'),crouch,player)end
 end
 H.register({id='stance',key=function()return options:getOption('ReadyToggle'):getValue()end,
- matches=function(key)return Combo.matches('ReadyToggle',key)end,
+ matches=function(key)return Keys.matches('ReadyToggle',key,H.visible('stance'))end,
+ valid=Keys.valid,
  ready=function(player,key)return keyContext(player,key)end,
  tap=function(player)
-  local now=getTimestampMs();if M.lastToggle and now-M.lastToggle<300 then return end
-  M.lastToggle=now
-  -- From the first-person ready a tap returns to the stance; otherwise it takes the next one.
-  if M.isReady(player) then M.setReady(player,false,'key') return end
+  local layout=rawget(_G,'TWKeyboardLayout')
+  if not (layout and layout.isNew()) then
+   local now=getTimestampMs()
+   if M.lastToggle and now-M.lastToggle<300 then return end
+   M.lastToggle=now
+   if M.isReady(player) then M.setReady(player,false,'key') return end
+  end
   M.setMode(player,Carry.nextMode(player,M.mode(player)))
  end,
  fill=fillStances})
@@ -351,37 +409,25 @@ local function synchronize()
  end
 end
 local function guardOptionalForeignCycle(owner)
- if type(owner)~='table' or type(owner.TogglePose)~='function' then return end
+ if type(owner)~='table' or type(owner.TogglePose)~='function' or owner.twPoseGuard then return end
+ owner.twPoseGuard=true
  local original=owner.TogglePose
  owner.TogglePose=function(...)
   local player=getSpecificPlayer(0)
-  -- With the third-person stances off the foreign key works for the mod's weapons too (outside first person).
-  if player and R.visualKey(player:getPrimaryHandItem()) and M.stancesFor(player) then return end
+  -- With the third-person stances off the foreign key works for the mod's weapons too (outside first person and seated poses).
+  if player and R.visualKey(player:getPrimaryHandItem()) and (M.stancesFor(player) or Carry.isSeated(player)) then return end
   return original(...)
  end
  -- API delegation only: no foreign callback body, pose state or key is copied.
 end
--- Gunworks toggles the underbarrel on the release of U, the carry key too: not when that release
--- (or a press) belongs to a hold menu. API delegation only, as above.
-local function guardUnderbarrelKey()
- local ok,Underbarrel=pcall(require,'WeaponSystems/Utils/Underbarrel')
- if not ok or type(Underbarrel)~='table' or type(Underbarrel.ToggleUnderbarrel)~='function' or Underbarrel.twHoldGuard then return end
- local toggle=Underbarrel.ToggleUnderbarrel
- Underbarrel.twHoldGuard=true
- Underbarrel.ToggleUnderbarrel=function(...)
-  if H.swallowing()then return end
-  return toggle(...)
- end
-end
 local function attach()
  Events.OnTick.Remove(attach)
- guardUnderbarrelKey()
  Events.OnPlayerUpdate.Remove(M.update);Events.OnPlayerUpdate.Add(M.update)
  Events.OnTick.Remove(synchronize);Events.OnTick.Add(synchronize)
  guardOptionalForeignCycle(TacHold);guardOptionalForeignCycle(TacPHold)
  Events.OnEquipPrimary.Remove(M.onEquip);Events.OnEquipPrimary.Add(M.onEquip)
  if Events.OnEquipSecondary then Events.OnEquipSecondary.Remove(M.onEquip);Events.OnEquipSecondary.Add(M.onEquip) end
- -- A stance saved before FB4 is written once in the new form (an old default Low or "no stance": Patrol).
+ -- A stance saved before this change is written once in the new form (an old default Low or "no stance": Patrol).
  for i=0,getNumActivePlayers()-1 do
   local player=getSpecificPlayer(i)
   if player and player:isLocalPlayer() and not isClient() then Carry.migrate(player) end
@@ -393,6 +439,11 @@ Events.OnGameStart.Add(function()
  M.stale=setmetatable({},{__mode='k'});M.authorityEpoch=nil;M.lastSync=nil
  Events.OnTick.Remove(attach);Events.OnTick.Add(attach)
 end)
+if Events.OnCreatePlayer then
+ Events.OnCreatePlayer.Add(function()
+  Events.OnTick.Remove(attach);Events.OnTick.Add(attach)
+ end)
+end
 Events.OnEquipPrimary.Add(M.onEquip)
 if Events.OnEquipSecondary then Events.OnEquipSecondary.Add(M.onEquip) end
 Events.OnPlayerDeath.Add(function(player)

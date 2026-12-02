@@ -6,9 +6,9 @@
 -- and both arms from the reference onto this assembly (Bip01_Prop1 space):
 -- dR(3), A(12), hold(3), hasButt, butt(3), refButt(3), pocket(3), hasElbow, elbow(3),
 -- hasHigh, highA(12), highElbow(3), highBore(elevation, yaw), hasLock, hold rotation (9 rows),
--- lowBack, lowLift, patrol weight, bare handguard (FB2-D: a comfortable reach); named field wrap (FB2-E: the
+-- lowBack, lowLift, patrol weight, bare handguard (a comfortable reach); named field wrap (: the
 -- bare handguard's cross-section stations round the hold, y, n, n (x, z) pairs, for the finger fit); named field hold
--- (FB2-N: kind, the grip surface's frame (nil: Prop1), the slide along it from the hold, a vertical grip's finger rests -
+-- (: kind, the grip surface's frame (nil: Prop1), the slide along it from the hold, a vertical grip's finger rests -
 -- GripIK.java chooses the hold on the surface with the arm; wrap then carries every station of it, in that frame).
 local R=require('TW/Runtime')
 local C=require('TW/Core')
@@ -82,7 +82,7 @@ local function partBox(key,tree,path,grip)
 end
 
 -- An installed part the support hand holds as the handguard: a mod_handguard slot, or a gas tube carrying the
--- handguard (FB2-L: T.handguards, tools/grip_targets.py integral_handguards).
+-- handguard (T.handguards, tools/grip_targets.py integral_handguards).
 local function handguardPart(tree,path)
     return slotName(path):sub(1,13)=='mod_handguard' or (T.handguards~=nil and T.handguards[tree[path]]==true)
 end
@@ -102,7 +102,7 @@ local function unionBoxes(key,tree,test,grip)
     return lo,hi
 end
 
--- FB2-E: the bare handguard's cross-section (tools/grip_targets.py convex_hull .. bare_hold, same order and
+-- The bare handguard's cross-section (tools/grip_targets.py convex_hull.. bare_hold, same order and
 -- ties). T.sections[tpl]: stations along the bore of its grip span (part space, integers of T.sectionQuant) as
 -- y, n, n (x, z) pairs; an
 -- assembly merges its handguard parts' stations per T.sectionStep in Prop1 space: {{y=..,poly={x,z,..}},..}.
@@ -151,7 +151,7 @@ local function onPartFor(w,lo,hi)
     return T.onPart
 end
 
--- FB2-N: extra - a support part (angled grip, hand stop) whose own stations (T.supportSections) join the handguard's.
+-- Extra - a support part (angled grip, hand stop) whose own stations (T.supportSections) join the handguard's.
 local function sections(key,tree,extra)
     local buckets,keys={},{}
     local paths={}
@@ -253,7 +253,7 @@ local function sectionSd(st,p) -- finger_wrap.wrap_sd: the bracketing stations i
     return polySd(p[1],p[3],st[#st].poly)
 end
 
--- W7 (grip_targets.section_centre): the lateral middle of the stations' hull within +-T.sectionWindow of y. One
+-- (grip_targets.section_centre): the lateral middle of the stations' hull within +-T.sectionWindow of y. One
 -- station's polygon can be a sliver - the mesh holds no vertices across some places - so its min/max x is not the
 -- part's side; the hull of the neighbours is.
 local function sectionCentre(st,y)
@@ -269,15 +269,54 @@ local function sectionCentre(st,y)
         for _,s in ipairs(st) do if math.abs(s.y-y)<d then best,d=s,math.abs(s.y-y) end end
         pts=best.poly
     end
-    local lo,hi=math.huge,-math.huge
-    for _,v in ipairs(pts) do lo=math.min(lo,v[1]);hi=math.max(hi,v[1]) end
-    return (lo+hi)/2
+    local lo,hi,loZ,hiZ=math.huge,-math.huge,math.huge,-math.huge
+    for _,v in ipairs(pts) do
+        lo=math.min(lo,v[1]);hi=math.max(hi,v[1])
+        loZ=math.min(loZ,v[2]);hiZ=math.max(hiZ,v[2])
+    end
+    return (lo+hi)/2,loZ,hiZ
+end
+
+local function rotAbout(ux,uy,uz,ang,cx,cy,cz,L)
+    local ca,sa=math.cos(ang),math.sin(ang)
+    local om=1-ca
+    local r={
+        ca+ux*ux*om, ux*uy*om-uz*sa, ux*uz*om+uy*sa, 0,
+        uy*ux*om+uz*sa, ca+uy*uy*om, uy*uz*om-ux*sa, 0,
+        uz*ux*om-uy*sa, uz*uy*om+ux*sa, ca+uz*uz*om, 0,
+    }
+    r[4]=cx-(r[1]*cx+r[2]*cy+r[3]*cz)
+    r[8]=cy-(r[5]*cx+r[6]*cy+r[7]*cz)
+    r[12]=cz-(r[9]*cx+r[10]*cy+r[11]*cz)
+    return mul(r,L)
+end
+
+local function shallowReseat(L,st,palm,lo,hi)
+    local nx,ny,nz=L[3],L[7],L[11]
+    local nn=math.sqrt(nx*nx+ny*ny+nz*nz)
+    nx,ny,nz=nx/nn,ny/nn,nz/nn
+    local pts={}
+    for i=1,#palm,3 do
+        local v=point(L,{palm[i],palm[i+1],palm[i+2]})
+        if v[2]>=lo and v[2]<=hi then pts[#pts+1]=v end
+    end
+    if #pts==0 then return L end
+    local a,b=-T.palmRange,T.palmRange
+    for _=1,24 do
+        local m=(a+b)/2
+        local d=-math.huge
+        for _,v in ipairs(pts) do d=math.max(d,-sectionSd(st,{v[1]+nx*m,v[2]+ny*m,v[3]+nz*m})) end
+        if d>T.holdPalmSink then b=m else a=m end
+    end
+    local t=(a+b)/2
+    L[4]=L[4]+nx*t;L[8]=L[8]+ny*t;L[12]=L[12]+nz*t
+    return L
 end
 
 -- The support hand on the stations with its knuckles y along the bore (grip_targets.bare_hold): Tarkov's
 -- rotation, the knuckles off the far side and underside of the nearest station by the reference offset,
 -- then along Z until the palm proxy lies T.palmSink inside the section (palm_contact), then the palm's lateral
--- centre onto the section's (W7: sectionCentre).
+-- centre onto the section's: on a shallow forend turn the palm inward onto the cheek.
 local function bareHold(st,y,ref)
     local R,t1,off,palm=ref.rotation,ref.knuckle,ref.offset,ref.palm
     local poly=stationAt(st,y)
@@ -305,18 +344,76 @@ local function bareHold(st,y,ref)
         end
         L[12]=L[12]+(a+b)/2
     end
-    -- W7: the palm's lateral centre onto the section's - the knuckle anchor above keeps the fingers on the far side, but
-    -- the palm followed the widest vertex there, so the hand stood to one side of the handguard (user item 4)
+    -- The palm's lateral centre onto the section's - the knuckle anchor above keeps the fingers on the far side, but
+    -- the palm followed the widest vertex there, so the hand stood to one side of the handguard
     local mx,sy,n=0,0,0
     for i=1,#palm,3 do
         local v=point(L,{palm[i],palm[i+1],palm[i+2]})
         mx=mx+v[1];sy=sy+v[2];n=n+1
     end
     if n>0 then L[4]=L[4]+(sectionCentre(st,sy/n)-mx/n) end
+    local sh=T.shallow
+    if sh then
+        local cx,z0,z1=sectionCentre(st,y)
+        local h=z1-z0
+        if z0>sh.z0 and h<sh.h then
+            local u=math.min(1,(z0-sh.z0)/sh.spanZ)*math.min(1,(sh.h-h)/sh.spanH)
+            local px,py,pz,pn=0,0,0,0
+            for i=1,#palm,3 do px=px+palm[i];py=py+palm[i+1];pz=pz+palm[i+2];pn=pn+1 end
+            local pc=point(L,{px/pn,py/pn,pz/pn})
+            local nx,ny,nz=L[3],L[7],L[11]
+            local nn=math.sqrt(nx*nx+ny*ny+nz*nz)
+            L=rotAbout(nx/nn,ny/nn,nz/nn,math.rad(sh.yaw*u),pc[1],pc[2],pc[3],L)
+            L=rotAbout(0,1,0,math.rad(sh.roll*u),cx,y,0.5*(z0+z1),L)
+            for _=1,T.holdIters do
+                L=shallowReseat(L,st,palm,lo,hi)
+                local kv=point(L,t1)
+                local xx,xy,xz=L[1],L[5],L[9]
+                local xn=math.sqrt(xx*xx+xy*xy+xz*xz)
+                local c1,c2=xx/xn,xz/xn
+                local cn=math.sqrt(c1*c1+c2*c2)
+                if cn<1e-6 then break end
+                c1,c2=c1/cn,c2/cn
+                local p2=stationAt(st,kv[2])
+                local mxp=-math.huge
+                for _,v in ipairs(p2) do mxp=math.max(mxp,v[1]*c1+v[2]*c2) end
+                local shift=mxp+T.holdOut-(kv[1]*c1+kv[3]*c2)
+                L[4]=L[4]+c1*shift;L[12]=L[12]+c2*shift
+            end
+            L=shallowReseat(L,st,palm,lo,hi)
+            local sx,sy2,sn=0,0,0
+            for i=1,#palm,3 do
+                local v=point(L,{palm[i],palm[i+1],palm[i+2]})
+                sx=sx+v[1];sy2=sy2+v[2];sn=sn+1
+            end
+            if sn>0 then
+                local cx2=sectionCentre(st,sy2/sn)
+                local dx=sx/sn-cx2
+                if math.abs(dx)>sh.dx then
+                    L[4]=L[4]+(cx2+(dx<0 and -sh.dx or sh.dx))-sx/sn
+                    local P2={}
+                    for i=1,#palm,3 do
+                        local v=point(L,{palm[i],palm[i+1],palm[i+2]})
+                        if v[2]>=lo and v[2]<=hi then P2[#P2+1]=v end
+                    end
+                    if #P2>0 then
+                        local a,b=-T.palmRange,T.palmRange
+                        for _=1,24 do
+                            local m=(a+b)/2
+                            local d=-math.huge
+                            for _,v in ipairs(P2) do d=math.max(d,-sectionSd(st,{v[1],v[2],v[3]+m})) end
+                            if d>T.holdPalmSink then b=m else a=m end
+                        end
+                        L[12]=L[12]+(a+b)/2
+                    end
+                end
+            end
+        end
+    end
     return L
 end
 
--- FB2-N: every station, flat: y, n, n (x, z) pairs (grip_targets.wrap_flat) - the hold slides along the whole surface.
+-- Every station, flat: y, n, n (x, z) pairs (grip_targets.wrap_flat) - the hold slides along the whole surface.
 local function allFlat(st)
     local out={}
     for _,s in ipairs(st) do
@@ -380,7 +477,7 @@ end
 function M.kindOf(key,tree)
     local w=T.weapons[key]
     local path,tpl,kind=chooseSupport(tree)
-    -- PKM/PKP: own hold over the ammo box, only without a support part (FB8 item 7: "does not hold the foregrip")
+    -- PKM/PKP: own hold over the ammo box, only without a support part
     if w and w.fixedLeft and not (kind and T.refs[kind]) then return 'bare' end
     if kind and T.refs[kind] then return kind,path,tpl end
     if w and w.integral then return 'vertical' end
@@ -412,7 +509,7 @@ local function buttPoint(key,tree,w)
     return b
 end
 
--- FB2-N (grip_targets.support_hold / hold_grip): a support part's own hold and grip surface, or nil (the box hold stays).
+-- (grip_targets.support_hold / hold_grip): a support part's own hold and grip surface, or nil (the box hold stays).
 -- vertical: Tarkov's right hand on the pistol grip, mirrored, on the grip's axis frame (T.vgrips); angled grip / hand stop:
 -- the bare-handguard hand on the handguard and the part together, the knuckles T.supportFront behind the part's front.
 local function supportHold(key,tree,kind,path,sex)
@@ -432,9 +529,9 @@ local function supportHold(key,tree,kind,path,sex)
         local lo,hi=partBox(key,tree,path)
         if #st==0 or not lo then return nil end
         local y=math.min(math.max(hi[2]-T.supportFront,st[1].y),st[#st].y)
-        return bareHold(st,y,T.refs.bare[sex]),{kind=T.holdKinds[kind],slide=T.holdSlide[kind]},allFlat(st)
+        return bareHold(st,y,T.refs.bare[sex]),{kind=T.holdKinds[kind],slide=T.holdSlide[kind],rest=T.bareRest and T.bareRest[sex]},allFlat(st)
     end
-    -- FB7: an underbarrel launcher - Tarkov's rifle-mode (grip mode) hand on it (T.ubglGrips, its part frame), chosen round
+    -- An underbarrel launcher - Tarkov's rifle-mode (grip mode) hand on it (T.ubglGrips, its part frame), chosen round
     -- on the handguard and launcher stations together
     if kind=='ubgl' then
         local g=T.ubglGrips and T.ubglGrips[tpl]
@@ -448,7 +545,7 @@ end
 
 local function leftTarget(key,tree,kind,path,female,w,rw)
     local sex=female and 'F' or 'M'
-    -- FB7: Tarkov's rifle-mode hold on an underbarrel launcher (grip_targets.ubgl_grip), not the reference hand on its box
+    -- Tarkov's rifle-mode hold on an underbarrel launcher (grip_targets.ubgl_grip), not the reference hand on its box
     local ug=kind=='ubgl' and path and T.ubglGrips and T.ubglGrips[tree[path]]
     local upl=ug and C.placement(key,tree,path)
     if upl then return mul(flat(upl),ug[sex]) end
@@ -465,25 +562,23 @@ local function leftTarget(key,tree,kind,path,female,w,rw)
     if w.fixedLeft then return w.fixedLeft[sex] end
     local lo,hi=unionBoxes(key,tree,function(_,path) return handguardPart(tree,path) end,true)
     if not lo then return w['bare'..sex] end
-    -- FB2-E: Tarkov's hand on the handguard's own sections, the knuckles (Finger1 origin) at T.forward of the
+    -- Tarkov's hand on the handguard's own sections, the knuckles (Finger1 origin) at T.forward of the
     -- grip span, T.onPart onto it, T.frontMargin behind its front; the wrist at most T.maxSpread ahead of the right
     local st=sections(key,tree)
     if #st==0 then return nil end
     local ref=T.refs.bare[sex]
     local R,t1=ref.rotation,ref.knuckle
     local spread=rw[2]+T.maxSpread+R[4]*t1[1]+R[5]*t1[2]+R[6]*t1[3]
-    local y=lo[2]+T.forward*(hi[2]-lo[2])
-    y=math.min(y,hi[2]-T.frontMargin,spread)
-    y=math.max(y,lo[2]+onPartFor(w,lo,hi))
+    local y=w.leverForend and math.min(lo[2]+T.leverOnPart,hi[2]-T.frontMargin,spread) or math.max(math.min(lo[2]+T.forward*(hi[2]-lo[2]),hi[2]-T.frontMargin,spread),lo[2]+onPartFor(w,lo,hi))
     -- and how far forward the knuckles may go clear of a magazine (T.magFront from the front)
     return bareHold(st,y,ref),st,y,math.max(y,math.min(hi[2]-T.magFront,spread))
 end
 
--- The magazine under the support hand (user 23.10.2026: "on the MPX the hand now goes into the magazine instead of the
--- handguard or the grip"; grip_targets.MAG_*): the installed magazines' slices (T.mags, part space) and the Prop1 -> part
+-- The magazine under the support hand (grip_targets.MAG_*): the installed magazines' slices (T.mags, part space) and the Prop1 -> part
 -- transform of each.
 local function magazines(key,tree)
     local paths,out={},{}
+    local hgLo,hgHi=unionBoxes(key,tree,function(_,p) return handguardPart(tree,p) end,false)
     for path in pairs(tree) do -- a belt box is not one (grip_targets.magazine_stations: the PK's hand is tuned over it)
         if slotName(path):sub(1,12)=='mod_magazine' and not (T.beltBoxes and T.beltBoxes[tree[path]]) then paths[#paths+1]=path end
     end
@@ -491,7 +586,14 @@ local function magazines(key,tree)
     for _,path in ipairs(paths) do
         local m=T.mags and T.mags[tree[path]]
         local pl=m and C.placement(key,tree,path)
-        if pl then out[#out+1]={inv=inverseRigid(flat(pl)),m=m} end
+        if pl then
+            local skip=false
+            if hgLo then
+                local mLo,mHi=partBox(key,tree,path,false)
+                if mLo and math.min(hgHi[2],mHi[2])-math.max(hgLo[2],mLo[2])>T.magFront and mLo[3]>=hgLo[3]-T.magFront then skip=true end
+            end
+            if not skip then out[#out+1]={inv=inverseRigid(flat(pl)),m=m} end
+        end
     end
     return out
 end
@@ -566,9 +668,9 @@ function M.compute(key,tree,female)
     -- No measurable support (unreadable part, unknown geometry): the reference hold stays.
     local L,st,yb,yFront=leftTarget(key,tree,kind,path,female,w,rw)
     L=L or ref.hold
-    -- FB2-N: a support part's own hold is the base GripIK.java chooses from (A carries the reference hold onto it); the
-    -- first-person layer keeps its contact on the part's box (left: FB2-K's tuned first-person poses), except on an
-    -- angled grip (user 23.10.2026): the reference clip's hand there (TW_Contact_P121) is turned half against its own
+    -- A support part's own hold is the base GripIK.java chooses from (A carries the reference hold onto it); the
+    -- first-person layer keeps its contact on the part's box (left:  tuned first-person poses), except on an
+    -- angled grip: the reference clip's hand there (TW_Contact_P121) is turned half against its own
     -- elbow (thumb down, ArmNatural's twist -170 degrees), and no elbow carries it - the first person takes the base hold
     local Lg,hold,ownWrap=L,nil,nil
     if kind~='bare' and path then
@@ -576,7 +678,7 @@ function M.compute(key,tree,female)
         if own then Lg,hold,ownWrap=own,h,ow end
     end
     -- the first person's hand clear of the magazine (T.mag*): slid along its stations, or shifted along the bore; on an
-    -- angled grip from the base slid back to the tuned contact's wrist (FB2-K: the support elbow out of view in high ready)
+    -- angled grip from the base slid back to the tuned contact's wrist (the support elbow out of view in high ready)
     local refB,mags=T.refs.bare[sex],magazines(key,tree)
     local left
     if (kind=='angled' or kind=='handstop') and hold then
@@ -624,20 +726,20 @@ function M.compute(key,tree,female)
     -- (palm centre T.onPart onto it; GripIK.java LOW_*); 0 without a handguard part (PKM/PKP, integral)
     local back,bare,wrap=0,0,nil
     if kind=='bare' and not w.fixedLeft then
-        -- FB2-E: low ready slides the knuckles back to T.onPart onto the grip span; the stations round the hold
+        -- Low ready slides the knuckles back to T.onPart onto the grip span; the stations round the hold
         -- go to GripIK.java ('wrap') for the finger fit
         local k=ref.knuckle
         local ky=L[5]*k[1]+L[6]*k[2]+L[7]*k[3]+L[8]
         local lo,hiBox=unionBoxes(key,tree,function(_,path) return handguardPart(tree,path) end,true)
         local onPart=onPartFor(w,lo,hiBox)
-        if lo then back=math.max(0,ky-(lo[2]+onPart));bare=1 end -- (integral handguards: FB2-D's hold, no sections)
+        if lo then back=math.max(0,ky-(lo[2]+onPart));bare=1 end -- (integral handguards:  hold, no sections)
         if st and lo then
-            -- FB2-N: the hold slides along the whole span (knuckles from T.onPart to T.frontMargin of it, the wrist at most
+            -- The hold slides along the whole span (knuckles from T.onPart to T.frontMargin of it, the wrist at most
             -- T.maxSpread ahead of the right one, the front preferred); the finger fit sees every station
             local R=ref.rotation
             local lowY=lo[2]+onPart
             local hiY=math.max(lowY,math.min(hiBox[2]-T.frontMargin,rw[2]+T.maxSpread+R[4]*k[1]+R[5]*k[2]+R[6]*k[3]))
-            hold={kind=T.holdKinds.bare,slide={lowY-ky,hiY-ky,hiY-ky}}
+            hold={kind=T.holdKinds.bare,slide={lowY-ky,hiY-ky,hiY-ky},rest=T.bareRestWeapons and T.bareRestWeapons[key] and T.bareRest and T.bareRest[sex] or nil}
             wrap=allFlat(st)
         elseif st then wrap=wrapFlat(st,ky,back) end
     elseif ownWrap then
@@ -647,10 +749,11 @@ function M.compute(key,tree,female)
     p[#p+1]=1 -- low ready: the weapon to the hand when its support is out of reach (GripIK.java LOW_RAISE_*)
     p[#p+1]=0 -- patrol weight; the client selects a separate table while patrol is active
     p[#p+1]=bare -- bare handguard: a comfortable reach (GripIK.java ELBOW_MAX)
-    p.wrap=wrap -- FB2-E: named, so the 64 numbers stay as they are
-    p.hold=hold -- FB2-N: the grip surface the hold is chosen on with the arm (GripIK.java holdFit), its frame and slide
+    p.wrap=wrap -- Named, so the 64 numbers stay as they are
+    p.hold=hold -- The grip surface the hold is chosen on with the arm (GripIK.java holdFit), its frame and slide
+    p.right={rw[1],rw[2],rw[3]}
     p.mags=magFlat(mags) -- the installed magazines, the chosen hold's palm out of them (GripIK.java HOLD_K_MAG)
-    -- FB8 item 7: an installed belt box is the support arm's obstacle (its Prop1 box; GripIK.java OB_*): the hold search
+    -- An installed belt box is the support arm's obstacle (its Prop1 box; GripIK.java OB_*): the hold search
     -- and the elbow clearance keep the arm out of it (grip_targets.obstacle); the PK box hold is tuned over its box
     local magazine=tree.mod_magazine
     if not box and magazine and T.beltBoxes and T.beltBoxes[magazine] then
@@ -671,6 +774,7 @@ function M.carryParams(value,patrol)
         p.wrap=value.params.wrap
         value.patrolParams=p
         p.hold=value.params.hold
+        p.right=value.params.right
         p.mags=value.params.mags
         p.obstacle=value.params.obstacle
     end
@@ -700,8 +804,8 @@ function M.forGun(gun,female)
     if not slots then slots={};M.cache[gun]=slots end
     local c=slots[sex]
     local now=getTimestampMs()
-    if c and now-c.time<250 then return c.value or nil end
-    local hgClass=T.handgunKeys[R.key(gun) or key]
+    if c and c.value and now-c.time<250 and (c.tree==nil or c.tree==(R.viewTree or R.tree)(gun)) then return c.value end
+    local hgClass=T.handgunKeys[C.referenceKey(R.key(gun) or key)]
     local value,sig,tree=false,nil,nil
     if hgClass then
         local p=T.handguns[hgClass]
@@ -710,7 +814,7 @@ function M.forGun(gun,female)
         -- The shared read-only snapshot (R.view): its tree is the same table until a part changes, so is its signature.
         tree=(R.viewTree or R.tree)(gun)
         sig=c and c.tree==tree and c.sig or signature(tree)
-        if c and c.sig==sig then value=c.value
+        if c and c.value and c.sig==sig then value=c.value
         else value=M.compute(key,tree,female) or false end
     end
     slots[sex]={time=now,sig=sig,value=value,tree=tree}

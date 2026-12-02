@@ -7,6 +7,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 
+import java.util.IdentityHashMap;
+
 import org.joml.Matrix4f;
 
 import me.zed_0xff.zombie_buddy.Patch;
@@ -20,7 +22,7 @@ import zombie.core.sprite.GenericSpriteRenderState;
 import zombie.core.textures.TextureDraw;
 
 /**
- * Viewpoint 0.1.7's frame, the parts 0.1.6 does not have (user's task 06.11.2026: one mod for both versions).
+ * Viewpoint 0.1.7's frame, the parts 0.1.6 does not have (one mod for both versions).
  *
  * 0.1.7 runs single player at a fixed 30 steps a second and draws frames of its own in between (FrameBetween, replaying
  * the last step's draw list). The drawn records are no longer the captured ones: ModelBlend blends each record between
@@ -68,6 +70,9 @@ public final class VpBlend {
         {"viewpoint.render.WorldRenderer", "models", "Lviewpoint/render/ModelPass;", "static"},
         {"viewpoint.FrameBetween", "pendingBody", "Z", "static"},
         {"viewpoint.sim.SkeletonPort", "leave", "(Lzombie/characters/IsoGameCharacter;Lzombie/core/skinnedmodel/animation/AnimationPlayer;)V", "static"},
+        {"viewpoint.render.SceneData", "originX", "D", ""},
+        {"viewpoint.render.SceneData", "originY", "D", ""},
+        {"viewpoint.render.SceneData", "originZ", "D", ""},
     };
 
     private static volatile boolean checked, on;
@@ -75,6 +80,7 @@ public final class VpBlend {
     private static Field blendDrawn, drawInstances, drawValues, drawCount, drawArms;
     private static Field armsFirst, armsHeldCount, armsHeld;
     private static Field passLooks, looksMasks, looksGeneration, mainModels, pendingBody;
+    private static Field sceneOriginX, sceneOriginY, sceneOriginZ;
     private static int stride, sphereAt, standAt, upright;
     private static MethodHandle drawFind, drawKey, armsHold, portLeave;
 
@@ -83,6 +89,8 @@ public final class VpBlend {
     public static volatile float frameBlend = 1f;
     /** Render thread: the main pass's drawn records and their scene (records). */
     private static Object drawn, drawnScene;
+    private static volatile IdentityHashMap<IsoGameCharacter, ShotContactsPz.DrawnPlacement> drawnPlacements = new IdentityHashMap<>();
+    private static volatile long drawnPlacementsAtNs = 0L;
 
     public static volatile long heldAdded, partsPlaced, replays, reactionsKept;
 
@@ -134,6 +142,10 @@ public final class VpBlend {
             mainModels = (Field) m[18];
             pendingBody = (Field) m[19];
             portLeave = lookup.unreflect((Method) m[20]).asType(MethodType.methodType(void.class, Object.class, Object.class));
+            sceneOriginX = (Field) m[21];
+            sceneOriginY = (Field) m[22];
+            sceneOriginZ = (Field) m[23];
+            ShotContactsPz.drawnPlacementSource(VpBlend::drawnPlacement);
             on = true;
             status = "on";
         } catch (Throwable t) {
@@ -168,6 +180,87 @@ public final class VpBlend {
     static void drawing(Object scene, Object records) {
         drawnScene = scene;
         drawn = records;
+        extractDrawnPlacements(scene, records);
+    }
+
+    /**
+     * Snapshot main-view world placements `(x, y, z, yawRad)` for rendered non-seated characters from
+     * ModelBlend's drawn ModelDraws. Runs on the render thread under BlendExit; swaps an immutable map
+     * so main-thread shot traces read an atomic consistent frame even when entity coordinates lag behind.
+     */
+    private static void extractDrawnPlacements(Object scene, Object records) {
+        if (inPicture() || scene == null || records == null || !on()) {
+            return;
+        }
+        try {
+            int count = drawCount.getInt(records);
+            zombie.core.skinnedmodel.model.ModelInstance[] instances =
+                    (zombie.core.skinnedmodel.model.ModelInstance[]) drawInstances.get(records);
+            float[] values = (float[]) drawValues.get(records);
+            if (count <= 0 || instances == null || values == null || values.length < count * stride) {
+                drawnPlacements = new IdentityHashMap<>();
+                drawnPlacementsAtNs = 0L;
+                return;
+            }
+            double ox = sceneOriginX.getDouble(scene);
+            double oy = sceneOriginY.getDouble(scene);
+            double oz = sceneOriginZ.getDouble(scene);
+            if (!Double.isFinite(ox) || !Double.isFinite(oy) || !Double.isFinite(oz)) {
+                return;
+            }
+            int limit = Math.min(count, instances.length);
+            IdentityHashMap<IsoGameCharacter, ShotContactsPz.DrawnPlacement> next = new IdentityHashMap<>();
+            for (int i = 0; i < limit; i++) {
+                zombie.core.skinnedmodel.model.ModelInstance m = instances[i];
+                if (m == null || m.character == null || m.model == null || m.model.isStatic || m.parent != null) {
+                    continue;
+                }
+                IsoGameCharacter c = m.character;
+                if (c.getVehicle() != null) {
+                    continue;
+                }
+                int off = i * stride;
+                float m00 = values[off];
+                float m02 = values[off + 2];
+                float tx = values[off + 12];
+                float ty = values[off + 13];
+                float tz = values[off + 14];
+                if (!Float.isFinite(m00) || !Float.isFinite(m02)
+                        || !Float.isFinite(tx) || !Float.isFinite(ty) || !Float.isFinite(tz)) {
+                    continue;
+                }
+                if (m00 * m00 + m02 * m02 <= 1e-8f) {
+                    continue;
+                }
+                double wx = -(double) tx - ox;
+                double wy = -(double) tz - oz;
+                double wz = ((double) ty + oy) / 2.4494896f;
+                if (!Double.isFinite(wx) || !Double.isFinite(wy) || !Double.isFinite(wz)) {
+                    continue;
+                }
+                float yawRad = (float) Math.atan2(m02, m00);
+                if (!Float.isFinite(yawRad)) {
+                    continue;
+                }
+                next.putIfAbsent(c, new ShotContactsPz.DrawnPlacement(wx, wy, wz, yawRad));
+            }
+            drawnPlacements = next;
+            drawnPlacementsAtNs = System.nanoTime();
+        } catch (Throwable t) {
+            fail("drawnPlacements", t);
+        }
+    }
+
+    /** Latest main-frame rendered world placement for a drawn non-seated character, or null. */
+    public static ShotContactsPz.DrawnPlacement drawnPlacement(IsoGameCharacter character) {
+        if (character == null || !ViewpointBridge.viewActive()) {
+            return null;
+        }
+        long at = drawnPlacementsAtNs;
+        if (at == 0L || System.nanoTime() - at > 500_000_000L) {
+            return null;
+        }
+        return drawnPlacements.get(character);
     }
 
     /** Render thread: the records of a scene as the main pass draws them: the blended ones on 0.1.7, the captured ones on 0.1.6. */
@@ -444,6 +537,7 @@ public final class VpBlend {
     public static String stats() {
         return "status=" + status + " blended=" + ViewpointBridge.blended() + " heldAdded=" + heldAdded + " partsPlaced=" + partsPlaced
                 + " replays=" + replays + " reactionsKept=" + reactionsKept + " frame=" + frameNumber + " blend=" + frameBlend
+                + " drawnPlacements=" + drawnPlacements.size()
                 + " player=" + (IsoPlayer.getInstance() != null);
     }
 

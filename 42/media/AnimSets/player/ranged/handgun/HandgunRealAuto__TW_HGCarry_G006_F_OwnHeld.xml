@@ -8,7 +8,7 @@
 	<m_ConditionPriority>101</m_ConditionPriority>
 	<m_BlendOutTime>0.15</m_BlendOutTime>
 	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
-	<m_SpeedScale>10</m_SpeedScale>
+	<m_SpeedScale>15</m_SpeedScale>
 	<m_Scalar>verticalAimAngle</m_Scalar>
 	<m_Scalar2>recoilVarY</m_Scalar2>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
@@ -90,12 +90,12 @@
 	</m_Conditions>
 	<m_Events x_name="89ac3843-ef9c-5377-aec2-13ba61314524">
 		<m_EventName>SetVariable</m_EventName>
-		<m_TimePc>0.0001</m_TimePc>
+		<m_Time>Start</m_Time>
 		<m_ParameterValue>ZombieHitReaction=Shot</m_ParameterValue>
 	</m_Events>
 	<m_Events x_name="ebce3451-8821-5a5c-b0ad-68f678a838e8">
 		<m_EventName>AttackCollisionCheck</m_EventName>
-		<m_TimePc>0.001</m_TimePc>
+		<m_Time>Start</m_Time>
 		<m_ParameterValue>Shot</m_ParameterValue>
 	</m_Events>
 	<m_Events x_name="1ab2f54c-8774-56f8-9e4c-5bc28ab6654c">

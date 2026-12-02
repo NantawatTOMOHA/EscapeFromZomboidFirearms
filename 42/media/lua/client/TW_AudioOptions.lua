@@ -1,5 +1,4 @@
--- The mod options page "Audio" (W10, the player's item 20: "add a separate Audio tab with sliders for the
--- volume of gunshots, reloading, the bolt, loading magazines and so on"). One slider per sound class of the
+-- The mod options page "Audio". One slider per sound class of the
 -- mod, 0..200 percent, default 100 - the volume the mod has without this page.
 --
 -- The sliders only scale what this player hears: TW_Audio multiplies them into the GameSound volume of every

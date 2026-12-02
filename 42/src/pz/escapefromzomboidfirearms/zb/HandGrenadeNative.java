@@ -129,7 +129,7 @@ public final class HandGrenadeNative {
             if (ViewpointBridge.ready() && ViewpointBridge.perspective()) {
                 if (!ViewpointBridge.lookDirection(look)) return null;
                 // Camera.direction is the camera's back axis horizontally: (-cos yaw, sin pitch, -sin yaw) for a view
-                // along PZ (cos yaw, sin yaw) (ViewpointPass.eye and TWImpactFx.vpSightRay negate it too). W10 item 14
+                // along PZ (cos yaw, sin yaw) (ViewpointPass.eye and TWImpactFx.vpSightRay negate it too).
                 // QA: read as it was, every Viewpoint throw (and the flash's facing test) went behind the player.
                 dx=-look[0];dy=-look[2];dz=look[1];view=ViewpointBridge.state();
             } else {
@@ -157,7 +157,7 @@ public final class HandGrenadeNative {
         out.rawset("ox",ox);
         out.rawset("oy",oy);
         out.rawset("oz",f[2]+f[5]*x+f[8]*y+f[11]*z);
-        // W10 item 14: the throw's free flight follows the relief Viewpoint draws (TW/FlightRelief); none in isometric.
+        // The throw's free flight follows the relief Viewpoint draws (TW/FlightRelief); none in isometric.
         if (((Double)out.rawget("view"))!=0) {
             KahluaTable relief=GrenadeFlightPose.drawnRelief(ViewpointBridge.frameNow(),ox,oy,(Double)out.rawget("dx"),(Double)out.rawget("dy"));
             if (relief!=null) out.rawset("relief",relief);
@@ -205,13 +205,13 @@ public final class HandGrenadeNative {
     /** "live" owns fragments after admission; "native" means no custom mutation.
      * Shadow always leaves damage to the native blast. MP uses native server
      * damage until the optional dedicated adapter can observe the same bodies.
-     * W11 hostauth stage 3: on a server without the mod's Java the thrower's client flies its own grenade's fragments when
+     * On a server without the mod's Java the thrower's client flies its own grenade's fragments when
      * the server asks it (client authority, TW_ShotAuthority): ShotClientDamage reports each contact for the server to check.
      */
     /** Height of the fragments' origin above the point HandGrenades reports. A grenade at rest lies on the floor and
      * reports the floor's own height (its physics rests it at the level), and a fragment starting on the floor plane meets
      * that plane at t=0 in every direction (ShotContacts.Face is two-sided): no fragment of a resting grenade ever left
-     * the floor (W11 hostauth stand w11auth-11: fragments=70 contacts=70 applied=0, the ring on the thrower's client). The
+     * the floor (fragments=70 contacts=70 applied=0, the ring on the thrower's client). The
      * fragments start from the grenade's emit point instead, which in every frag grenade of the catalogue lies at least
      * this far from each face of its model's bounds (TW/Data/HandGrenades emitPoint against
      * assets/hand_grenades_build.json bounds: VOG-17 0.0123 m, V40 0.0126, VOG-25 0.0129, RGN 0.0181, RGO 0.0187,

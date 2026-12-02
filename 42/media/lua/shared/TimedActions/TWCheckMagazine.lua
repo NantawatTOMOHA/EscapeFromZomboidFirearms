@@ -1,4 +1,4 @@
--- Magazine check, as Tarkov's "check ammo" (user 2026-10-16): the character pulls the magazine,
+-- Magazine check, as Tarkov's "check ammo": the character pulls the magazine,
 -- looks at it and seats it again (anim variable TWMagCheck: the class's check node, Tarkov
 -- <weapon>_check_N / glock_mag_check_N), then says how full it is. As in Tarkov the estimate is
 -- coarse until the skill is high: below EXACT_LEVEL of Reloading - empty, almost empty, about
@@ -6,7 +6,7 @@
 -- The check ends on the node's TWMagCheckDone event; the server emulates it after CHECK_MS, and a
 -- client without the node (an old cache) finishes after the same time.
 require 'TimedActions/ISBaseTimedAction'
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 
 TWCheckMagazine = ISBaseTimedAction:derive('TWCheckMagazine')
 
@@ -23,7 +23,7 @@ function TWCheckMagazine:start()
         return
     end
     self:setAnimVariable('WeaponReloadType', tostring(self.gun:getWeaponReloadType()))
-    -- W8 animopt (the user's item 9): with this view's option on the vanilla reload clip plays: no check node and no
+    -- With this view's option on the vanilla reload clip plays: no check node and no
     -- hand-model change of ours (the TWGripOwned gate already hides the node; this is the direct switch).
     if Anim.poses(self.character) then
         self:setAnimVariable('TWMagCheck', true)

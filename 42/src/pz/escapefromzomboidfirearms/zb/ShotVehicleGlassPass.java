@@ -23,7 +23,7 @@ import zombie.vehicles.BaseVehicle;
 import zombie.vehicles.VehiclePart;
 
 /**
- * W10 glasspass (item 1, the player's decision of 27.10.2026: "let it fly on"). PZ's own ranged shot - isometric with
+ * Glasspass. PZ's own ranged shot - isometric with
  * the mod's ballistics off, and every shot on a Host server - flies on through vehicle glass. Client JAR; it acts where
  * PZ builds the hit list (SP, an MP client), never on a server and never for a shot the mod's owner path claimed.
  *

@@ -80,7 +80,7 @@ end
 local function packet(s)
     return {id=s.id,tpl=s.tpl,x=s.x,y=s.y,z=s.z,baseZ=s.baseZ,elapsed=s.elapsed,phase=s.phase,seed=s.seed,
         weak=s.weak,vx=s.vx,vy=s.vy,vz=s.vz,smokeElapsed=s.smokeElapsed or 0,
-        -- Bug wave 324 (24.10.2026, item 4): come to rest - the client draws the grenade lying on the floor.
+        -- Come to rest - the client draws the grenade lying on the floor.
         rest=s.rest==true}
 end
 local function shooter(s)
@@ -189,7 +189,7 @@ function M.detonate(s)
             owned=ok and status=='live'
             s.fragmentOwner=ok and status or 'native'
         end
-        -- W11 hostauth stage 3: a server without the mod's Java asks the thrower's client to fly the fragments and checks
+        -- A server without the mod's Java asks the thrower's client to fly the fragments and checks
         -- them (TW_ShotAuthority); a thrower who is gone or holds no client authority leaves PZ's blast alone.
         local A=isServer and isServer() and not owned and rawget(_G,'TWShotAuthority')
         if A and A.grenade then
@@ -279,7 +279,7 @@ end
 M.broadcast=broadcast
 if Events then
     -- Only a server acts here (single player and clients returned at once): elsewhere the handler is not
-    -- registered at all, as the game called it for every zombie on every update (performance pass 23.10.2026).
+    -- registered at all, as the game called it for every zombie on every update.
     if Events.OnZombieUpdate and isServer and isServer() then Events.OnZombieUpdate.Add(function(zombie)
         if M.smokeCount==0 or not Smoke.visionEnabled() or not (isServer and isServer()) then return end
         -- The dedicated companion supplies the exact native TestVision hook.

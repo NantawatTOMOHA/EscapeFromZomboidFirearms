@@ -3,7 +3,7 @@ package pz.escapefromzomboidfirearms.zb;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 
-/** QA measurements of the performance pass (23.10.2026): read only when asked, nothing runs on its own. */
+/** QA measurements of the performance pass: read only when asked, nothing runs on its own. */
 public final class PerfCounters {
     private PerfCounters() { }
 

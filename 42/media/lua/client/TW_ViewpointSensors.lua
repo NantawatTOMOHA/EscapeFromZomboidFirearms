@@ -2,7 +2,7 @@
 -- Viewpoint shows the world: the night vision or thermal scope channel aimed through
 -- (its image values are TW/OpticView's javaView of the mode, the very values of the
 -- isometric image; every scope, including 1x, uses its own PIP - or, in the camera zoom of the
--- option ScopePicture (W10 nopip2), the zoomed frame inside the eyepiece), the head device (the game's
+-- option ScopePicture, the zoomed frame inside the eyepiece), the head device (the game's
 -- night vision goggles or Night Vision Framework, shown as a Tarkov device of
 -- TW/HeadVision with its eyepiece mask) and whether the viewer sees infrared.
 -- Outside Viewpoint's view, or without the Java part, nothing is sent: the isometric

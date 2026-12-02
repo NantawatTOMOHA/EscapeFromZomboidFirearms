@@ -122,7 +122,7 @@ public final class ReloadMagazineVisual {
     }
 
     /**
-     * W10 maghandmp: another player's weapon during its action, as this client draws it. B42 sends the action's hand
+     * Another player's weapon during its action, as this client draws it. B42 sends the action's hand
      * models by name (PlayerActionsState.setParams: the item's getStaticModel()) and the observer rebuilds them by name
      * (NetworkCharacterAI.setOverride -> forceNullOverride, overridePrimaryHandModel -> ModelManager
      * .DoCharacterModelEquipped: addStatic(slot, name, Bip01_Prop1)). The equipped path adds the weapon's part models
@@ -256,6 +256,10 @@ public final class ReloadMagazineVisual {
     /** ... and has built them: the part models in the same frame (TW_ReloadVisual's tick keeps them to the list). */
     public static void handsBuilt(Object o) {
         if (o instanceof zombie.characters.IsoPlayer c && c.overridePrimaryHandModel != null && ours(c)) remoteParts(c);
+        if (o instanceof IsoGameCharacter c) {
+            MovingWeaponParts.handsBuilt(c);
+            RoundReloadProp.handsBuilt(c);
+        }
     }
 
     @Patch(className = "zombie.core.skinnedmodel.ModelManager", methodName = "Reset")

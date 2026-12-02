@@ -1,4 +1,4 @@
--- W11 range (player items 1 and 8, 28.10.2026): sandbox multipliers of the reach of PZ's own firearm path.
+-- Sandbox multipliers of the reach of PZ's own firearm path.
 --
 -- With the mod's ballistics off (IsometricBallistics off in single player, or a server that does not run the
 -- mod's ballistics) the shot is PZ's own, and that path is limited by HandWeapon.getMaxRange(): the target
@@ -47,7 +47,7 @@ function M.value(id)
     return clamp(v,row.min,row.max)
 end
 
--- The generated default of one range option (for the mod's firearms the W10 reach, for every other one 1).
+-- The generated default of one range option (for the mod's firearms the increased reach, for every other one 1).
 function M.defaultOf(id)
     local row=id=='FirearmRange' and RANGE.mod or id=='AllFirearmsRange' and RANGE.all or nil
     return row and row.default or nil
@@ -60,7 +60,7 @@ function M.scriptReach(classValue,multiplier)
 end
 
 -- The same reach for the mod's runtime stat layer: the class reach times the option, then the assembly's
--- velocity as before W11 (TW/Core.pzStats), never accumulated.
+-- base velocity (TW/Core.pzStats), never accumulated.
 function M.modReach(classValue,velocityDelta)
     local m=M.value('FirearmRange') or 1
     local d=clamp(velocityDelta or 0,-40,40)
@@ -206,7 +206,7 @@ local function eachPlayer(fn)
         -- the ones AntiCheatHitWeapon reads (remote players do not dispatch OnPlayerUpdate there).
         -- Not before OnServerStarted: the world's sandbox pass runs while the server has no network yet
         -- (GameServer.udpEngine is null), getOnlinePlayers throws there and a -debug server pauses on it;
-        -- no player is connected before that anyway (W11 coordinator, found by hostauth's MP stands).
+        -- no player is connected before that anyway (coordinator, found by hostauth's MP stands).
         if not M.serverStarted then return end
         local list=getOnlinePlayers and getOnlinePlayers() or nil
         if list then
@@ -286,7 +286,7 @@ if type(Events)=='table' then
             local second=player.getSecondaryHandItem and player:getSecondaryHandItem() or nil
             if second then M.applyWeapon(player,second) end
         end)
-        -- The item just equipped (player report of 03.11.2026, frame drops while shooting: an equip walked every bag of
+        -- The item just equipped (frame drops while shooting: an equip walked every bag of
         -- every local player, and Gunworks re-equipped around each shot; another player's equip on a client ran it too).
         -- The rest of the inventory is the periodic pass's (tick).
         local function equipped(player,item)

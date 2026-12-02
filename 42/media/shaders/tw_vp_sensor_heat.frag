@@ -17,7 +17,7 @@
 //   3 vehicle      a heat volume of the vehicle's box with VehicleHeat's field
 //                  (tw_heat_vehicle) on the visible surface inside it;
 //   4 veil         a glow's out-of-focus share at a thermal scope's objective
-//                  (FB5): its halo into green only, added up (VpHeat draws the
+//                 its halo into green only, added up (VpHeat draws the
 //                  run with GL_FUNC_ADD and a green colour mask).
 // Scene space: x, z horizontal, y up, units of metres (Viewpoint's scene).
 

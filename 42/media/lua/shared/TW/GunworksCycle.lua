@@ -1,5 +1,4 @@
--- Player reports of 03.11.2026: "FPS drop when shooting: when shooting guns in multiplayer it causes peoples games to
--- drop to 1 fps and then back to normal", and the frequent "the mod freezes while shooting".
+-- And the frequent "the mod freezes while shooting".
 --
 -- Gunworks (SWMG, a dependency) re-equips the weapon in the hands around every shot of a chambered firearm. Its hooks of
 -- ISReloadWeaponAction.canShoot (each attack) and onShoot (OnWeaponSwingHitPoint, also on a dedicated server) call
@@ -26,11 +25,39 @@ TWGunworksCycle=M
 
 local PREFIX='EscapeFromZomboidFirearms.'
 
--- True when lockActionOpen would only re-equip a mod weapon (parts: Gunworks' WeaponsWithAnimatedParts).
-function M.skip(weapon,parts)
-    if not M.enabled or not weapon or not weapon.getFullType then return false end
+local function usesOwnAnimation(weapon,parts)
+    if not weapon or not weapon.getFullType then return false end
     local full=weapon:getFullType()
     return full~=nil and string.sub(full,1,#PREFIX)==PREFIX and not (parts and parts[full])
+end
+
+-- True when lockActionOpen would only re-equip a mod weapon (parts: Gunworks' WeaponsWithAnimatedParts).
+function M.skip(weapon,parts)
+    return M.enabled and usesOwnAnimation(weapon,parts)
+end
+
+function M.installTriggerRecovery()
+    if M.triggerRecoveryInstalled then return end
+    local ok,animations=pcall(require,'WeaponSystems/Utils/Animations')
+    if not ok or type(animations)~='table' or type(animations.WeaponsWithAnimatedParts)~='table' then return end
+    local action=ISReloadWeaponAction
+    local canShoot=action and action.canShoot
+    if type(canShoot)~='function' then return end
+
+    action.canShoot=function(player,weapon,...)
+        local allowed=canShoot(player,weapon,...)
+        if allowed or not weapon or not weapon.getModData then return allowed end
+
+        local data=weapon:getModData()
+        local parts=animations.WeaponsWithAnimatedParts
+        -- The flag outlives the registration in a save. Leave supported bolts and other trigger checks to Gunworks.
+        if data.gunworksBoltOpen==true and type(parts)=='table' and usesOwnAnimation(weapon,parts) then
+            data.gunworksBoltOpen=nil
+            return canShoot(player,weapon,...)
+        end
+        return allowed
+    end
+    M.triggerRecoveryInstalled=true
 end
 
 function M.install()

@@ -13,14 +13,13 @@ local frequency=options:addComboBox('ScopePipFrequency',getText('UI_TW_ScopePipF
 frequency:addItem(getText('UI_TW_ScopePipEveryFrame'),true)
 frequency:addItem(getText('UI_TW_ScopePipAlternate'))
 frequency:addItem(getText('UI_TW_ScopePipEveryFourth'))
--- W10 item 11 (27.10.2026, the player: "add a way to turn PIP off and make a plain zoom of the whole camera, as in other
--- games, for performance"): 1 - the picture in the eyepiece, a second world render (as before, the default); 2 - the
+-- 1 - the picture in the eyepiece, a second world render (as before, the default); 2 - the
 -- camera zoom: no second render, the main camera narrows by the sight's magnification and the eyepiece with its reticle
 -- is drawn over it (ScopePipZoom.java); 3 - the same with the sight's own field across the eyepiece (the coordinator's
 -- variant C: a stronger zoom, every reticle mark matches the world). Magnifying optics and variable ones at their 1x;
--- collimators, irons and fixed 1x optics keep their glass. W10 nopip2 (the rest of the class): night vision and thermal
+-- collimators, irons and fixed 1x optics keep their glass. nopip2 (the rest of the class): night vision and thermal
 -- sights - every mode, their 1x screens too - zoom as well, their device's image drawn over the zoomed frame inside the
--- eyepiece by the same sensor stage (VpSensor), so no value 2 or 3 renders the world twice. 30.10.2026 (the player, with
+-- eyepiece by the same sensor stage (VpSensor), so no value 2 or 3 renders the world twice.  (the player, with
 -- a Tarkov and a S.T.A.L.K.E.R. frame): 2 keeps the eyepiece where the scope is, the zoomed world round its housing;
 -- 3 puts the eyepiece across the screen, black round it.
 local picture=options:addComboBox('ScopePicture',getText('UI_TW_ScopePicture'),getText('UI_TW_ScopePicture_tooltip'))
@@ -28,7 +27,7 @@ picture:addItem(getText('UI_TW_ScopePicturePip'),true)
 picture:addItem(getText('UI_TW_ScopePictureZoom'))
 picture:addItem(getText('UI_TW_ScopePictureField'))
 
-local P={frontCamera=true} -- QA (FB8 item 1, A/B): false keeps the eyepiece camera of every sight, as before
+local P={frontCamera=true} -- QA (A/B): false keeps the eyepiece camera of every sight, as before
 TWScopePip=P
 local function cross(a,b) return {a[2]*b[3]-a[3]*b[2],a[3]*b[1]-a[1]*b[3],a[1]*b[2]-a[2]*b[1]} end
 local function dot(a,b) return a[1]*b[1]+a[2]*b[2]+a[3]*b[3] end
@@ -100,11 +99,11 @@ function P.geometry(view,key,tree)
         mask={};for _,p in ipairs(boundary) do mask[#mask+1]=point(p) end
     end
     local objective=lens.objective
-    -- FB7 item 5 (22.10.2026: through the scope the mount and the RMR on it showed where the tube goes on): the
+    -- (through the scope the mount and the RMR on it showed where the tube goes on): the
     -- picture's camera stands on the eyepiece, so everything along the tube ahead of it - its own mount, a top
     -- sight, an offset adapter - was in the scope picture. The front of the active sight's box along the line of
     -- sight is its objective end: the scope picture starts there (Java: near plane at that depth), the barrel and
-    -- front sight ahead of the objective stay in it (FB4 item 15).
+    -- front sight ahead of the objective stay in it.
     local front
     local b=C.data.items[view.tpl] and C.data.items[view.tpl].bounds
     if b then
@@ -117,7 +116,7 @@ function P.geometry(view,key,tree)
         end
         if depth and depth>0 then front=offset(ocular.center,forward,depth) end
     end
-    -- FB4 (item 15): the own weapon stays in the picture as Tarkov's optic camera sees it; only the sight itself,
+    -- The own weapon stays in the picture as Tarkov's optic camera sees it; only the sight itself,
     -- its subtree and the mounts carrying it (the tube and rings round the camera) are kept out.
     local hide={}
     for path,tpl in pairs(view.path~='' and tree or {}) do
@@ -131,10 +130,10 @@ function P.geometry(view,key,tree)
         hide[#hide+1]=tpl
         at=parent
     end
-    -- FB8 item 1 (22.10.2026, "parts of the mount are still visible in the sight"): a near plane at the front end cuts
+    -- A near plane at the front end cuts
     -- what crosses it (at 1x the handguard below the line of sight showed its inside). An optical sight's picture is
     -- formed at its objective, so its camera stands at the front end on its axis; nothing of the weapon lies between.
-    -- Thermal and night sensors keep the eyepiece camera (their veil of near glows is measured from it, FB5).
+    -- Thermal and night sensors keep the eyepiece camera (their veil of near glows is measured from it).
     local cameraPoint,cameraSource=objective and objective.center or ocular.center,objective and 'objective' or 'ocular'
     if P.frontCamera and front and not objective and view.kind=='optic' then cameraPoint,cameraSource=front,'front' end
     return {kind=view.kind,magnification=view.magnification,fov=view.fov,
@@ -150,9 +149,9 @@ function P.geometry(view,key,tree)
         eye=point(eye),forward=direction(forward),up=direction(up),hide=hide}
 end
 
--- W10 item 11 + W11 nopipzoom: the option's mode, and the channels the camera zoom shows: every optical mode, its 1x
--- too (30.10.2026, the player: on the 3D SightGlass a 1x optic - fixed 1x modes, variable ones at 1x - showed its
--- opaque tube with the reticle on it, as the main image has no picture in the lens); nopip2: every NV/thermal mode.
+-- The option's mode, and the channels the camera zoom shows: every optical mode, its 1x
+-- too (on the 3D SightGlass a 1x optic - fixed 1x modes, variable ones at 1x - showed its
+-- opaque tube with the reticle on it, as the main image has no picture in the lens); It also covers every NV and thermal mode.
 -- Collimators and irons keep their glass.
 function P.zoomMode() return options:getOption('ScopePicture'):getValue()>=2 end
 function P.fieldMode() return options:getOption('ScopePicture'):getValue()==3 end
@@ -162,10 +161,10 @@ function P.zoomed(view)
     return type(view.magnification)=='number'
 end
 
--- W13: only the local, weapon-space geometry is memoized. The Java setters and Sight.current still run every
+-- Only the local, weapon-space geometry is memoized. The Java setters and Sight.current still run every
 -- frame. R.view's fifth value confirms an immutable parts snapshot; a fresh read always builds fresh geometry.
 -- Source profiles are immutable loaded data. Copy both matrices: a caller changing one in place must invalidate.
-P.memoOff=false -- QA A/B: fresh geometry and part reads, as before W13.
+P.memoOff=false -- QA A/B: fresh geometry and part reads, as before this change.
 local geometryFields={'weapon','path','tpl','channel','mode','kind','fov','magnification','brightness','profile','modeProfile'}
 local function copyFrame(m)
     if not m then return nil end

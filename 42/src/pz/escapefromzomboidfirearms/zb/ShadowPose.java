@@ -20,8 +20,7 @@ import zombie.core.skinnedmodel.model.ModelSlotRenderData;
 import zombie.core.skinnedmodel.model.SkinningData;
 
 /**
- * FB7 item 1 (22.10.2026, user's report: "the shadow of the character in Viewpoint's first person looks strange, in
- * third person it becomes normal"). Viewpoint captures the local player once per frame (ModelCapture.capture): the
+ * Item 1. Viewpoint captures the local player once per frame (ModelCapture.capture): the
  * skinned entries get a colour and a shadow palette built from the same skin transforms, the rigid weapon and its parts
  * one matrix for both passes. Our first-person pose layer (FpPose) holds the weapon at the eye with Tarkov's first-person
  * arms, made for the camera: cast on the ground, that pose showed a hand at the head and the muzzle down, or the arms
@@ -74,7 +73,7 @@ public final class ShadowPose {
         {"viewpoint.render.ModelDraws", "OUTLINE_BEHIND", "I", "static"},
         {"viewpoint.render.ModelDraws", "TARGET", "I", "static"},
     };
-    /** QA A/B: false leaves the first-person pose in the shadow (the behaviour before FB7). */
+    /** QA A/B: false leaves the first-person pose in the shadow (the behaviour before this change). */
     public static volatile boolean enabled = true;
     /** A bone counts as moved by the layer above this difference of its matrix entries. */
     static final double MOVED = 1e-6;
@@ -120,7 +119,7 @@ public final class ShadowPose {
     /** A String, or the last capture's measurements (Measured), turned into text only when QA reads info(). */
     private static volatile Object last = "none";
 
-    /** Performance pass 23.10.2026: the last capture's QA values; their String.format ran every first-person frame. */
+    /** The last capture's QA values; their String.format ran every first-person frame. */
     private record Measured(int skinned, int rigid, int copies, int moved, double handDev, double rootDev, double rootFp,
                             boolean colourKept) {
         @Override public String toString() {
@@ -218,7 +217,7 @@ public final class ShadowPose {
         openDraws = null;
         openStart = -1;
         openCharacter = null;
-        if (AnimOptOut.blocksLocalView()) return; // W8 animopt: no first-person pose, so no shadow of it
+        if (AnimOptOut.blocksLocalView()) return; // No first-person pose, so no shadow of it
         if (!enabled || !(character instanceof IsoPlayer p) || !p.isLocalPlayer() || p.getPlayerNum() != 0
                 || ViewpointBridge.state() != 1 || !detect()) return;
         try {
@@ -267,7 +266,7 @@ public final class ShadowPose {
     }
 
     /**
-     * W11 snow (29.10.2026, user item 7): when EscapeFromZomboidFirearms is listed before ImmersiveSnowViewpoint in
+     * When EscapeFromZomboidFirearms is listed before ImmersiveSnowViewpoint in
      * mods/default.txt, ShadowPose.Capture.exit runs before isnowvp.Patch_ModelCapture.exit. CharacterShells.exit checks
      * models.count() - start == slotData.modelData.size() and returns early if ShadowPose has already appended its
      * shadow-only copies. Invoking isnowvp.Hooks.captureExit here runs CharacterShells.exit while the record count
@@ -345,7 +344,7 @@ public final class ShadowPose {
         int[] sp = (int[]) shadowPalette.get(draws);
         int[] cp = (int[]) palette.get(draws);
         double[] a = null, aInv = null;
-        // Performance pass 23.10.2026: A * D_k * A^-1 depends on the bone only (A is the capture's one adjustment), so it
+        // A * D_k * A^-1 depends on the bone only (A is the capture's one adjustment), so it
         // is made once per bone and shared by every skinned entry and the rigid copies - the same products as before.
         double[][] conjugate = new double[d.n][];
         int skinned = 0, rigid = 0, copies = 0;

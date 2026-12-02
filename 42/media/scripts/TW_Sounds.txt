@@ -1030,6 +1030,177 @@ module Base
         }
     }
 
+    sound TW_AK308_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_AK308_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_AK308_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_AK308_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_AK308_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_AK308_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_AK308_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_AK308_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_1.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_2.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_3.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_4.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_5.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_6.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_7.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_AK308_ShootSD_8.wav,
+            distanceMax = 500,
+        }
+    }
+
+    sound TW_AK308_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_AK308_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_AK50_DryFire
     {
         category = Item,
@@ -5919,6 +6090,197 @@ module Base
         }
     }
 
+    sound TW_HK416A5RAL_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_HK416A5RAL_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_HK416A5RAL_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_MagIn_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_MagIn_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_MagIn_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_HK416A5RAL_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_MagOut_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_MagOut_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_MagOut_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_HK416A5RAL_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_HK416A5RAL_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_HK416A5RAL_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_HK416A5RAL_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_1.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_2.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_3.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_4.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_5.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_6.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_7.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_ShootSD_8.wav,
+            distanceMax = 600,
+        }
+    }
+
+    sound TW_HK416A5RAL_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_HK416A5RAL_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_HK416A5_DryFire
     {
         category = Item,
@@ -6353,6 +6715,489 @@ module Base
         clip
         {
             file = media/sound/TW/TW_KS23M_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M110_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M110_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M110_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M110_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M110_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M110_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M110_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M110_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M110_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M110_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M110_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M110_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M110_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_M110_Shoot.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_M110_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_M110_ShootSD.wav,
+            distanceMax = 500,
+        }
+    }
+
+    sound TW_M110_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M110_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M16A1_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M16A1_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M16A1_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_MagIn_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_MagIn_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_MagIn_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A1_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_MagOut_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_MagOut_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_MagOut_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A1_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A1_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A1_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_M16A1_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_1.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_2.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_3.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_4.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_5.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_6.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_7.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_ShootSD_8.wav,
+            distanceMax = 600,
+        }
+    }
+
+    sound TW_M16A1_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A1_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M16A2_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M16A2_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_M16A2_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_MagIn_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_MagIn_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_MagIn_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A2_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_MagOut_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_MagOut_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_MagOut_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A2_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A2_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_M16A2_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_M16A2_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_1.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_2.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_3.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_4.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_5.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_6.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_7.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_ShootSD_8.wav,
+            distanceMax = 600,
+        }
+    }
+
+    sound TW_M16A2_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_M16A2_Unequip.wav,
             distanceMax = 20,
         }
     }
@@ -10739,6 +11584,182 @@ module Base
         }
     }
 
+    sound TW_MXLR_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_MXLR_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_MXLR_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagIn_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagIn_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagIn_3.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagIn_4.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagIn_5.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_MXLR_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_MXLR_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_3.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_4.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_5.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_6.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_7.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_MagRelease_8.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_MXLR_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_MXLR_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_MXLR_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_ShootSD.wav,
+            distanceMax = 330,
+        }
+    }
+
+    sound TW_MXLR_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MXLR_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_MagLoad_127x33
     {
         category = Item,
@@ -11354,6 +12375,47 @@ module Base
         }
     }
 
+    sound TW_MagLoad_58x42
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_58x42_1.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_58x42_2.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_58x42_3.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_58x42_4.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_58x42_5.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_58x42_6.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_58x42_7.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_MagLoad_68x51
     {
         category = Item,
@@ -11514,6 +12576,47 @@ module Base
         clip
         {
             file = media/sound/TW/TW_MagLoad_762x54R_7.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_MagLoad_93x64
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_93x64_1.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_93x64_2.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_93x64_3.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_93x64_4.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_93x64_5.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_93x64_6.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagLoad_93x64_7.wav,
             distanceMax = 20,
         }
     }
@@ -12389,6 +13492,47 @@ module Base
         }
     }
 
+    sound TW_MagUnload_58x42
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_58x42_1.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_58x42_2.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_58x42_3.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_58x42_4.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_58x42_5.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_58x42_6.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_58x42_7.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_MagUnload_68x51
     {
         category = Item,
@@ -12553,6 +13697,47 @@ module Base
         }
     }
 
+    sound TW_MagUnload_93x64
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_93x64_1.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_93x64_2.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_93x64_3.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_93x64_4.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_93x64_5.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_93x64_6.wav,
+            distanceMax = 20,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_MagUnload_93x64_7.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_MagUnload_9mm
     {
         category = Item,
@@ -12713,6 +13898,348 @@ module Base
         clip
         {
             file = media/sound/TW/TW_MagUnload_9x39_7.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_NL545DI_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_NL545DI_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_NL545DI_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545DI_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545DI_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545DI_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545DI_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_NL545DI_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_1.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_2.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_3.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_4.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_5.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_6.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_7.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_ShootSD_8.wav,
+            distanceMax = 600,
+        }
+    }
+
+    sound TW_NL545DI_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545DI_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_NL545_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_NL545_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_NL545_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_NL545_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_NL545_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_1.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_2.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_3.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_4.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_5.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_6.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_7.wav,
+            distanceMax = 600,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_NL545_ShootSD_8.wav,
+            distanceMax = 600,
+        }
+    }
+
+    sound TW_NL545_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_NL545_Unequip.wav,
             distanceMax = 20,
         }
     }
@@ -12940,6 +14467,177 @@ module Base
         clip
         {
             file = media/sound/TW/TW_P226R_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_P90DRAGON_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_P90DRAGON_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_P90DRAGON_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_P90DRAGON_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_P90DRAGON_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_P90DRAGON_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_P90DRAGON_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_P90DRAGON_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_1.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_2.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_3.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_4.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_5.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_6.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_7.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_ShootSD_8.wav,
+            distanceMax = 500,
+        }
+    }
+
+    sound TW_P90DRAGON_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_P90DRAGON_Unequip.wav,
             distanceMax = 20,
         }
     }
@@ -13268,6 +14966,53 @@ module Base
         }
     }
 
+    sound TW_PKM_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKM_ShootSD_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
     sound TW_PKM_Unequip
     {
         category = Item,
@@ -13397,6 +15142,53 @@ module Base
         clip
         {
             file = media/sound/TW/TW_PKP_Shoot.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_PKP_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_PKP_ShootSD_8.wav,
             distanceMax = 1000,
         }
     }
@@ -14022,6 +15814,197 @@ module Base
         clip
         {
             file = media/sound/TW/TW_PartDetach.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_QBZ191_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_QBZ191_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_QBZ191_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_MagIn_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_MagIn_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_MagIn_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_QBZ191_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_MagOut_1.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_MagOut_2.wav,
+            distanceMax = 30,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_MagOut_3.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_QBZ191_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_QBZ191_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_QBZ191_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_QBZ191_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_1.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_2.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_3.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_4.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_5.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_6.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_7.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_ShootSD_8.wav,
+            distanceMax = 500,
+        }
+    }
+
+    sound TW_QBZ191_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_QBZ191_Unequip.wav,
             distanceMax = 20,
         }
     }
@@ -15023,6 +17006,177 @@ module Base
         clip
         {
             file = media/sound/TW/TW_SA58_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_1.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_2.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_3.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_4.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_5.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_6.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_7.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_ShootSD_8.wav,
+            distanceMax = 500,
+        }
+    }
+
+    sound TW_SAIGA12CHAMP_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_SAIGA12CHAMP_Unequip.wav,
             distanceMax = 20,
         }
     }
@@ -16714,6 +18868,127 @@ module Base
         }
     }
 
+    sound TW_TKPD_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_TKPD_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_TKPD_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TKPD_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TKPD_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TKPD_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TKPD_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_TKPD_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_ShootSD.wav,
+            distanceMax = 160,
+        }
+    }
+
+    sound TW_TKPD_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TKPD_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_TOZ106_DryFire
     {
         category = Item,
@@ -17272,6 +19547,177 @@ module Base
         }
     }
 
+    sound TW_TYPE20_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_TYPE20_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_TYPE20_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TYPE20_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TYPE20_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TYPE20_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_TYPE20_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_TYPE20_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_1.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_2.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_3.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_4.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_5.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_6.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_7.wav,
+            distanceMax = 500,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_ShootSD_8.wav,
+            distanceMax = 500,
+        }
+    }
+
+    sound TW_TYPE20_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_TYPE20_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
     sound TW_UMP45_DryFire
     {
         category = Item,
@@ -17773,6 +20219,177 @@ module Base
         clip
         {
             file = media/sound/TW/TW_UZI_Unequip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_VALMOD4_DryFire
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_DryFire.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_VALMOD4_Equip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Equip.wav,
+            distanceMax = 20,
+        }
+    }
+
+    sound TW_VALMOD4_MagIn
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_MagIn.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_VALMOD4_MagOut
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_MagOut.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_VALMOD4_MagRelease
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_MagRelease.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_VALMOD4_Rack
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Rack.wav,
+            distanceMax = 30,
+        }
+    }
+
+    sound TW_VALMOD4_Shoot
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Shoot_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_VALMOD4_ShootSD
+    {
+        category = Item,
+        is3D = true,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_1.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_2.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_3.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_4.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_5.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_6.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_7.wav,
+            distanceMax = 1000,
+        }
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_ShootSD_8.wav,
+            distanceMax = 1000,
+        }
+    }
+
+    sound TW_VALMOD4_Unequip
+    {
+        category = Item,
+        is3D = true,
+        clip
+        {
+            file = media/sound/TW/TW_VALMOD4_Unequip.wav,
             distanceMax = 20,
         }
     }

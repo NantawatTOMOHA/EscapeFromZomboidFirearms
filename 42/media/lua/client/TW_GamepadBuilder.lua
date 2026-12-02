@@ -58,7 +58,8 @@ local function accept(window)
     window:applyCandidate()
 end
 local function run(window,id)
-    if id=='GamepadBuilderAccept' then accept(window)
+    if window.modal and window.modal.presetInput then window.modal:presetInput(id)
+    elseif id=='GamepadBuilderAccept' then accept(window)
     elseif id=='GamepadBuilderBack' then
         if window.grid:getIsVisible() then window.grid:close() else window:close() end
     elseif id=='GamepadBuilderRemove' then window:removeSelected()
@@ -73,6 +74,7 @@ end
 function B.press(controller,value,player)
     local window=windowFor(player)
     if not window then return false end
+    if value==JoypadButton.Start and window:resumeGame() then return true end
     for _,def in ipairs(G.actions) do
         if def.context=='builder' and value==JoypadButton[G.BUTTONS[bound(def).primary].enum] and modifierDown(def,controller) then
             run(window,def.id)

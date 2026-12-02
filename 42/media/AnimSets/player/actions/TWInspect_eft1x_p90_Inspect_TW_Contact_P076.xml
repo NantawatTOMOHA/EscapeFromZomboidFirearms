@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="100c3f67-c264-587e-aba8-b1947f69c2a5">
+	<m_Name>TWInspect_eft1x_p90_Inspect_TW_Contact_P076</m_Name>
+	<m_AnimName>TWInspect_eft1x_p90_Inspect_TW_Contact_P076</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:p90:Inspect</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P076</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>false</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="31308801-0142-5eb1-9767-6fa08829401f"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.058472</m_TimePc><m_ParameterValue>eft1x:p90:Inspect|1|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="c55769d6-8ac3-5478-b91a-32815ca73c22"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.36725</m_TimePc><m_ParameterValue>eft1x:p90:Inspect|2|SndGunFlip</m_ParameterValue></m_Events>
+	<m_Events x_name="39e54428-9140-515a-ad3f-21760c0c612e"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.417697</m_TimePc><m_ParameterValue>eft1x:p90:Inspect|3|SndHandOnHard</m_ParameterValue></m_Events>
+	<m_Events x_name="75d0061d-005e-5e3c-8a0d-6dc2dd3473f7"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.773422</m_TimePc><m_ParameterValue>eft1x:p90:Inspect|4|SndHandOn</m_ParameterValue></m_Events>
+	<m_Events x_name="28a5b2e2-3c98-5aa3-a8f2-8d981c411d07"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:p90:Inspect</m_ParameterValue></m_Events>
+</animNode>

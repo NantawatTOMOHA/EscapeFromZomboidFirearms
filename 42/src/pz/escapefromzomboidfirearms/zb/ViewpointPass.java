@@ -179,12 +179,8 @@ public final class ViewpointPass {
      * state of that frame was handed over by the main thread: the batch is final.
      */
     public static void afterWeather() {
-        // FB3 item 4: the defocus of the own weapon and hands first, our effects of the frame over it
+        // The defocus of the own weapon and hands first, our effects of the frame over it
         SeeThrough.afterWeather();
-        try {
-            TpAimDot.afterWeather();
-        } catch (Throwable ignored) {
-        }
         if (!hdrEnabled || !ViewpointBridge.ready() || VpShaderPackCompat.isIrisDrawn()) {
             return;
         }
@@ -320,9 +316,8 @@ public final class ViewpointPass {
     /**
      * A strip is a straight line in PZ space (a laser beam): Viewpoint's relief lift (Batch.scene)
      * at its two ends only, linear between them by the distance along it. Lifted point by point, a
-     * long beam followed the far relief and bent like a hook (FB4-A, user report 19.10.2026,
-     * item 16); now it stays straight and still ends on its lifted spot. Two points are untouched.
-     * Performance pass 23.10.2026: the distances along the beam in a scratch (main thread: strip, the lights' QA).
+     * long beam followed the far relief and bent like a hook; now it stays straight and still ends on its lifted spot. Two points are untouched.
+     * The distances along the beam in a scratch (main thread: strip, the lights' QA).
      */
     static void straighten(Batch bt, double[] xyza, int n, float[] pts) {
         if (n < 3) {
@@ -352,6 +347,11 @@ public final class ViewpointPass {
      */
     public static boolean sprite(double x, double y, double z, float radius, float minPx, float r, float g, float b, float a,
                                  String texture, int blend, float soft, float bias) {
+        return sprite(x, y, z, radius, minPx, r, g, b, a, texture, blend, soft, bias, null);
+    }
+
+    static boolean sprite(double x, double y, double z, float radius, float minPx, float r, float g, float b, float a,
+                          String texture, int blend, float soft, float bias, Object nativeLightRequest) {
         Batch bt = open;
         if (bt == null) {
             dropped++;
@@ -362,6 +362,7 @@ public final class ViewpointPass {
         s.radius = radius;
         s.minPx = minPx;
         s.bias = bias;
+        s.nativeLightRequest = nativeLightRequest;
         s.texture = texture(texture);
         s.mode = s.texture == null ? MODE_PLAIN : MODE_TEXTURE;
         colour(s, r, g, b, a, blend, soft);
@@ -370,6 +371,11 @@ public final class ViewpointPass {
 
     /** An oriented world quad: 4 corners (x, y, z levels) in order around it, UVs (0,0) (1,0) (1,1) (0,1), an alpha per corner. */
     public static boolean quad(double[] corners, float r, float g, float b, float[] alpha, String texture, int blend, float soft, float bias) {
+        return quad(corners, r, g, b, alpha, texture, blend, soft, bias, null);
+    }
+
+    static boolean quad(double[] corners, float r, float g, float b, float[] alpha, String texture, int blend, float soft,
+                        float bias, Object nativeLightRequest) {
         Batch bt = open;
         if (bt == null) {
             dropped++;
@@ -381,6 +387,7 @@ public final class ViewpointPass {
             q.alpha[i] = alpha[i];
         }
         q.bias = bias;
+        q.nativeLightRequest = nativeLightRequest;
         q.texture = texture(texture);
         q.mode = q.texture == null ? MODE_PLAIN : MODE_TEXTURE;
         colour(q, r, g, b, 1f, blend, soft);
@@ -395,7 +402,7 @@ public final class ViewpointPass {
      * the actual camera, then clipped with UV and colour at the near plane.
      */
     /**
-     * FB4 (19.10.2026, the user's item 11: "fire and smoke of a shot do not come out of the barrel" - the flash about
+     * (the flash about
      * 8 cm above the front sight, standing at a brick wall): every primitive point is lifted by Viewpoint's relief at its
      * own place, but the shooter's drawn model (and its weapon) by the relief where the shooter stands; with the muzzle
      * over another relief height than the shooter's square (a kerb, the pavement along a wall) the effects sat that much
@@ -581,6 +588,9 @@ public final class ViewpointPass {
         int blend, mode;
         /** VpSensor.CLS_VISIBLE, CLS_IR or CLS_MUZZLE. */
         int cls;
+        /** Candidate only; final native application is checked against the source Batch at scope consumption. */
+        Object nativeLightRequest;
+        /** Only artificial in-air light slices; surface cookies and lens flares are independent. */
         float soft, r, g, b, a;
         Texture texture;
         Texture noise;
@@ -602,7 +612,7 @@ public final class ViewpointPass {
         int n;
         float widthPx, worldWidth;
 
-        // Performance pass 23.10.2026 (render thread; emit never nests): scratch for the clip coordinates, the chain and
+        // (render thread; emit never nests): scratch for the clip coordinates, the chain and
         // its sides, grown as needed - every element read is written first in the same emit, as with the fresh arrays.
         private static float[] clipScratch = new float[64], chainScratch = new float[64], sideScratch = new float[96];
 
@@ -707,7 +717,7 @@ public final class ViewpointPass {
         final float[] p = new float[3];
         float radius, minPx, bias;
 
-        /** Performance pass 23.10.2026: render thread scratch (the point moved toward the camera, its clip coordinates). */
+        /** Render thread scratch (the point moved toward the camera, its clip coordinates). */
         private static final float[] moved = new float[3], clipped = new float[4];
 
         @Override
@@ -747,7 +757,7 @@ public final class ViewpointPass {
         float bias;
         static final float[] U = {0f, 1f, 1f, 0f}, V = {0f, 0f, 1f, 1f};
         /**
-         * Performance pass 23.10.2026: render thread scratch of one emit (emit never nests): the corners moved toward
+         * Render thread scratch of one emit (emit never nests): the corners moved toward
          * the camera, their clip coordinates, the energy and screen plane per corner, the clipped polygon. Each is
          * written before it is read, as the arrays allocated per quad were.
          */
@@ -911,7 +921,7 @@ public final class ViewpointPass {
         float[] v = new float[STRIDE * 384];
         int n;
         final ArrayList<Prim> keys = new ArrayList<>();
-        /** Performance pass 23.10.2026: the first vertex of each run (keys.size() of them) as ints, not boxed. */
+        /** The first vertex of each run (keys.size of them) as ints, not boxed. */
         int[] starts = new int[64];
 
         void begin(Prim p) {
@@ -954,6 +964,8 @@ public final class ViewpointPass {
     static final class Batch extends TextureDraw.GenericDrawer {
         final float[] origin = new float[6];
         Object frame, scene, relief;
+        /** Same capture carrier as the local lamp request; no additional frame store. */
+        volatile VpLocalCone.FrameMeta lampGeometry;
         /** Drawn by the HDR path (render thread): the post pass leaves it. */
         volatile boolean hdr;
         /** Classes the main frame shows (bits 1 << VpSensor.CLS_*), set when the batch closes. */
@@ -1040,6 +1052,7 @@ public final class ViewpointPass {
                     byScene.remove(scene);
                 }
             }
+            lampGeometry = null;
             frame = null;
             scene = null;
             relief = null;
@@ -1098,7 +1111,7 @@ public final class ViewpointPass {
         }
         int show = bt.show;
         for (Prim pr : list) {
-            if (!shown(pr, show)) {
+            if (!lightShown(bt, pr, show)) {
                 continue;
             }
             out.begin(pr);
@@ -1140,7 +1153,7 @@ public final class ViewpointPass {
             list = bt.list;
         }
         for (Prim pr : list) {
-            if (!shown(pr, show)) {
+            if (!lightShown(bt, pr, show)) {
                 continue;
             }
             out.begin(pr);
@@ -1176,14 +1189,26 @@ public final class ViewpointPass {
         return (show & 1 << p.cls) != 0;
     }
 
+    /** Both views defer to the matching applied native flashlight for illumination and scattering. */
+    static boolean lightShown(Batch batch, Prim p, int show) {
+        if (!shown(p, show)) return false;
+        if (p.nativeLightRequest == null || p.cls != VpSensor.CLS_VISIBLE || p.blend != ADD) return true;
+        try {
+            return !VpFlashAim.nativeApplied(batch, p.nativeLightRequest);
+        } catch (Throwable unavailable) {
+            // Missing or rejected optional native evidence keeps the established cosmetic fallback.
+            return true;
+        }
+    }
+
     static int scopeFbo;
     public static volatile long scopeDrawn;
-    /** Performance pass 23.10.2026: render thread, one vertex list per kind of draw, reused (was 14 KB and boxed run starts each draw). */
+    /** Render thread, one vertex list per kind of draw, reused (was 14 KB and boxed run starts each draw). */
     private static final Out batchOut = new Out(), scopeOut = new Out();
     /** The ortho matrix of the screen vertices (setOrtho2D writes all of it): one, not one per run. */
     private static final org.joml.Matrix4f ortho = new org.joml.Matrix4f();
 
-    /** Performance pass 23.10.2026: the last draw's targets (QA, stats()), turned into text when read; it was built every draw. */
+    /** The last draw's targets (QA, stats), turned into text when read; it was built every draw. */
     private record Targets(boolean hdr, int[] t, int width, int height) {
         Targets {
             t = t.clone();

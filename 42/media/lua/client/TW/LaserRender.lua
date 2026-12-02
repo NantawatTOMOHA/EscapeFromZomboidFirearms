@@ -128,7 +128,7 @@ function M.draw(result,points,n,beam,nvg,brightness)
     end
 end
 
--- W13: T.beams built the sorted device list, each device's placement (a chain of 3x4 matrix products) and new beam
+-- T.beams built the sorted device list, each device's placement (a chain of 3x4 matrix products) and new beam
 -- tables every frame for every player drawn. Its inputs are the weapon's key, the shared snapshot (R.view: the same
 -- tree until a part changes) and each device's on and mode. PartsVersion keeps a snapshot through a device switch
 -- (TWDevice changes in place, also from TW/LaserSync), so those are read every frame (T.state, as T.beams reads them)
@@ -162,7 +162,7 @@ function M.beamsFor(player)
     return weapon,T.beams(key,tree,parts)
 end
 
--- The beams' part of the retrace signature: kind, emitter point and housing axis of each beam. W13: once per
+-- The beams' part of the retrace signature: kind, emitter point and housing axis of each beam. Updated once per
 -- remembered list instead of formatting the numbers every frame; the same string.
 local function beamsText(beams)
     local text=''
@@ -318,7 +318,7 @@ function M.drawVP(zb,ray,c,beam,nvg,brightness,eye)
     end
     zb.vpStrip(points,red,g,b,.35,V.halo[1],V.halo[2],0,V.soft)
     zb.vpStrip(points,cr,cg,cb,1,V.core[1],V.core[2],0,V.soft)
-    V.lastPoints=points -- QA (FB4-A item 16): the straightness of the drawn beam (TWZB.vpLaserStraightness)
+    V.lastPoints=points -- QA: the straightness of the drawn beam (TWZB.vpLaserStraightness)
     V.beams=V.beams+1
     if c.nx then
         local sx,sy,sz=x+ray.dx*length,y+ray.dy*length,z+ray.dz*length
@@ -480,7 +480,7 @@ function M.render()
         for _,cache in ipairs({M.cache,M.vpCache}) do
             for owner,views in pairs(cache) do if now-(views.seen or 0)>5000 then cache[owner]=nil end end
         end
-        -- A player's remembered beams go with its caches (W13; Kahlua tables are never weak).
+        -- A player's remembered beams go with its caches (Kahlua tables are never weak).
         for owner in pairs(M.memo) do if not M.cache[owner] and not M.vpCache[owner] then M.memo[owner]=nil end end
     end
 end

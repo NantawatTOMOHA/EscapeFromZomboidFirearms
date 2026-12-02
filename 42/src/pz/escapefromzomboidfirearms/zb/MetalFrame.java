@@ -102,7 +102,7 @@ public final class MetalFrame {
         }
     }
 
-    /** QA and the player's log: the drawers run inside Viewpoint's frames so far. */
+    /** The drawers run inside Viewpoint's frames so far. */
     public static volatile long drawn;
     private static boolean firstLogged, failureLogged;
 

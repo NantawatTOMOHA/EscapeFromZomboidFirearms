@@ -7,20 +7,20 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /**
- * The corners of our full-screen passes as vertex data (macOS, 02.11.2026): the triangle of the scope picture, its
+ * The corners of our full-screen passes as vertex data: the triangle of the scope picture, its
  * history and the camera zoom's eyepiece (tw_pip_composite, tw_pip_history, tw_zoom_mask) and the strips of the device
  * images and the frosted backdrop (tw_vp_sensor_image, tw_vp_sensor_mean, tw_frost_*) built their corners from
  * gl_VertexID's bits, which PZ's GL 2.1 context (GLSL 1.20) does not have. Vertex i here holds the same bits,
  * (i & 1, i >> 1 & 1), as attribute 0 (aCorner): the shaders make exactly the corners they made before.
  *
- * Player report 03.11.2026 (every thermal and night vision picture black since 02.11): an array of ours stays bound
+ * (every thermal and night vision picture black since 02.11): an array of ours stays bound
  * between a pass's setup and its draw, and what is drawn in between writes the attributes of whatever array is bound -
  * the game's model draws of the thermal heat mask (ModelHeatViewpoint, VertexBufferObject.Draw: glVertexAttribPointer,
  * then FinishDraw's glDisableVertexAttribArray). Attribute 0 of ours then read (0, 0) at every vertex, the strips had no
  * area, and every device image stayed empty until the game restarted. Our passes bind their arrays only through bind(),
  * which writes attribute 0 again each time (tools/check_screen_corners.py).
  *
- * Player log 03.11.2026 (macOS, VPMetal): the corners were uploaded with glBufferData(int, float[], int), an overload
+ * (macOS, VPMetal): the corners were uploaded with glBufferData(int, float[], int), an overload
  * the Metal shim does not have ("not implemented, ignored"); they go up as a FloatBuffer, Viewpoint's own overload.
  */
 final class ScreenCorners {

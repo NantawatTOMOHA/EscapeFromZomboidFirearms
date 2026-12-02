@@ -3,7 +3,8 @@ local M=require('TW/WeaponInspect')
 TWWeaponUtility=ISBaseTimedAction:derive('TWWeaponUtility')
 
 function TWWeaponUtility:isValid()
-    return self.source~=nil and self.character:getPrimaryHandItem()==self.gun and not self.character:isDead()
+    return self.source~=nil and self.character~=nil
+        and self.character:getPrimaryHandItem()==self.gun and not self.character:isDead()
 end
 
 function TWWeaponUtility:start()
@@ -55,6 +56,13 @@ function TWWeaponUtility:update()
 end
 
 function TWWeaponUtility:serverStart()
+    -- A timed-action packet can outlive an equip, transfer or removal. Resolve
+    -- the exact inventory instance before scheduling any completion event.
+    if not self:isValid()
+        or self.character:getInventory():getItemWithIDRecursiv(self.gun:getID())~=self.gun then
+        self.netAction:forceComplete()
+        return
+    end
     emulateAnimEventOnce(self.netAction,math.ceil(self.source.seconds*1000),'TWUtilityDone',self.actionId)
 end
 

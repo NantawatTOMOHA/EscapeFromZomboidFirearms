@@ -10,8 +10,7 @@ import zombie.core.skinnedmodel.animation.AnimationPlayer;
 import zombie.core.skinnedmodel.model.SkinningData;
 
 /**
- * Natural arms (user report 23.10.2026: "the arm turns over within a second - after entering ADS the wrist twists out,
- * the elbow too, and they stay so"; first person and the other views). The last layer over both arms of a character
+ * Natural arms (first person and the other views). The last layer over both arms of a character
  * holding an own weapon, whatever placed them (the clips, GripIK, FpPose, the grenade throw, the panic sway): the
  * shoulder, elbow and wrist points and the hand stay, the upper arm and the forearm turn about their own lengths as the
  * game's arm does.
@@ -22,7 +21,7 @@ import zombie.core.skinnedmodel.model.SkinningData;
  * -87..+100 degrees, right -83..+82: p1..p99 of 22926 frames). The bodies weight the elbow's skin ring half upper arm,
  * half forearm and the wrist's 70-78 % forearm (MaleBody.X, FemaleBody.X; Bob_Jacket's cuff 65 %): a forearm turned by
  * r against its upper arm narrows the elbow's ring by cos(r/2), to nothing at a half turn. The own clips (Blender
- * retargets) turned it by more than 20 degrees in 2069 of 3438, the layers by rule (FB4 twistShare up to 270 degrees,
+ * retargets) turned it by more than 20 degrees in 2069 of 3438, the layers by rule (twistShare up to 270 degrees,
  * GripIK's twist cap up to 90), each measured from a forearm swung from its clip's - no anatomical reference, so a
  * branch change there spun the arm.
  *
@@ -48,6 +47,7 @@ public final class ArmNatural {
     public static volatile boolean enabled = true;
     static final double WRIST_FREE = Math.toRadians(90), SOFT = Math.toRadians(30), ELBOW_SHARE = 0.75, ELBOW_MAX = Math.toRadians(75);
     static final double ROLL_SPEED = Math.toRadians(720), BLEND = Math.toRadians(8), HYPER_MAX = Math.toRadians(10);
+    private static final double PK_AIM_ROLL_SPEED = Math.toRadians(240);
     static final double[] Y = {0, 1, 0};
     public static volatile long calls, applied, errors, nanos;
     public static volatile double maxTauDeg, maxRhoDeg, maxOffHingeDeg;
@@ -70,6 +70,9 @@ public final class ArmNatural {
         /** The upper arm's flexion side last frame (model space) and the upper arm's rotation that came in, null before the first. */
         final double[][] flex = new double[2][], in = new double[2][];
         final boolean[] ik = new boolean[2];
+        final double[][] aimUpper = new double[2][], aimFore = new double[2][];
+        final double[] aimRoll = new double[4];
+        Object aimItem;
         /** The side of its elbow the IK of a layer took this update (model space, across shoulder-wrist), else null. */
         final double[][] pole = new double[2][];
         long at;
@@ -97,7 +100,7 @@ public final class ArmNatural {
 
     /** GripIK.AfterModel, after the pose layers: both arms of a character with an own weapon's request. */
     public static void onModel(Object self) {
-        if (AnimOptOut.blocks(self)) return; // W8 animopt: the elbow/wrist pass belongs to vanilla/other mods
+        if (AnimOptOut.blocks(self)) return; // The elbow/wrist pass belongs to vanilla/other mods
         if (!enabled || GripIK.requests.isEmpty() && FpPose.requests.isEmpty() || !(self instanceof AnimationPlayer ap)
                 || ap.parentPlayer != null) { // attached models copy the character's bones
             return;
@@ -149,6 +152,17 @@ public final class ArmNatural {
         st.at = t0;
         double[][] next = st.next;
         boolean[] driver = st.driver;
+        FpPose.Request fp = FpPose.requests.get(c);
+        boolean trackAim = fp != null && fp.fpW > 0.5 && fp.mode.startsWith("fp") && !fp.acting
+                && ("PKP".equals(fp.weapon) || "PKM".equals(fp.weapon)) && fp.item == c.getPrimaryHandItem();
+        Object aimItem = trackAim ? fp.item : null;
+        if (st.aimItem != aimItem) {
+            java.util.Arrays.fill(st.aimUpper, null);
+            java.util.Arrays.fill(st.aimFore, null);
+            java.util.Arrays.fill(st.aimRoll, 0);
+            st.aimItem = aimItem;
+        }
+        boolean limitAim = trackAim && fresh && (fp.aiming || fp.ads > 1e-3);
         for (int side = 0; side < 2; side++) {
             int ua = side == 0 ? s.ua : s.rua, fa = side == 0 ? s.fa : s.rfa, h = side == 0 ? s.lh : s.rh;
             double[] UA = st.upper[side], FA = st.fore[side];
@@ -161,6 +175,11 @@ public final class ArmNatural {
             if (!solve(UA, FA, model[h], binds[side], st, side, fresh, dt, ik, pole)) {
                 continue;
             }
+            if (trackAim) {
+                double budget = limitAim ? PK_AIM_ROLL_SPEED * dt : Math.PI;
+                st.aimUpper[side] = limitRoll(UA, st.aimUpper[side], binds[side].axisU, budget, st.aimRoll, side * 2);
+                st.aimFore[side] = limitRoll(FA, st.aimFore[side], binds[side].axisF, budget, st.aimRoll, side * 2 + 1);
+            }
             next[ua] = UA;
             next[fa] = FA;
             next[h] = model[h];
@@ -168,6 +187,21 @@ public final class ArmNatural {
         }
         FpPose.write(ap, s, model, next, driver);
         applied++;
+    }
+
+    /** Carry the old roll onto the new bone axis, then allow only the current frame's axial turn. */
+    static double[] limitRoll(double[] bone, double[] previous, double[] axis, double budget, double[] measured, int index) {
+        double[] wanted = rotation(bone);
+        measured[index] = 0;
+        if (previous == null) return wanted;
+        double[] swing = GripIK.rotationBetween(FpPose.rotate3(previous, axis), FpPose.rotate3(wanted, axis));
+        double[] carried = GripIK.mul3(swing, previous);
+        double turn = twist(GripIK.mul3(GripIK.transpose3(carried), wanted), axis);
+        measured[index] = Math.min(Math.abs(turn), budget);
+        if (Math.abs(turn) <= budget) return wanted;
+        double[] capped = GripIK.mul3(carried, GripIK.unitRotation(GripIK.rigid(axis, Math.copySign(budget, turn), new double[3])));
+        GripIK.setRotation(bone, capped, GripIK.columnScales(bone));
+        return capped;
     }
 
     static final ConcurrentHashMap<SkinningData, Bind> SUPPORT = new ConcurrentHashMap<>();
@@ -203,7 +237,7 @@ public final class ArmNatural {
     /**
      * A bone's bind pose (model space) as its skin is bound: the inverse of the skin offset (SkinningData.boneOffset, the
      * .X SkinWeights matrix - in the game equal to body_mesh.parse's offsets to the last digit). inverseBindPose is the
-     * skeleton's rest, 12-19 degrees off the skin's at the arm and without the bones' positions (QA probe 23.10.2026).
+     * skeleton's rest, 12-19 degrees off the skin's at the arm and without the bones' positions.
      */
     static double[] bindWorld(SkinningData sd, int i) {
         if (sd.boneOffset != null && sd.boneOffset.size() > i && sd.boneOffset.get(i) != null) {
@@ -403,8 +437,10 @@ public final class ArmNatural {
         if (st == null) {
             return " arm=none";
         }
-        return String.format(java.util.Locale.ROOT, " armL=%.1f,%.1f,%.1f armR=%.1f,%.1f,%.1f", Math.toDegrees(st.tau[0]), Math.toDegrees(st.rho[0]),
-                Math.toDegrees(st.off[0]), Math.toDegrees(st.tau[1]), Math.toDegrees(st.rho[1]), Math.toDegrees(st.off[1]));
+        return String.format(java.util.Locale.ROOT, " armL=%.1f,%.1f,%.1f armR=%.1f,%.1f,%.1f armRollDeg=%.1f,%.1f,%.1f,%.1f",
+                Math.toDegrees(st.tau[0]), Math.toDegrees(st.rho[0]), Math.toDegrees(st.off[0]), Math.toDegrees(st.tau[1]),
+                Math.toDegrees(st.rho[1]), Math.toDegrees(st.off[1]), Math.toDegrees(st.aimRoll[0]), Math.toDegrees(st.aimRoll[1]),
+                Math.toDegrees(st.aimRoll[2]), Math.toDegrees(st.aimRoll[3]));
     }
 
     public static String stats() {

@@ -1,6 +1,7 @@
 -- Pure assembly rules for every supported weapon. No PZ objects, UI, global
 -- script edits or accumulated stats. A tree maps slot paths to vanilla templates.
 local D = require('TW/Data')
+local Legacy = require('TW/LegacyAssemblyRules')
 local Range = require('TW/RangeOptions')
 local C = {data=D}
 
@@ -17,6 +18,12 @@ local function has(array, value)
 end
 
 function C.weapon(key) return D.weapons[key] end
+
+-- A visual variant can use the recorded animation and handling data of its reference weapon.
+function C.referenceKey(key)
+    local row=D.weapons[key]
+    return row and row.reference or key
+end
 -- A detachable magazine (a Gunworks Clip): changed by reloading, never by the
 -- assembly actions. Built-in magazines (a revolver cylinder, a shotgun tube cap,
 -- the SKS or Mosin internal box) are ordinary parts that give the capacity.
@@ -48,14 +55,18 @@ function C.depth(path)
     return n
 end
 
-function C.slotDefinition(key, tree, path)
+local function slotDefinition(root, tree, path)
     local parent=C.parent(path)
-    local tpl=parent=='' and C.root(key) or tree[parent]
+    local tpl=parent=='' and root or tree[parent]
     local definition=D.items[tpl]
     if not definition then return nil end
     for _,slot in ipairs(definition.slots) do
         if slot.name==C.slot(path) then return slot end
     end
+end
+
+function C.slotDefinition(key,tree,path)
+    return slotDefinition(C.root(key),tree,path)
 end
 
 function C.count(tree, tpl)
@@ -64,22 +75,31 @@ function C.count(tree, tpl)
     return n
 end
 
-function C.validate(key, tree)
-    if not D.weapons[key] then return false,'unknownWeapon' end
-    local installed={[C.root(key)]=true}
+-- Existing native attachments retain only relationships supported by the released
+-- catalogue. Editors and new installations call this without saved=true.
+local function validate(root,tree,saved,standalone)
+    local installed={[root]=true}
     for path,tpl in pairs(tree) do
         local item=D.items[tpl]
-        if not item or item.isRoot then return false,'unknownPart',path end
-        local slot=C.slotDefinition(key,tree,path)
+        if not item or item.isRoot or (standalone and (item.clip or item.internalMagazine)) then
+            return false,'unknownPart',path
+        end
+        local slot=slotDefinition(root,tree,path)
         if not slot then return false,'missingParent',path end
-        if not has(slot.allowed,tpl) then return false,'incompatible',path end
-        if not D.items[C.parent(path)=='' and C.root(key) or tree[C.parent(path)]].frames[slot.name] then return false,'unsupportedRoute',path end
+        local parent=C.parent(path)=='' and root or tree[C.parent(path)]
+        if not has(slot.allowed,tpl) then
+            local old=saved and Legacy.slots[parent] and Legacy.slots[parent][slot.name]
+            if not (old and old[tpl]) then return false,'incompatible',path end
+        end
+        if not (D.items[parent].frames and D.items[parent].frames[slot.name]) then return false,'unsupportedRoute',path end
         if C.count(tree,tpl)>(item.copies or 1) then return false,'maxCopies',path end
         installed[tpl]=true
     end
     for tpl in pairs(installed) do
         for _,conflict in ipairs(D.items[tpl].ConflictingItems or {}) do
-            if installed[conflict] then
+            local old=saved and ((Legacy.conflicts[tpl] and Legacy.conflicts[tpl][conflict])
+                or (Legacy.conflicts[conflict] and Legacy.conflicts[conflict][tpl]))
+            if conflict~=tpl and installed[conflict] and not old then
                 -- Vanilla magazine/chassis conflicts (M700): the magazine is changed by reloading.
                 local magazine=C.isClip(tpl) or C.isClip(conflict)
                 return false,magazine and 'magazineConflict' or 'conflict',tpl..':'..conflict
@@ -87,6 +107,17 @@ function C.validate(key, tree)
         end
     end
     return true
+end
+
+function C.validate(key,tree,saved)
+    if not D.weapons[key] then return false,'unknownWeapon' end
+    return validate(C.root(key),tree,saved,false)
+end
+
+function C.validatePart(tpl,tree,saved)
+    local item=D.items[tpl]
+    if not item or item.isRoot or item.clip or item.internalMagazine then return false,'unknownPart' end
+    return validate(tpl,tree,saved,true)
 end
 
 -- The third value names the offending detail (conflict: 'tplA:tplB').
@@ -204,6 +235,15 @@ function C.availableSlots(key,tree)
     return slots
 end
 
+function C.partSlots(tpl,tree)
+    local slots={}
+    if not D.items[tpl] then return slots end
+    slotsOf(tree,tpl,'',slots,false)
+    for path,part in pairs(tree) do slotsOf(tree,part,path,slots,false) end
+    table.sort(slots,function(a,b) return a.path<b.path end)
+    return slots
+end
+
 -- Every slot of the assembly in tree order: root slots in vanilla order, each
 -- installed part followed by its own slots. depth 1 = slot on the receiver.
 function C.slotTree(key,tree)
@@ -285,9 +325,8 @@ function C.transformPoint(m,p)
 end
 
 -- Placement of the part installed at path, in the root model space.
-function C.placement(key,tree,path)
+function C.partPlacement(parent,tree,path)
     local m=C.identity
-    local parent=C.root(key)
     local current=''
     for slot in path:gmatch('[^/]+') do
         current=current=='' and slot or current..'/'..slot
@@ -298,6 +337,9 @@ function C.placement(key,tree,path)
         if not parent and current~=path then return nil end
     end
     return m
+end
+function C.placement(key,tree,path)
+    return C.partPlacement(C.root(key),tree,path)
 end
 
 -- B42 hangs every hand-held model from the prop bone; the handgun animations
@@ -344,12 +386,12 @@ function C.attachmentValues(m)
     return {m[1][4],m[2][4],m[3][4]},{math.deg(x),math.deg(y),math.deg(z)},scale
 end
 
-function C.bounds(key,tree)
-    local b=D.items[C.root(key)].bounds
+function C.partBounds(root,tree)
+    local b=D.items[root].bounds
     local lo,hi={b.min[1],b.min[2],b.min[3]},{b.max[1],b.max[2],b.max[3]}
     for path,tpl in pairs(tree) do
         local part=D.items[tpl].bounds
-        local matrix=C.placement(key,tree,path)
+        local matrix=C.partPlacement(root,tree,path)
         if part and matrix then
             for corner=0,7 do
                 local p={}
@@ -360,6 +402,9 @@ function C.bounds(key,tree)
         end
     end
     return {min=lo,max=hi}
+end
+function C.bounds(key,tree)
+    return C.partBounds(C.root(key),tree)
 end
 
 -- Front-most muzzle marker (barrel fireport, muzzle device flash point).
@@ -425,6 +470,11 @@ function C.sightChannels(tpl,path)
             end
         end
     else
+        local entry=D.items[tpl]
+        if entry and entry.ironCamera then
+            return {{path=path,tpl=tpl,channel=0,kind='iron',frame=entry.ironCamera,
+                     hierarchyOrder=0,modes={},sight={zoomMin=1,zoomMax=1}}}
+        end
         local owner=sightCameras.item(tpl)
         for i,point in ipairs(owner and owner.points or {}) do
             if point.activeInPrefab then
@@ -470,7 +520,7 @@ function C.stats(key,tree)
     -- A break action's barrels are the magazine; removing a cylinder or box
     -- still leaves zero rounds, so only explicit fixed-capacity kinds opt in.
     local capacity=D.weapons[key].nativeCapacity or 0
-    local silenced=false
+    local silenced=base.integralSuppressor==true
     for _,tpl in pairs(tree) do
         local part=D.items[tpl]
         weight=weight+(part.Weight or 0)
@@ -480,7 +530,7 @@ function C.stats(key,tree)
         accuracy=accuracy+(part.Accuracy or 0)
         loudness=loudness+(part.Loudness or 0)
         if part.clip or part.internalMagazine then capacity=part.capacity end
-        if part.category=='Silencer' then silenced=true end
+        if part.category=='Silencer' or part.integralSuppressor then silenced=true end
     end
     local missing=C.requiredMissing(key,tree)
     local recoilFactor=math.max(0.05,1+recoil/100)
@@ -523,8 +573,8 @@ function C.pzStats(key,tree,s)
     local ref=C.reference(key)
     local radius,volume=1,1
     if s.silenced then radius,volume=C.suppression(s.loudness) end
-    -- W11 range: the sandbox FirearmRange multiplies the PZ class reach (TW/RangeOptions). At its default 2
-    -- this is the doubled reach of W10 and the assembly's velocity bonus stays on top of it.
+    -- The sandbox FirearmRange multiplies the PZ class reach (TW/RangeOptions). At its default 2
+    -- this is the doubled reach of and the assembly's velocity bonus stays on top of it.
     return {aimingTime=math.floor(base.AimingTime*(100+ref.ergonomics)/(100+s.ergonomics)+0.5),
         recoilDelay=math.max(1,math.floor(base.RecoilDelay*s.recoilUp/ref.recoilUp+0.5)),
         maxRange=Range.modReach(base.MaxRangeBase or base.MaxRange,s.velocity-ref.velocity),

@@ -61,7 +61,9 @@ function TWTarkovStatsPanel.drawText(ui,row,x,y,w,h,k)
 end
 -- Rows top-down; returns the bottom. columns: 1 (INFO panel) or 2 (inspect window's text rows).
 function TWTarkovStatsPanel.drawRows(ui,bars,texts,x,y,w,rowH,gap,k,textColumns)
+    ui.twStatRows={}
     for _,row in ipairs(bars) do
+        ui.twStatRows[#ui.twStatRows+1]={row=row,x=x,y=y,w=w,h=rowH}
         TWTarkovStatsPanel.drawBar(ui,row,x,y,w,rowH,k)
         y=y+rowH+gap
     end
@@ -69,10 +71,41 @@ function TWTarkovStatsPanel.drawRows(ui,bars,texts,x,y,w,rowH,gap,k,textColumns)
     local cw=(w-(cols-1)*gap*2)/cols
     for i,row in ipairs(texts) do
         local c=(i-1)%cols
+        ui.twStatRows[#ui.twStatRows+1]={row=row,x=x+c*(cw+gap*2),y=y,w=cw,h=rowH}
         TWTarkovStatsPanel.drawText(ui,row,x+c*(cw+gap*2),y,cw,rowH,k)
         if c==cols-1 or i==#texts then y=y+rowH+gap end
     end
     return y
+end
+
+-- Hit boxes come from the drawing pass, including the inspect window's two text columns.
+function TWTarkovStatsPanel.hoveredRow(ui,x,y)
+    for _,r in ipairs(ui.twStatRows or {}) do
+        if x>=r.x and x<r.x+r.w and y>=r.y and y<r.y+r.h then return r.row end
+    end
+end
+function TWTarkovStatsPanel.drawTooltip(ui)
+    if not ui:isMouseOver() then return end
+    local mx,my=ui:getMouseX(),ui:getMouseY()
+    local row=TWTarkovStatsPanel.hoveredRow(ui,mx,my)
+    if not (row and row.tooltip) then return end
+    local k=ui.k
+    local px=math.max(11,math.floor(24*k))
+    local pad=math.max(6,math.floor(12*k))
+    local width=math.min(getCore():getScreenWidth()-pad*2,math.max(260,math.floor(720*k)))
+    local lines=Theme.wrap(row.tooltip,width-pad*2,px,math.huge)
+    local lineH=Theme.lineHeight(px)
+    local height=#lines*lineH+pad*2
+    local x=math.max(pad-ui:getAbsoluteX(),math.min(mx+pad,getCore():getScreenWidth()-ui:getAbsoluteX()-width-pad))
+    local y=math.max(pad-ui:getAbsoluteY(),math.min(my+pad,getCore():getScreenHeight()-ui:getAbsoluteY()-height-pad))
+    Theme.fill(ui,x,y,width,height,Theme.BLACK,0.96)
+    Theme.frame(ui,x,y,width,height,Theme.CELL_BORDER,1,1)
+    for i,line in ipairs(lines) do Theme.text(ui,line,x+pad,y+pad+(i-1)*lineH,px,Theme.WHITE,1) end
+    ui.twHoveredStat=row.id
+end
+function TWTarkovStatsPanel:render()
+    self.twHoveredStat=nil
+    if self.open and self:openFraction()>=1 and not self.editor.modal then self.drawTooltip(self) end
 end
 
 -- editor: the screen; it provides statsRows() -> bars, texts.

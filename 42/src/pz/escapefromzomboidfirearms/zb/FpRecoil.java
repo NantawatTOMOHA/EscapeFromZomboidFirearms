@@ -20,10 +20,10 @@ import zombie.iso.IsoCamera;
 import zombie.iso.IsoWorld;
 
 /**
- * Tarkov recoil, sway, breath and arm stamina in Viewpoint's first person (VP-W7-R): the
- * recoil core (TarkovRecoil, VP-W5-B6) and the handling core (TarkovHandling, VP-W5-B7) laid
+ * Tarkov recoil, sway, breath and arm stamina in Viewpoint's first person: the
+ * recoil core and the handling core laid
  * over the first-person pose layer (FpPose). In Viewpoint's third person the weapon carries the same track's recoil
- * channels (thirdPerson, W10 item 2); the isometric view stays as before.
+ * channels; the isometric view stays as before.
  *
  *   timeline  one handling state per local player (arms, oxygen, hold breath: transient,
  *             never saved or sent; PZ's own endurance is not touched) and one recoil state per
@@ -65,7 +65,7 @@ public final class FpRecoil {
     /**
      * A player's pose is current for this many world frames (IsoWorld's frame number, one per world update however
      * long it took; own value). The shot comes in the world update before or after that frame's pose; a long frame
-     * on the main thread (a screenshot, a save, a hitch) is one frame, not a gap (VP-W7-R2: a wall-clock limit of
+     * on the main thread (a screenshot, a save, a hitch) is one frame, not a gap (a wall-clock limit of
      * 0.5 s refused the shot after a QA screenshot).
      */
     static final int FRESH_FRAMES = 3;
@@ -92,7 +92,7 @@ public final class FpRecoil {
     }
 
     public static volatile boolean enabled = true, camera = true, option = true;
-    /** W10 item 2: Tarkov's recoil on the third-person weapon (thirdPerson); false restores Viewpoint's arm kick there (QA). */
+    /** Tarkov's recoil on the third-person weapon (thirdPerson); false restores Viewpoint's arm kick there (QA). */
     public static volatile boolean tp = true;
     /** The local animation variable that holds the attack nodes at the grip's aim pose (tools/real_mode_nodes.py *_TWTp). */
     static final String TP_VARIABLE = "TWTpRecoil";
@@ -302,7 +302,7 @@ public final class FpRecoil {
         TarkovRecoil.Assembly assembly;
         private final double smoothOut;
         private final double[] followRotation = new double[3], previousTarget = new double[3], lag = new double[3];
-        /** W10 item 2: the recoil push and the hip offset of the last two steps, and their drawn values (sample). */
+        /** The recoil push and the hip offset of the last two steps, and their drawn values (sample). */
         private double[] recoilPositionPrevious = new double[3], recoilPositionCurrent = new double[3];
         private double[] hipOffsetPrevious = new double[3], hipOffsetCurrent = new double[3];
         double[] sampledRecoilPosition = new double[3], sampledHipOffset = new double[3];
@@ -416,7 +416,7 @@ public final class FpRecoil {
         }
 
         /**
-         * W10 item 2: own Prop1 <- the weapon moved by the recoil channels of the drawn state only (thirdPerson): the recoil
+         * Own Prop1 <- the weapon moved by the recoil channels of the drawn state only (thirdPerson): the recoil
          * push and the rotation process with its curves about RecoilCenter; no procedural sway or breath and no hip offset
          * (UseOffset adds it to the recoil rotation), so the third-person pose at rest stays the clips' own.
          */
@@ -526,7 +526,7 @@ public final class FpRecoil {
         long shotCount;
         double lastShot = -1e9;
         boolean kickPending;
-        /** W10 item 2: the game is paused (Lua), the local TWTpRecoil variable as last set. */
+        /** The game is paused (Lua), the local TWTpRecoil variable as last set. */
         volatile boolean paused;
         boolean tpVariable;
         /** The third-person kick thirdPerson last applied (recoilDelta) and the world frame it posed (tpKick). */
@@ -590,10 +590,12 @@ public final class FpRecoil {
         p.injury = TarkovInjuryPz.read(c, !Boolean.FALSE.equals(t.rawget("injury")));
         p.paused = Boolean.TRUE.equals(t.rawget("paused"));
         if (!tpActive(c, p, FpPose.requests.get(c))) {
-            tpVariable(c, p, false); // a view switch, a weapon change, death, a vehicle, the pause: never left on (W10 item 2)
+            tpVariable(c, p, false); // a view switch, a weapon change, death, a vehicle, the pause: never left on
+        } else if (AnimOptOut.yielded(c)) {
+            tpVariable(c, p, false); // Hardship floor keeps its own priority-100 floor attack nodes
         }
         long now = System.nanoTime();
-        // FB1-C: the isometric/third-person adapter owns the same hands State there.
+        // The isometric/third-person adapter owns the same hands State there.
         if (!Boolean.TRUE.equals(t.rawget("paused")) && !p.posed(worldFrame()) && p.restAt != 0 && !ArmStamina.ownsStep(c)) {
             p.timeline.rest((now - Math.max(p.restAt, p.poseAt)) / 1e9, p.injury);
         }
@@ -606,7 +608,7 @@ public final class FpRecoil {
      * camera's follow of the sight (sEff: the smooth ADS weight). Unchanged when off.
      */
     static double[] pose(AnimationPlayer ap, IsoGameCharacter c, FpPose.Request r, double[] q, double sEff, double adsSeconds, long t0) {
-        return panic(ap, c, r, recoil(ap, c, r, q, sEff, adsSeconds, t0));
+        return panic(ap, c, r, recoil(ap, c, r, q, sEff, adsSeconds, t0), t0);
     }
 
     /** Tarkov's recoil, sway and breath over the pose; the pose unchanged when the layer does not run. */
@@ -645,29 +647,44 @@ public final class FpRecoil {
     public static volatile double panicYawDeg, panicPitchDeg;
     /** The hands' own float of the last frame, cm: how far the weapon was moved in the eye's plane. */
     public static volatile double panicShiftCm;
-    /** The lever arm the source tremor angles are applied over, metres (the drawn muzzle from the hand). */
-    static final double PANIC_LEVER_M = 0.55;
-    /** QA (W6 item 5, A/B in one run): FB2 item 16's turn of the weapon, which also turned its aim. */
+    private static volatile double panicZoom, panicGain;
+    private static volatile IsoPlayer panicLastPlayer;
+    private static volatile long panicLastWorldFrame = Long.MIN_VALUE;
+    private static final double[] ZERO_HIP_ANGLES = {0, 0};
+    /** QA (A/B in one run):  's turn of the weapon, which also turned its aim. */
     static volatile boolean legacyPanic;
     public static void qaLegacyPanic(boolean on) { legacyPanic = on; }
 
+    /** Live first-person hip {rightRadians, upRadians} from the most recent panic() frame, or zeros. */
+    static double[] liveHipAnglesRad(IsoPlayer p) {
+        if (p == null || p != panicLastPlayer || !FpPose.freshFrame(panicLastWorldFrame, worldFrame())) {
+            return ZERO_HIP_ANGLES;
+        }
+        // FpPose's eye X points left. A positive rotation about eye-up turns -Z to screen right.
+        return new double[] {Math.toRadians(panicYawDeg), Math.toRadians(panicPitchDeg)};
+    }
+
     /**
      * The stress/panic sway of the local shooter (PanicSway.sample, degrees, stepped once per world frame).
-     * User's decision of 24.10.2026, item 5: in the first person of Viewpoint the moodles must not lower
-     * accuracy - the bullet flies where the sight points, only the hands start to float a little. So the
-     * tremor is a TRANSLATION of the posed weapon and its hands in the eye's own plane (right/up), never a
-     * turn: the sight axis stays parallel to the eye's forward axis, the sight picture and the zeroed shot
-     * keep the point of aim, and the arms solve to the moved weapon. The amplitude is the same Tarkov
-     * Breath tremor (PanicSway) applied over the muzzle's lever arm, so the visible float is unchanged.
-     * (FB2 item 16 turned the weapon and its aim; the user overrides that.) The isometric path
-     * (PanicSway.onModel) is not touched.
+     * Pivot the held pose around the eye. The scope camera, both arm solves and the live shot
+     * consume this same moved frame. At full ADS the aperture travels the configured distance
+     * across the eye plane, including sights at different eye reliefs; at the hip it blends
+     * smoothly to the unbraced shoulder lever and postural tremor gain.
      */
-    static double[] panic(AnimationPlayer ap, IsoGameCharacter c, FpPose.Request r, double[] q) {
+    static double[] panic(AnimationPlayer ap, IsoGameCharacter c, FpPose.Request r, double[] q, long now) {
         if (!(c instanceof IsoPlayer pl) || q == null || r.eye == null || r.eye.length < 4) {
             return q;
         }
         PanicSway.Sample s = PanicSway.sample(pl);
-        if (s.multiplier() == 0 || s.yawDegrees() == 0 && s.pitchDegrees() == 0) {
+        double[] dm = PanicSway.decomposedMetres(pl);
+        boolean hasDecomposed = dm[0] != 0 || dm[1] != 0 || dm[2] != 0 || dm[3] != 0;
+        if (!hasDecomposed && s.handRightMetres() == 0 && s.handUpMetres() == 0 && (!legacyPanic || s.multiplier() == 0)) {
+            if (pl == panicLastPlayer) {
+                panicYawDeg = 0;
+                panicPitchDeg = 0;
+                panicShiftCm = 0;
+                panicLastWorldFrame = Long.MIN_VALUE;
+            }
             return q;
         }
         if (legacyPanic) {
@@ -681,23 +698,47 @@ public final class FpRecoil {
             panicYawDeg = s.yawDegrees();
             panicPitchDeg = s.pitchDegrees();
             panicShiftCm = 0;
+            panicLastPlayer = pl;
+            panicLastWorldFrame = worldFrame();
             return GripIK.mulNew(turn, q);
         }
-        double lever = PANIC_LEVER_M * GripIK.U;
-        double lateral = Math.tan(Math.toRadians(s.yawDegrees())) * lever;
-        double vertical = Math.tan(Math.toRadians(s.pitchDegrees())) * lever;
-        double[] out = q.clone();
-        out[3] += lateral;
-        out[7] += vertical;
+        double targetGain = TarkovHandling.PanicMotion.zoomGain(r.sightMagnification, r.ads);
+        double elapsed = (now - r.panicZoomAt) * 1e-9;
+        if (r.panicZoomAt == 0 || elapsed > 1) r.panicZoomGain = targetGain;
+        else r.panicZoomGain += (targetGain - r.panicZoomGain) * -Math.expm1(-Math.max(0, elapsed) / .18);
+        r.panicZoomAt = now;
+        panicZoom = r.sightMagnification;
+        panicGain = r.panicZoomGain;
+        double wAds = GripIK.smooth(r.ads);
+        double tremScale = 1.0 + (1.0 - wAds) * (TarkovHandling.PanicMotion.UNBRACED_TREMOR_GAIN - 1.0);
+        double rightMetres = hasDecomposed ? dm[0] + dm[2] * tremScale : s.handRightMetres();
+        double upMetres = hasDecomposed ? dm[1] + dm[3] * tremScale : s.handUpMetres();
+        double lateral = rightMetres * GripIK.U * r.panicZoomGain;
+        double vertical = upMetres * GripIK.U * r.panicZoomGain;
+        double hipDepth = TarkovHandling.PanicMotion.UNBRACED_LEVER_METRES * GripIK.U;
+        double adsDepth = .55 * GripIK.U;
+        if (r.nearSight != null && r.nearSight.length >= 9) {
+            double[] centre = r.nearSight[8];
+            double eyeDepth = -(q[8]*centre[0] + q[9]*centre[1] + q[10]*centre[2] + q[11]);
+            adsDepth = Math.max(FpPose.NEAR_KEEP, eyeDepth);
+        }
+        double depth = hipDepth + wAds * (adsDepth - hipDepth);
+        double yaw = -Math.atan2(lateral, depth);
+        double pitch = Math.atan2(vertical, Math.hypot(lateral, depth));
+        double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        // Yaw about eye-up, then pitch in that frame; eye-space forward is -Z.
+        double[] turn = {cy,sy*sp,sy*cp,0, 0,cp,-sp,0, -sy,cy*sp,cy*cp,0, 0,0,0,1};
         panicFrames++;
-        panicYawDeg = s.yawDegrees();
-        panicPitchDeg = s.pitchDegrees();
+        panicYawDeg = Math.toDegrees(yaw);
+        panicPitchDeg = Math.toDegrees(pitch);
         panicShiftCm = Math.hypot(lateral, vertical) / GripIK.CM;
-        return out;
+        panicLastPlayer = pl;
+        panicLastWorldFrame = worldFrame();
+        return GripIK.mulNew(turn, q);
     }
 
     /**
-     * W10 item 2 (user's report 27.10.2026: in Viewpoint's third person the rifle "jumps out of the hands" on a shot), from
+     * (in Viewpoint's third person the rifle "jumps out of the hands" on a shot), from
      * GripIK.apply after the clip weapon's own turns: Tarkov's recoil on the weapon of the local player in Viewpoint's third
      * person - the same per-item track as the first person (shot takes the third-person shots too), its recoil channels only
      * (Track.recoilDelta), as a model-space transform for the clip weapon and the right hand (GripIK solves the right arm to
@@ -725,7 +766,11 @@ public final class FpRecoil {
                 tpVariable(c, p, false);
                 return null;
             }
-            tpVariable(c, p, true);
+            if (AnimOptOut.yielded(c)) {
+                tpVariable(c, p, false); // Keep TWTpRecoil false while yielded to Hardship floor
+            } else {
+                tpVariable(c, p, true);
+            }
             ViewpointBridge.dropArmKick();
             tpFrames++;
             double[] kick = p.timeline.track.recoilDelta(s);
@@ -763,6 +808,7 @@ public final class FpRecoil {
     /** The third-person layer runs for this player now: Viewpoint's third person, the local player, our weapon in the hands. */
     static boolean tpActive(IsoGameCharacter c, Player p, FpPose.Request r) {
         return enabled && option && tp && p != null && r != null && !r.recoilKey.isEmpty() && !p.paused
+                && !AnimOptOut.optionsBlock(c)
                 && c instanceof IsoPlayer pl && pl.isLocalPlayer() && pl.getPlayerNum() == 0 && !pl.isDead() && pl.getVehicle() == null
                 && pl.getPrimaryHandItem() == r.item && ViewpointBridge.ready() && ViewpointBridge.state() == 2;
     }
@@ -888,9 +934,11 @@ public final class FpRecoil {
                 walking ? (float) stepFrequency(ap, sprinting) : 1f, 0f); // head bob: Viewpoint's own eye
         TarkovRecoil.Motion motion = new TarkovRecoil.Motion(new TarkovRecoil.Vec3((float) yawRate, (float) pitchRate, 0),
                 new TarkovRecoil.Vec3((float) right, 0, (float) forward), TarkovRecoil.Vec3.ZERO, 0);
-        int pose = sneaking ? 1 : 2;
+        boolean prone = c.isProne() || (c.getVariableBoolean("VPAM_Prone") && !c.getVariableBoolean("VPAM_ProneRise"));
+        int pose = prone ? 0 : (sneaking ? 1 : 2);
         TarkovRecoil.Inputs inputs = new TarkovRecoil.Inputs(aiming, false, pose, motion, p.injury.recoil(), activity);
-        TarkovHandling.Input hands = new TarkovHandling.Input(p.handlingAssembly, sneaking ? TarkovHandling.Pose.CROUCH : TarkovHandling.Pose.STAND,
+        TarkovHandling.Input hands = new TarkovHandling.Input(p.handlingAssembly,
+                prone ? TarkovHandling.Pose.PRONE : (sneaking ? TarkovHandling.Pose.CROUCH : TarkovHandling.Pose.STAND),
                 false, aiming, p.holdKey, p.support, p.injury.handling());
         double cycle = r.rpm > 0 ? 60 / r.rpm : 0;
         return new Frame(inputs, p.autoMode && r.rpm > 0, cycle, aiming, 1 / Math.max(0.05, adsSeconds), hands, p.support, p.injury.pain());
@@ -920,20 +968,35 @@ public final class FpRecoil {
         return 0.5 / (sprinting ? Math.max(0.3, Math.min(0.8, step)) : Math.max(0.7 - 0.5, Math.min(1.2, step)));
     }
 
-    /** The QA support of a player (none by default: no detection rule), checked against the assembly. */
+    /** The weapon support of a player (none by default), checked against the assembly. */
     static TarkovHandling.Support support(Player p) {
         String kind = p.supportName;
         try {
-            TarkovHandling.Support s = switch (kind) {
-                case "vertical" -> TarkovHandling.Support.VERTICAL;
-                case "horizontal" -> TarkovHandling.Support.HORIZONTAL;
-                case "bipod" -> {
-                    String path = p.handlingAssembly == null ? null
-                            : p.handlingAssembly.installedBipods().keySet().stream().sorted().findFirst().orElse(null);
-                    yield path == null ? TarkovHandling.Support.NONE : new TarkovHandling.Support(TarkovHandling.SupportKind.BIPOD, path);
+            TarkovHandling.Support s;
+            if ("vertical".equals(kind)) {
+                s = TarkovHandling.Support.VERTICAL;
+            } else if ("horizontal".equals(kind)) {
+                s = TarkovHandling.Support.HORIZONTAL;
+            } else if ("bipod".equals(kind) || (kind != null && kind.startsWith("bipod:"))) {
+                String path = null;
+                if (p.handlingAssembly != null) {
+                    if (kind.startsWith("bipod:")) {
+                        String req = kind.substring(6);
+                        if (p.handlingAssembly.installedBipods().containsKey(req)) {
+                            path = req;
+                        }
+                    } else {
+                        for (String candidate : p.handlingAssembly.installedBipods().keySet()) {
+                            if (path == null || candidate.compareTo(path) < 0) {
+                                path = candidate;
+                            }
+                        }
+                    }
                 }
-                default -> TarkovHandling.Support.NONE;
-            };
+                s = path == null ? TarkovHandling.Support.NONE : new TarkovHandling.Support(TarkovHandling.SupportKind.BIPOD, path);
+            } else {
+                s = TarkovHandling.Support.NONE;
+            }
             handling.support(p.handlingAssembly, s); // not mountable, no installed bipod: refused
             return s;
         } catch (RuntimeException e) {
@@ -962,7 +1025,7 @@ public final class FpRecoil {
      * shot was taken; ViewpointBridge then hands Viewpoint no camera kick (replacesKick).
      */
     public static boolean shot(IsoGameCharacter c) {
-        if (AnimOptOut.blocks(c)) return false; // W8 animopt: no recoil impulse, Viewpoint's own camera kick stays
+        if (AnimOptOut.blocks(c) && (!AnimOptOut.yielded(c) || AnimOptOut.optionsBlock(c) || AnimOptOut.view() != 2)) return false; // No recoil impulse; HI03: Viewpoint 3P floor keeps weapon recoil
         try {
             if (c == null) {
                 return refuse(Refusal.PLAYER);
@@ -1067,7 +1130,7 @@ public final class FpRecoil {
 
     /**
      * Our camera goes to Viewpoint's frame: on, the optional members, Tarkov's lights in charge of the shot, first
-     * person, a current pose. The mod order does not enter it (W8, user item 10): the camera is written into
+     * person, a current pose. The mod order does not enter it: the camera is written into
      * Viewpoint's own frame whichever advice wraps the other, and ownShotKick makes the shot's kick ours alone.
      */
     static boolean cameraOwned(Player p, long frame) {
@@ -1109,9 +1172,19 @@ public final class FpRecoil {
     }
 
     static void support(IsoGameCharacter c, String kind) {
-        Player p = c == null ? null : players.get(c);
-        if (p != null) {
-            p.supportName = kind == null ? "" : kind;
+        if (c == null) {
+            return;
+        }
+        String next = kind == null ? "" : kind;
+        Player p = players.get(c);
+        if (p == null) {
+            if (next.isEmpty() || !data()) {
+                return;
+            }
+            p = players.computeIfAbsent(c, k -> new Player(handling));
+        }
+        if (!next.equals(p.supportName)) {
+            p.supportName = next;
             p.supportDirty = true;
         }
     }
@@ -1174,6 +1247,7 @@ public final class FpRecoil {
         return "enabled=" + enabled + " option=" + option + " camera=" + camera + " cameraMembers=" + ViewpointBridge.cameraAdditive()
                 + " panicFrames=" + panicFrames + " panicDeg=" + String.format(Locale.ROOT, "%.4f,%.4f", panicYawDeg, panicPitchDeg)
                 + " panicShiftCm=" + String.format(Locale.ROOT, "%.4f", panicShiftCm)
+                + " panicZoom=" + panicZoom + " panicGain=" + panicGain
                 + " players=" + players.size() + " frames=" + frames + " shots=" + shots + " refused=" + refused + " lastRefusal=" + lastRefusal
                 + " refusedBy=" + refusals() + " kicksReplaced=" + kicksReplaced + " cameraWrites=" + cameraWrites + " nanos=" + nanos
                 + " tp=" + tp + " tpFrames=" + tpFrames + " tpShots=" + tpShots + " armKicksDropped=" + ViewpointBridge.armKicksDropped
@@ -1199,7 +1273,7 @@ public final class FpRecoil {
         return a;
     }
 
-    // FB1-C: read-only ownership of the existing per-player hands timeline.
+    // Read-only ownership of the existing per-player hands timeline.
     public static boolean armStaminaFpOwner(IsoGameCharacter c) {
         return c instanceof IsoPlayer p && p.getPlayerNum() == 0 && enabled && option
                 && p.getPrimaryHandItem() instanceof zombie.inventory.types.HandWeapon gun && gun.isRanged()

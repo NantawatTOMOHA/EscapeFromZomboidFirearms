@@ -15,7 +15,7 @@ import zombie.scripting.ScriptManager;
 import zombie.scripting.objects.ModelScript;
 
 /**
- * Cartridges where Tarkov shows them (FB4-A, user report 19.10.2026, item 7): the chambered round on the weapon's
+ * Cartridges where Tarkov shows them: the chambered round on the weapon's
  * patron_in_weapon node and a magazine's rounds on its patron_NNN nodes from the lips down (TW/CartridgeVisual,
  * tools/cartridge_nodes.py), as child models of the drawn weapon, of its installed magazine and of the magazine in
  * the support hand (a reload or a top-off). Each host keeps exactly the rounds Lua asks for: a round model with its

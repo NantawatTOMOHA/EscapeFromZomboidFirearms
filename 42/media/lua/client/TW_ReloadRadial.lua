@@ -228,7 +228,9 @@ end
 -- The mod's own slices first, then the vanilla and Gunworks ones that do something.
 function M.extend(frm)
     local weapon=frm:getWeapon()
-    if not weapon or not R.key(weapon) or not weapon:getMagazineType() then return end
+    if not weapon or not R.key(weapon) then return end
+    if R.syncMagazine then R.syncMagazine(weapon) end
+    if not weapon:getMagazineType() then return end
     local menu=getPlayerRadialMenu(frm.playerNum)
     local replaced=getText(GUNWORKS_SELECT)
     local kept={}

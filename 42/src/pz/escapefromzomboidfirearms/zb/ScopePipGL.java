@@ -13,14 +13,14 @@ import zombie.core.textures.Texture;
 /**
  * Full GL boundary around the independent Viewpoint pass, on the render thread.
  *
- * Performance pass 23.10.2026 (user reports of FPS drops and micro-freezes): the full boundary saves and restores the
+ * (FPS drops and micro-freezes): the full boundary saves and restores the
  * same state as before, but reads the context's limits once and keeps its arrays in a pool (it re-read MAX_* and
  * allocated ~1,500 ints each use). Its sweep stays complete: Viewpoint's own passes bind texture units up to 139 and
  * by computed indices (javap of Viewpoint 0.1.6.1), so no smaller set of units is provable for the scope picture.
  * reticle() is the light boundary of the passes that change only a known handful of bindings (see there).
- * W13 (01.11.2026): the range of an empty indexed buffer slot is not read - restoreIndexed binds such a slot with
+ * The range of an empty indexed buffer slot is not read - restoreIndexed binds such a slot with
  * glBindBufferBase(target, i, 0) and never uses it - so the restored state is the same, with up to 360 fewer queries.
- * macOS (02.11.2026, GLCompat): the boundary keeps only the texture and buffer targets the context has (all of them on
+ * macOS: the boundary keeps only the texture and buffer targets the context has (all of them on
  * GL 4.3, as before) and reads a storage/dispatch/indirect binding or limit only where it exists; sampler and indexed
  * buffer slots are saved and restored only where glGetIntegeri reads them back (the Metal shim returned nothing, and
  * the zeros written back unbound Viewpoint's slots).
@@ -48,9 +48,9 @@ final class ScopePipGL implements AutoCloseable {
     private static int units = -1, storageSlots, uniformSlots;
     /** Render thread: saved-state arrays of closed boundaries (a boundary inside another takes its own). */
     private static final ArrayDeque<Saved> pool = new ArrayDeque<>();
-    /** W13 QA A/B (TWZB.qaPipIndexedLegacy): true reads the range of empty indexed buffer slots too, as before. */
+    /** QA A/B (TWZB.qaPipIndexedLegacy): true reads the range of empty indexed buffer slots too, as before. */
     static volatile boolean emptyRangeReads;
-    /** W13 QA (TWZB.qaPipIndexedStats): while recording, each full boundary adds its indexed slots as one batch. */
+    /** QA (TWZB.qaPipIndexedStats): while recording, each full boundary adds its indexed slots as one batch. */
     static volatile boolean countSlots;
     /** A new epoch at each start and stop: a boundary adds to the record it began in, if that is still the active one. */
     private static volatile long slotEpoch;
@@ -133,7 +133,7 @@ final class ScopePipGL implements AutoCloseable {
     }
 
     /**
-     * Performance pass 23.10.2026: the boundary of a reticle overlay (ReticleRenderer, SightGlass, SightGlassExtras)
+     * The boundary of a reticle overlay (ReticleRenderer, SightGlass, SightGlassExtras)
      * and of the rangefinder LCD, drawn every first-person frame with a collimator, at the hip too. Those passes change
      * only: the enables, blend and colour/depth masks (pushed here), the current program, the active unit, the
      * 2D textures and samplers of units 0 and 1, the vertex array and the ARRAY_BUFFER binding (saved here), uniforms
@@ -202,7 +202,7 @@ final class ScopePipGL implements AutoCloseable {
         int reads = 0;
         for (int i = 0; i < values.length; i++) {
             values[i] = GL30.glGetIntegeri(binding, i);
-            // W13: restoreIndexed binds an empty slot with glBindBufferBase(target, i, 0) and never reads its range.
+            // RestoreIndexed binds an empty slot with glBindBufferBase(target, i, 0) and never reads its range.
             if (values[i] == 0 && !emptyRanges) {
                 start[i] = 0;
                 size[i] = 0;
@@ -241,7 +241,7 @@ final class ScopePipGL implements AutoCloseable {
     }
 
     /**
-     * W13 QA (TWZB.qaPipIndexedStats): record true starts a new record from 0, false stops recording; either returns the
+     * QA (TWZB.qaPipIndexedStats): record true starts a new record from 0, false stops recording; either returns the
      * record as one consistent snapshot.
      */
     static String slotStats(boolean record) {
@@ -266,8 +266,51 @@ final class ScopePipGL implements AutoCloseable {
         }
     }
 
+    /** Raw base-level input texels into the existing bounded PBO, including typed depth.
+     * Only this probe's read FBO attachments/draw-buffer are changed; native draw/read targets are restored. */
+    static int readProbeTexture(int framebuffer, int texture, int level, int width, int height,
+            boolean depth, boolean stencil, int buffer, long offset) {
+        int w = Math.min(ScopePipPostInputs.SIDE, width), h = Math.min(ScopePipPostInputs.SIDE, height);
+        if (framebuffer <= 0 || texture <= 0 || w < 1 || h < 1) throw new IllegalArgumentException("QA input target");
+        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int pack = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
+        int[] values = new int[READ_PACK_KEYS.length];
+        for (int i = 0; i < values.length; i++) values[i] = GL11.glGetInteger(READ_PACK_KEYS[i]);
+        int attachment = depth ? (stencil ? GL30.GL_DEPTH_STENCIL_ATTACHMENT : GL30.GL_DEPTH_ATTACHMENT) : GL30.GL_COLOR_ATTACHMENT0;
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
+        int priorRead = GL11.glGetInteger(GL11.GL_READ_BUFFER);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+        int priorDraw = GL11.glGetInteger(GL11.GL_DRAW_BUFFER);
+        try {
+            GL11.glDrawBuffer(GL11.GL_NONE);
+            GL11.glReadBuffer(depth ? GL11.GL_NONE : GL30.GL_COLOR_ATTACHMENT0);
+            GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, texture, level);
+            if (GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE)
+                throw new IllegalStateException("QA post input framebuffer incomplete");
+            for (int i = 0; i < READ_PACK_KEYS.length; i++) GL11.glPixelStorei(READ_PACK_KEYS[i], i == 0 ? 1 : 0);
+            GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, buffer);
+            GL11.glReadPixels((width - w) / 2, (height - h) / 2, w, h,
+                    depth ? GL11.GL_DEPTH_COMPONENT : GL11.GL_RGBA, GL11.GL_FLOAT, offset);
+            return w * h;
+        } finally {
+            GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, 0, 0);
+            GL11.glReadBuffer(priorRead);
+            GL11.glDrawBuffer(priorDraw);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pack);
+            for (int i = 0; i < READ_PACK_KEYS.length; i++) GL11.glPixelStorei(READ_PACK_KEYS[i], values[i]);
+        }
+    }
+
     /** Sparse QA read into a PBO; preserve the pass's read target and pixel-pack state. */
     static void readCenter(int framebuffer, int picture, int size, int buffer, long offset) {
+        readCenter(framebuffer, picture, size, size, buffer, offset);
+    }
+
+    /** Same sparse read for the rectangular main target. No viewport or draw binding changes. */
+    static void readCenter(int framebuffer, int picture, int width, int height, int buffer, long offset) {
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int pack = GL11.glGetInteger(GL21.GL_PIXEL_PACK_BUFFER_BINDING);
         int[] keys = READ_PACK_KEYS;
@@ -289,7 +332,7 @@ final class ScopePipGL implements AutoCloseable {
                 GL11.glPixelStorei(keys[i], i == 0 ? 1 : 0);
             }
             GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, buffer);
-            GL11.glReadPixels((size - 16) / 2, (size - 16) / 2, 16, 16, GL11.GL_RGBA, GL11.GL_FLOAT, offset);
+            GL11.glReadPixels((width - 16) / 2, (height - 16) / 2, 16, 16, GL11.GL_RGBA, GL11.GL_FLOAT, offset);
         } finally {
             if (picture != 0) {
                 GL30.glFramebufferTexture2D(GL30.GL_READ_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, 0, 0);
@@ -356,7 +399,7 @@ final class ScopePipGL implements AutoCloseable {
     }
 
     /**
-     * Performance pass 23.10.2026: uniform locations of one linked program, looked up once (glGetUniformLocation by
+     * Uniform locations of one linked program, looked up once (glGetUniformLocation by
      * name every frame before). A relink - also one that reuses the program id - clears them through the
      * ShaderProgram's compile listener, so a location always belongs to the program it is used with.
      */

@@ -52,7 +52,7 @@ final class VpSensorGL {
 
     // the scope's last image
     static String scopeKey = "";
-    /** QA (W10 nopip2, frames side by side): the eyepiece (ScopePip.lens layout, GL pixels) of the last scope frame. */
+    /** QA (nopip2, frames side by side): the eyepiece (ScopePip.lens layout, GL pixels) of the last scope frame. */
     static volatile float[] scopeLens;
     static long scopeTime, seed;
     static int scopeSize;
@@ -216,13 +216,12 @@ final class VpSensorGL {
         GL11.glViewport(0, 0, 1, 1);
         GL11.glEnable(GL11.GL_BLEND);
         GL14.glBlendEquation(GL14.GL_FUNC_ADD);
-        // The weight k is the source alpha (Gain), not a blend colour: VPMetal has no glBlendColor (player log
-        // 03.11.2026). Colour k * new + (1 - k) * old, alpha k + (1 - k) * old - what CONSTANT_ALPHA blended.
+        // The weight k is the source alpha (Gain), not a blend colour: VPMetal has no glBlendColor. Colour k * new + (1 - k) * old, alpha k + (1 - k) * old - what CONSTANT_ALPHA blended.
         GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         mean.setValue("Mode", 1f);
         mean.setValue("Gain", first ? 1f : k);
         bind(0, meanTexture, 0);
-        // macOS (02.11.2026; GLSL 1.20 has no explicit-LOD read in a fragment shader): the 1 x 1 level 5 is the
+        // macOS (GLSL 1.20 has no explicit-LOD read in a fragment shader): the 1 x 1 level 5 is the
         // texture's base level for this draw - the shader reads the same texel textureLod(Input, 0.5, 5.0) read - and
         // level 0 again for the next mean's draw and mipmap.
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_BASE_LEVEL, 5);
@@ -262,7 +261,7 @@ final class VpSensorGL {
         image.setSamplerUnit("MaskTex", 6);
     }
 
-    /** Performance pass 23.10.2026: timed only while the perf probe runs (VpSensor.info alone reads gpuMillis). */
+    /** Timed only while the perf probe runs (VpSensor.info alone reads gpuMillis). */
     static boolean timing() {
         if (!PerfProbe.enabled()) {
             timerPending = false;
@@ -360,13 +359,13 @@ final class VpSensorGL {
         return out.texture;
     }
 
-    // W10 nopip2: the camera zoom's sensor picture - colour, depth, and the frame buffers that copy them
+    // The camera zoom's sensor picture - colour, depth, and the frame buffers that copy them
     static final Target zoomColour = new Target();
     static int zoomDepth, zoomDepthFbo, zoomReadFbo, zoomDepthFormat, zoomDepthWidth, zoomDepthHeight;
     public static volatile long zoomPictures, zoomDepthless;
 
     /**
-     * W10 nopip2: the square (GL pixels x, y, side) of the eyepiece's bounding box (ScopePip.lens layout: centre, two
+     * The square (GL pixels x, y, side) of the eyepiece's bounding box (ScopePip.lens layout: centre, two
      * radius vectors), its larger extent, centred on the eyepiece; null when it misses the viewport.
      */
     static float[] box(float[] lens, int[] viewport) {
@@ -386,7 +385,7 @@ final class VpSensorGL {
     }
 
     /**
-     * W10 nopip2, render thread: the picture the sensor stage takes in the camera zoom of a night vision or thermal
+     * The picture the sensor stage takes in the camera zoom of a night vision or thermal
      * channel (no second render). The zoomed main frame inside the eyepiece's square (box) is copied into a size x size
      * image, Viewpoint's depth of the same square into a depth image of its own format, and the main camera's projection
      * is cropped to the square: VpSensorGL.scope then turns it into the device's image with the very calls it makes for
@@ -447,7 +446,7 @@ final class VpSensorGL {
     }
 
     /**
-     * W10 nopip2: the projection cropped to the square box (GL pixels x, y, side) of the viewport: a scene point the main
+     * The projection cropped to the square box (GL pixels x, y, side) of the viewport: a scene point the main
      * projection puts at an output pixel lands at the same place of the square's picture; depth terms (rows z, w) unchanged.
      */
     static Matrix4f crop(Matrix4f projection, float[] box, int[] viewport) {

@@ -73,7 +73,7 @@ function Z.weaponWeights(firearms,group,holster,o)
     for _,cls in ipairs(classes) do
         -- The group's list of the class, or every weapon of the class by static loot when the list is
         -- empty or lacks a side the share needs (survivor pistols and the bot SMGs of the army are all
-        -- Soviet, check_loot 18.10.2026), else the slider could not act in that class.
+        -- Soviet, check_loot), else the slider could not act in that class.
         local list,pact,other={},false,false
         for _,key in ipairs(LD.classes[cls]) do
             local w=LD.zombies[group][key]

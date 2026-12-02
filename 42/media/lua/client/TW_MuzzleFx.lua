@@ -1,6 +1,6 @@
 -- Tarkov muzzle effects (TW/MuzzleFx): loaded on the client.
 require('TW/MuzzleFx')
--- The option "Smoke of shots" (bug wave 324, the user's item 5, 24.10.2026): off, no shot seen by this
+-- The option "Smoke of shots": off, no shot seen by this
 -- player emits smoke - the fumes at the muzzle, the smoke of muzzle devices and the barrel's smoke trail
 -- (TWZB.muzzleSmoke). The flash, sparks, light and heat stay. A viewer setting, never synchronised.
 require('TW_Tactical')

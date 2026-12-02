@@ -43,7 +43,7 @@ float weight(vec2 world)
 }
 
 // The best weight of the bases below a pixel: the segment from its floor
-// point 3*rise tiles along (1, 1). Along a line the bearing from the apex
+// *rise tiles along (1, 1). Along a line the bearing from the apex
 // changes one way, so the best is at an end or where it crosses the axis of
 // the cone (then 1).
 float raised(vec2 world, float rise)

@@ -176,7 +176,7 @@ function M.ensureData(zb)
     M.applied=setmetatable({},{__mode='k'})
 end
 
--- Performance pass 23.10.2026 (reload spikes): a reload re-applies the render 2-4 times with the same
+-- (reload spikes): a reload re-applies the render 2-4 times with the same
 -- assembly, and each time the nodes and heat were placed again (C.placement of every part) and the Java
 -- part made a new setup. They depend only on the parts whose data carries effect nodes, hot objects or
 -- heat/cool factors (n, hot, hf, cf) and on the parts above those (their frames and slot depths place
@@ -265,7 +265,7 @@ function M.explosion(square,lx,ly,lz,itemType)
     if itemType=='EscapeFromZomboidFirearms.FX_' then
         -- Gunworks' visual event does not carry the source round template.
         -- Preserve that unknown; all current launcher rounds use this effect.
-        -- (performance pass 23.10.2026: required once; TW/ExplosionFx requires this module back lazily)
+        -- (required once; TW/ExplosionFx requires this module back lazily)
         ExplosionApi=ExplosionApi or require('TW/ExplosionFx')
         handle=ExplosionApi.explode({x=x,y=y,z=z,kind='launcher',effect='smallgrenade_expl',sourceTpl='',
             seed=(math.floor(x*1000)*73856093+math.floor(y*1000)*19349663+math.floor(z*1000)*83492791)%2147483647})
@@ -293,7 +293,7 @@ function M.hookExplosions()
 end
 
 Events.OnGameStart.Add(M.hookExplosions)
--- The user's choice (23.10.2026): the mod's GL programs compiled when the world starts (zb/ShaderWarmup), not at the
+-- The user's choice: the mod's GL programs compiled when the world starts (zb/ShaderWarmup), not at the
 -- first shot, ADS, beam or night vision.
 Events.OnGameStart.Add(function() if TWZB and TWZB.warmShaders then TWZB.warmShaders() end end)
 

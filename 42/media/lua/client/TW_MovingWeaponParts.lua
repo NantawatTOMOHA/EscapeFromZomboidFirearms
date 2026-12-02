@@ -37,7 +37,7 @@ local function update(p)
         cached.tree=tree
         M.cache[gun]=cached
     end
-    api.update(p,gun,key,cached.rows)
+    api.update(p,gun,C.referenceKey(key),cached.rows)
     M.players[p]=true
 end
 

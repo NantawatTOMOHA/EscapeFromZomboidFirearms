@@ -1,4 +1,4 @@
--- Hotbar icons stay in their slot (bug wave 324, the user's item 3, 24.10.2026). Vanilla
+-- Hotbar icons stay in their slot. Vanilla
 -- ISHotbar:render draws an item's texture at its own size, placed at slotX+width/2 for 32 px
 -- icons; the pack's Tarkov icons are 256x128 canvases, so a weapon dragged onto the hotbar spilled
 -- far over its 60x60 slot (an attached one too, and the faded icon of a free slot). While the

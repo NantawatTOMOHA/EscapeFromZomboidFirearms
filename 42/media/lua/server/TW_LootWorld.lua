@@ -2,7 +2,7 @@
 -- attachments and vanilla ammunition that world stories create outside the loot tables (Java
 -- randomized buildings, dead survivors and zone stories, StoryClutter) are replaced by Tarkov items
 -- of the same kind when VanillaFirearms / VanillaParts / VanillaAmmo is not 1 ("rarer": each with
--- probability 0.5). Weapon parts follow their own option (W9-vanparts). The attachments the game
+-- probability 0.5). Weapon parts follow their own option. The attachments the game
 -- attached to a vanilla firearm are taken off here as well (Loot.stripVanillaParts). Rooms when a
 -- player first sees them (OnSeeNewRoom; building stories run when the building loads, earlier);
 -- outside rooms the first load of a chunk, processed a few seconds later (after zone stories) and
@@ -12,19 +12,20 @@
 -- marked at fill/death (TWLootKeep) and left.
 local Loot=require('TW/Loot')
 local LI=require('TW/LootItems')
+local Assemblies=require('TW_LootAssemblies')
 local D=require('TW/Data')
 
 local W={stats={rooms=0,chunks=0,items=0,replaced=0,removed=0,parts=0,ms=0,maxMs=0,tickets=0},pending={},queue={},queueHead=1,queueTail=0}
 TWLootWorldAPI=W
 
--- W11 loot (part B): false keeps the pass that replaces the representatives a container fill never
+-- Loot (part B): false keeps the pass that replaces the representatives a container fill never
 -- reached; the QA case switches it off to show the world replacer before the fix in the same run.
 function W.qaNoTickets(off) W.noTickets=off and true or false end
 
 local CHUNK=8
 local DELAY_MS=3000
 local PER_TICK=2
--- Performance pass (23.10.2026): a chunk is 8x8 columns of 9 levels, and two whole chunks a tick cost a few ms each
+-- Performance pass: a chunk is 8x8 columns of 9 levels, and two whole chunks a tick cost a few ms each
 -- while the player moved (a new ring of chunks loads all the time): a stutter at every step of a drive. The tick now
 -- goes through at most SQUARES_PER_TICK squares (the same squares in the same order, a chunk over a few ticks;
 -- each waits DELAY_MS before it starts anyway).
@@ -36,7 +37,7 @@ local function options()
 end
 
 -- Which vanilla item sets are replaced now, and with what probability. The attachments of vanilla
--- firearms are a set of their own (W9-vanparts, "Vanilla attachments"); "Like vanilla firearms" follows
+-- firearms are a set of their own; "Like vanilla firearms" follows
 -- VanillaFirearms as before, and the attachments the game put on those firearms are stripped with the
 -- same probability (Loot.stripVanillaParts: 1 / 0.5), so the pass also runs when only they are asked for.
 function W.active(o)
@@ -52,8 +53,8 @@ function W.active(o)
     return p
 end
 
-local function replacementItems(item,ctx,o,rng)
-    local choice=Loot.replacement(item:getFullType(),ctx,o,rng,true)
+local function replacementItems(item,ctx,o,rng,people,seen)
+    local choice=Loot.replacement(item:getFullType(),ctx,o,rng,true,people,seen)
     if not choice then return {} end
     local items=LI.create(choice)
     if instanceof(item,'HandWeapon') then
@@ -66,7 +67,7 @@ local function replacementItems(item,ctx,o,rng)
             if TWLootFillAPI then TWLootFillAPI.prepareWeapon(weapon,nil,{ctx=ctx,noKit=true},o,rng) end
         end
     end
-    return items
+    return items,choice
 end
 
 -- Items of a container (and of bags in it): replaced in place.
@@ -74,6 +75,7 @@ function W.container(container,ctx,o,rng,p,depth,people)
     if not container or (depth or 0)>3 then return end
     local items=container:getItems()
     local list={}
+    local partRolls={seen={}}
     for i=0,items:size()-1 do list[#list+1]=items:get(i) end
     for _,item in ipairs(list) do
         W.stats.items=W.stats.items+1
@@ -84,24 +86,28 @@ function W.container(container,ctx,o,rng,p,depth,people)
         local chance=set and not item:getModData().TWLootKeep and p[set] or 0
         local replaced=false
         if chance>0 and (chance>=1 or rng()<chance) then
-            local new=replacementItems(item,ctx,o,rng)
+            local new,choice=replacementItems(item,ctx,o,rng,people,partRolls.seen)
             container:Remove(item)
-            for _,n in ipairs(new) do container:AddItem(n) end
+            for _,n in ipairs(new) do
+                container:AddItem(n)
+                Assemblies.record(partRolls,choice,n)
+            end
             if #new>0 then W.stats.replaced=W.stats.replaced+1 else W.stats.removed=W.stats.removed+1 end
             replaced=true
         end
-        -- W9-vanparts: "Vanilla attachments" 2/3 also take off what the game attached to a vanilla firearm
+        -- 2/3 also take off what the game attached to a vanilla firearm
         -- (the same weapon is marked once, so the fill pass and this pass never roll it twice).
         if set=='firearms' and not replaced then W.stats.parts=W.stats.parts+Loot.stripVanillaParts(item,o,rng) end
     end
-    -- W11 loot (part B): the representatives a container fill never reached (map stashes, story
+    -- Loot (part B): the representatives a container fill never reached (map stashes, story
     -- buildings: no OnFillContainer). After the vanilla replacement above, never before it:
     -- TWLootFill.fill marks the vanilla items it sees as kept ("rarer"), and a story vanilla
     -- firearm marked there would never be replaced here.
     if not W.noTickets then
-        W.stats.tickets=W.stats.tickets+(TWLootFillAPI and TWLootFillAPI.tickets(container,o,rng,people) or 0)
+        W.stats.tickets=W.stats.tickets+(TWLootFillAPI and TWLootFillAPI.tickets(container,o,rng,people,partRolls) or 0)
     end
-    -- W11 milloot (item 6): a nested bag of a swept container that the engine left empty is filled
+    Assemblies.pack(container,partRolls,rng)
+    -- A nested bag of a swept container that the engine left empty is filled
     -- and its tickets resolved, the same pass the event and the ZB sweep use.
     if TWLootFillAPI and TWLootFillAPI.nested then TWLootFillAPI.nested(container,o,rng) end
 end
@@ -150,7 +156,7 @@ function W.square(sq,ctx,o,rng,p)
                     replaced=true
                 end
                 if set=='firearms' and not replaced then W.stats.parts=W.stats.parts+Loot.stripVanillaParts(item,o,rng) end
-                -- W11 loot (part B): a representative on the floor, the same bypass as in a container.
+                -- Loot (part B): a representative on the floor, the same bypass as in a container.
                 if not replaced and not W.noTickets and TWLootFillAPI and Loot.isTicket(item:getFullType())
                    and not LI.isMarked(item) then
                     local new=TWLootFillAPI.representative(item,o,rng)

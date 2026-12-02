@@ -7,8 +7,7 @@ import zombie.core.skinnedmodel.advancedanimation.AnimState;
 import zombie.core.skinnedmodel.advancedanimation.AnimationSet;
 
 /**
- * Exits of the mod's action animations (FB4-A, user report 19.10.2026, item 18: "the exits from animations are too
- * jerky"). The mod's action nodes of player/actions - the grip classes' reload, rack, magazine check and drop nodes
+ * Exits of the mod's action animations. The mod's action nodes of player/actions - the grip classes' reload, rack, magazine check and drop nodes
  * (names with "_TW_", generate_animsets.py, reload_clips.py) and the Tarkov utility nodes ("TWInspect_",
  * weapon_inspect.py) - set no m_BlendOutTime, so the engine took their blend-in time (AnimNode.getBlendOutTime):
  * 0.08-0.4 s from a clip's last frame, the reload pose, to the carry or aim stance. They leave over at least EXIT_S,
@@ -76,7 +75,7 @@ public final class ActionExits {
         }
     }
 
-    /** QA: overrides the blend times of the mod's action nodes (A/B of item 18); returns how many were set. */
+    /** QA: overrides the blend times of the mod's action nodes (A/B of); returns how many were set. */
     public static int qaBlend(double in, double out) {
         AnimationSet set = AnimationSet.GetAnimationSet("player", false);
         AnimState actions = set == null ? null : set.GetState("actions");
@@ -93,7 +92,7 @@ public final class ActionExits {
         return n;
     }
 
-    /** QA (A/B of item 18): the early exit of the held utility nodes on or off; returns how many were set. */
+    /** QA (A/B of): the early exit of the held utility nodes on or off; returns how many were set. */
     public static int qaEarly(boolean on) {
         AnimationSet set = AnimationSet.GetAnimationSet("player", false);
         AnimState actions = set == null ? null : set.GetState("actions");
@@ -118,12 +117,11 @@ public final class ActionExits {
     private static final org.joml.Matrix4f JW = new org.joml.Matrix4f();
 
     /**
-     * QA (FB4-A items 13, 18, 19): Bip01_Prop1 (the weapon), the right and the left hand of a character in its look
+     * QA: Bip01_Prop1 (the weapon), the right and the left hand of a character in its look
      * frame (u forward, v left, h up, tile units as WeaponFrame.look) and Prop1's bore axis (model +Y), as one line
      * "prop=u,v,h rh=u,v,h lh=u,v,h bore=x,y,z", from the bones after every layer; empty without an animation player.
      * Then the same in the skeleton's own (model) frame, "mprop= mrh= mlh= mbore=" - an action's exit is judged there,
-     * a turn of the whole body is not an exit - with Prop1's side axis (model +X, "mside=": a roll about the bore, FB5
-     * item 2), and the look and the rendered (body) angle in degrees, "look= face=".
+     * a turn of the whole body is not an exit - with Prop1's side axis (model +X, "mside=": a roll about the bore), and the look and the rendered (body) angle in degrees, "look= face=".
      */
     public static String bones(IsoGameCharacter c) {
         zombie.core.skinnedmodel.animation.AnimationPlayer ap = c == null ? null : c.getAnimationPlayer();
@@ -165,7 +163,7 @@ public final class ActionExits {
     }
 
     /**
-     * QA (item 18): the live animation nodes of a character's layers after the last update, "root(state){node:weight
+     * QA: the live animation nodes of a character's layers after the last update, "root(state){node:weight
      * ...} subN(state){...}", a blending-in node marked ^, a blending-out one v; empty without an animator.
      */
     public static String layers(IsoGameCharacter c) {

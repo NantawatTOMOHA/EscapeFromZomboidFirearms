@@ -48,10 +48,10 @@ public final class ScopePipGeometry {
     static final float FRONT_MARGIN = 0.0043f;
 
     /**
-     * FB7 item 5: the scope picture's near plane at the active sight's front end. The camera stands on the eyepiece,
+     * The scope picture's near plane at the active sight's front end. The camera stands on the eyepiece,
      * so its own tube, the mount ahead of it and a top sight on that mount (RMR on a Geissele ROF-90) were drawn in the
      * picture. Tarkov's optic camera sees the world beyond the objective; the barrel and front sight ahead of it stay
-     * (FB4 item 15). Without a front point, or one behind the camera, Viewpoint's near plane is kept.
+     * . Without a front point, or one behind the camera, Viewpoint's near plane is kept.
      */
     public static float frontNear(float near, Vector3f camera, Vector3f front, Vector3f forward) {
         if (front == null || camera == null || forward == null || !front.isFinite() || !camera.isFinite()) {
@@ -77,11 +77,11 @@ public final class ScopePipGeometry {
         return new float[] {c.x / c.w, c.y / c.w, c.z / c.w};
     }
 
-    /** QA (FB5, A/B in one run): false refuses the eyepiece nearer than the near plane, as before. */
+    /** QA (A/B in one run): false refuses the eyepiece nearer than the near plane, as before. */
     public static volatile boolean nearLens = true;
 
     /**
-     * FB5 item 5 (20.10.2026, "firing through a thermal its picture vanishes, worst in automatic fire"): a point of the
+     * A point of the
      * eyepiece in front of the eye, nearer than the near plane too (NDC depth clamped to it). The kick back brought the
      * eyepiece inside the 5.8 cm plane for a frame or two and project() refused the lens: no picture, the cut tube seen
      * through. Null only behind the eye.
@@ -123,7 +123,7 @@ public final class ScopePipGeometry {
     }
 
     /**
-     * The user's performance question (20.10.2026): the picture fills the eyepiece, its texture's width across the
+     * The user's performance question: the picture fills the eyepiece, its texture's width across the
      * eyepiece's larger diameter on the screen. Sampled bilinearly without mipmaps, LENS_TEXELS texels a pixel keep it
      * sharp; more only costs the second world's pixels (and aliases). In LENS_STEP pixels, at most cap.
      */

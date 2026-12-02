@@ -10,8 +10,8 @@ function N.call(name,...)
     return value
 end
 -- What a server without the mod's Java part (a Host server, a dedicated server without ZombieBuddy) turns off, one
--- UI.json line each (coordinator's Host audit, W10 srvlive): the players' notice and the Host player's notice list them.
--- W11 hostauth: Live ballistics and frag-grenade fragments work there (the shooters' clients fly, the server checks): no
+-- UI.json line each: the players' notice and the Host player's notice list them.
+-- Live ballistics and frag-grenade fragments work there (the shooters' clients fly, the server checks): no
 -- longer listed.
 N.javaFeatures={'UI_TW_ServerJavaSmoke'}
 function N.payload(args)

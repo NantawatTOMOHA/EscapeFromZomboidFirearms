@@ -15,7 +15,7 @@
 //                    scene term, nothing in the distance); the veil (the heat
 //                    buffer's green: the own shot's gases out of the scope's
 //                    focus, VpHeat) moves u towards the hot end, by at most
-//                    VEIL, so the scene stays seen through them (FB5); bloom,
+//                    VEIL, so the scene stays seen through them; bloom,
 //                    pixelation and noise of the mode, its chromatic aberration;
 //   Kind 2 night vision scope  tw_nightvision: sat((r + g + b) * gain * Color *
 //                    Intensity * 0.45) with the scope's noise and aberration;
@@ -59,7 +59,7 @@ uniform float GainTarget;
 
 float gain;
 
-// FB5 item 5: the furthest the veil of the own shot's gases moves the palette towards its hot end.
+// The furthest the veil of the own shot's gases moves the palette towards its hot end.
 const float VEIL = 0.5;
 
 float sat(float x)

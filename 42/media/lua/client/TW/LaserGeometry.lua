@@ -56,8 +56,7 @@ end
 
 -- Devices shine only from the weapon itself (Java TWDeviceGate): an action that draws another
 -- model or none in the primary hand (a magazine top-off or unloading) hides the weapon and its
--- lights and lasers; the hand bone then carries a cartridge or nothing (user report 19.10.2026,
--- item 14). Without the Java part: the loose-magazine actions, as the grip IK releases for them.
+-- lights and lasers; the hand bone then carries a cartridge or nothing. Without the Java part: the loose-magazine actions, as the grip IK releases for them.
 function P.weaponDrawn(player)
     local gate=rawget(_G,'TWDeviceGate')
     if gate and gate.weaponDrawn then

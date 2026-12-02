@@ -41,7 +41,7 @@ function Client.geometry(player,gun)
     local parts={}
     for p,t in pairs(tree) do parts[#parts+1]=p..'='..t end
     table.sort(parts)
-    -- W10 launchersight: a standalone launcher's mark no sight pose zeroes is zeroed by the launch (TW/LauncherZero).
+    -- A standalone launcher's mark no sight pose zeroes is zeroed by the launch (TW/LauncherZero).
     if path=='' then bore=Zero.direction(key,tree,view,muzzle,bore,D.ammo[D.launchers[full][1]],full..'|'..table.concat(parts,';')) or bore end
     return {muzzle=muzzle,bore=bore,channel=channel,signature=full..'|'..tostring(gun:getID())..'|'..table.concat(parts,';')
         ..'|'..tostring(view and view.zeroDistance)..'|'..tostring(player:isAiming())..'|'..channel},view

@@ -149,8 +149,7 @@ public final class GrenadeFlightPose {
     }
 
     /**
-     * Viewpoint's relief under a projectile launched from PZ point (x, y) along horizontal heading (hx, hy) (W10 item 14,
-     * 27.10.2026: launcher rounds and hand grenades flew PZ's flat world while Viewpoint drew the ground and every model
+     * Viewpoint's relief under a projectile launched from PZ point (x, y) along horizontal heading (hx, hy) (launcher rounds and hand grenades flew PZ's flat world while Viewpoint drew the ground and every model
      * lifted by FarRelief$Lift): the lift of the frame's relief relative to the launch point, as the Lua profile
      * TW/FlightRelief reads. Null without a frame or its relief; a failure costs the relief, never the launch.
      */

@@ -1,5 +1,4 @@
--- Host from the main menu: the server's WorkshopItems from its Mods (W10 task host; players 26.10.2026: "on a Host
--- server only vanilla weapons"). A server started with Host loads Workshop mods only from its own WorkshopItems
+-- Host from the main menu: the server's WorkshopItems from its Mods (task host; players). A server started with Host loads Workshop mods only from its own WorkshopItems
 -- (B42.21: SteamWorkshop.GetInstalledItemFolders returns GameServer.workshopInstallFolders on a server; the player's
 -- subscriptions are not seen), and B42.21 never fills that list: choosing mods writes only Mods
 -- (ServerSettingsScreen.lua:3075) and setDefaultsFromSingleplayer returns at once. Mod Load Order Sorter [b42]
@@ -230,7 +229,7 @@ end
 function H.beforeStart()
     local name=CoopConnection and CoopConnection.servername
     local plan=H.fillFiles(name,'start')
-    -- A Host server never runs the server module's Java (W10 srvlive): its absence turns nothing off there.
+    -- A Host server never runs the server module's Java: its absence turns nothing off there.
     if plan then plan.noServer=false end
     H.warn(plan,name)
 end
@@ -250,7 +249,7 @@ local function wrap(button,tag,before,after)
     return true
 end
 
--- W10 srvlive marked the Live values of "Server ballistics" "dedicated servers only" here. W11 hostauth (user 28.10.2026):
+-- Srvlive marked the Live values of "Server ballistics" "dedicated servers only" here. hostauth:
 -- Live works on a Host server too (the shooters' clients fly their rounds, the server checks them), so the settings
 -- editor leaves the option as the sandbox file describes it. Kept as the hook's step, now changing nothing.
 H.ballisticsOption='EscapeFromZomboidFirearms.ViewpointBallistics'

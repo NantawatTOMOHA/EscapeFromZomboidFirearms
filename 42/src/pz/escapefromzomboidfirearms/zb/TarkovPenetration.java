@@ -7,7 +7,7 @@ import java.util.Set;
 
 import pz.escapefromzomboidfirearms.zb.TarkovBallistics.Vec3;
 
-/** Pure vanilla Tarkov contact/armor mathematics, B1/B2 and W6-B5 evidence.
+/** Pure vanilla Tarkov contact/armor mathematics, B1/B2 and evidence.
  * No PZ, Viewpoint, health mutation, damage conversion, collision query or clock.
  * Each input is an immutable snapshot. Distances are metres; speeds are m/s.
  */

@@ -20,7 +20,7 @@ import zombie.core.opengl.ShaderProgram;
  * A GL program of the passes that draw inside Viewpoint's frame. Where the game's own OpenGL draws Viewpoint it is PZ's
  * ShaderProgram, call for call. Under the Viewpoint Metal shim (VPMetal) it is a program of the shim's.
  *
- * Player log 04.11.2026 (1.1.4, macOS, every scope picture missing): the shim rewrites the GL calls of our classes, not of
+ * (1.1.4, macOS, every scope picture missing): the shim rewrites the GL calls of our classes, not of
  * PZ's (vpshim.Rewriter: "zombie/" is no add-on). A ShaderProgram compiles and starts on the real GL context, so the
  * shim's current program stayed Viewpoint's or none, and its draw call (GlDraw.draw) dropped our draws without a word:
  * "if (linked == null || uniforms == null) return". Shaders "compiled" (failed=0 programs=30), and nothing was drawn.

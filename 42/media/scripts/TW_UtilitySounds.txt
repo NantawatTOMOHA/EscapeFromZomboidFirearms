@@ -301,6 +301,49 @@ module Base
         clip { file = media/sound/TW/TW_Utility_AK12_Selector_1.wav, volume = 1.0, distanceMax = 20, }
         clip { file = media/sound/TW/TW_Utility_AK12_Selector_2.wav, volume = 1.0, distanceMax = 20, }
     }
+    sound TW_Utility_AK308_ChamberCheck_in
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_AK308_ChamberCheck_in_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_AK308_ChamberCheck_out
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_AK308_ChamberCheck_out_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_AK308_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_AK308_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_AK308_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_AK308_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_AK308_HandOnHard
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_AK308_HandOnHard_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_AK308_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_AK308_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_AK308_Selector_2.wav, volume = 1.0, distanceMax = 20, }
+    }
     sound TW_Utility_AK50_HandOff
     {
         category = Item,
@@ -1433,6 +1476,70 @@ module Base
         loop = false,
         clip { file = media/sound/TW/TW_Utility_HK416A5_Selector_1.wav, volume = 1.0, distanceMax = 20, }
     }
+    sound TW_Utility_HK416A5RAL_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_HK416A5RAL_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_HK416A5RAL_GunFlip3
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_GunFlip3_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_HK416A5RAL_GunFlip4
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_GunFlip4_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_HK416A5RAL_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_HK416A5RAL_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_HandOn_2.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_HK416A5RAL_HandleIn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_HandleIn_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_HK416A5RAL_HandleOut
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_HandleOut_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_HK416A5RAL_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_HK416A5RAL_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
     sound TW_Utility_KEDR_HandOff
     {
         category = Item,
@@ -1476,6 +1583,183 @@ module Base
         loop = false,
         clip { file = media/sound/TW/TW_Utility_KEDRB_Selector_1.wav, volume = 1.0, distanceMax = 20, }
         clip { file = media/sound/TW/TW_Utility_KEDRB_Selector_2.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M110_GunFlip
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M110_GunFlip_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M110_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M110_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M110_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M110_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M110_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M110_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M110_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M110_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M110_HandleIn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M110_HandleIn_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_M110_HandleOut
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M110_HandleOut_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_M16A1_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A1_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A1_GunFlip3
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_GunFlip3_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A1_GunFlip4
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_GunFlip4_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A1_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A1_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_M16A1_HandOn_2.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A1_HandleIn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_HandleIn_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_M16A1_HandleOut
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_HandleOut_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_M16A1_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A1_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A2_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A2_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A2_GunFlip3
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_GunFlip3_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A2_GunFlip4
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_GunFlip4_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A2_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A2_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_M16A2_HandOn_2.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_M16A2_HandleIn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_HandleIn_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_M16A2_HandleOut
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_HandleOut_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_M16A2_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_M16A2_Selector_1.wav, volume = 1.0, distanceMax = 20, }
     }
     sound TW_Utility_M1911A1_HandOff
     {
@@ -2097,6 +2381,169 @@ module Base
         loop = false,
         clip { file = media/sound/TW/TW_Utility_MPX_Selector_1.wav, volume = 1.0, distanceMax = 20, }
     }
+    sound TW_Utility_MXLR_BoltInCheck
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_MXLR_BoltInCheck_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_MXLR_BoltOutCheck
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_MXLR_BoltOutCheck_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_MXLR_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_MXLR_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_MXLR_GunFlipLook1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_MXLR_GunFlipLook1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_MXLR_GunFlipLook3
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_MXLR_GunFlipLook3_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_MXLR_GunFlipLook4
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_MXLR_GunFlipLook4_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_MXLR_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_MXLR_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_MXLR_HandOn_2.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_MXLR_HandOn_3.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545_GunFlip
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_GunFlip_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545_HandleIn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_HandleIn_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_NL545_HandleOut
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_HandleOut_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_NL545_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545DI_GunFlip
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_GunFlip_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545DI_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545DI_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545DI_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545DI_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_NL545DI_HandleIn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_HandleIn_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_NL545DI_HandleOut
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_HandleOut_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_NL545DI_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_NL545DI_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
     sound TW_Utility_P226R_HandOff
     {
         category = Item,
@@ -2152,6 +2599,55 @@ module Base
         is3D = true,
         loop = false,
         clip { file = media/sound/TW/TW_Utility_P90_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_P90DRAGON_BoltInSlow
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_P90DRAGON_BoltInSlow_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_P90DRAGON_BoltOutSlow
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_P90DRAGON_BoltOutSlow_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_P90DRAGON_GunFlip
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_P90DRAGON_GunFlip_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_P90DRAGON_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_P90DRAGON_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_P90DRAGON_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_P90DRAGON_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_P90DRAGON_HandOnHard
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_P90DRAGON_HandOnHard_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_P90DRAGON_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_P90DRAGON_Selector_1.wav, volume = 1.0, distanceMax = 20, }
     }
     sound TW_Utility_PB_HandOff
     {
@@ -2317,6 +2813,60 @@ module Base
         clip { file = media/sound/TW/TW_Utility_PPSH41_Selector_1.wav, volume = 1.0, distanceMax = 20, }
         clip { file = media/sound/TW/TW_Utility_PPSH41_Selector_2.wav, volume = 1.0, distanceMax = 20, }
     }
+    sound TW_Utility_QBZ191_BoltInHalf
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_QBZ191_BoltInHalf_1.wav, volume = 1.0, distanceMax = 30, }
+        clip { file = media/sound/TW/TW_Utility_QBZ191_BoltInHalf_2.wav, volume = 1.0, distanceMax = 30, }
+        clip { file = media/sound/TW/TW_Utility_QBZ191_BoltInHalf_3.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_QBZ191_BoltOutHalf
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_QBZ191_BoltOutHalf_1.wav, volume = 1.0, distanceMax = 30, }
+        clip { file = media/sound/TW/TW_Utility_QBZ191_BoltOutHalf_2.wav, volume = 1.0, distanceMax = 30, }
+        clip { file = media/sound/TW/TW_Utility_QBZ191_BoltOutHalf_3.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_QBZ191_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_QBZ191_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_QBZ191_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_QBZ191_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_QBZ191_GunFlip3
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_QBZ191_GunFlip3_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_QBZ191_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_QBZ191_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_QBZ191_HandOn_2.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_QBZ191_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_QBZ191_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
     sound TW_Utility_RD704_ChamberCheck_in
     {
         category = Item,
@@ -2473,6 +3023,42 @@ module Base
         loop = false,
         clip { file = media/sound/TW/TW_Utility_SA58_Selector_1.wav, volume = 1.0, distanceMax = 20, }
         clip { file = media/sound/TW/TW_Utility_SA58_Selector_2.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_SAIGA12CHAMP_ChamberCheck_in
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_SAIGA12CHAMP_ChamberCheck_in_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_SAIGA12CHAMP_ChamberCheck_out
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_SAIGA12CHAMP_ChamberCheck_out_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_SAIGA12CHAMP_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_SAIGA12CHAMP_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_SAIGA12CHAMP_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_SAIGA12CHAMP_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_SAIGA12CHAMP_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_SAIGA12CHAMP_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_SAIGA12CHAMP_Selector_2.wav, volume = 1.0, distanceMax = 20, }
     }
     sound TW_Utility_SAIGA12K_ChamberCheck_in
     {
@@ -2765,6 +3351,76 @@ module Base
         loop = false,
         clip { file = media/sound/TW/TW_Utility_SVDS_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
     }
+    sound TW_Utility_TKPD_ChamberCheck_in
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_ChamberCheck_in_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_ChamberCheck_out
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_ChamberCheck_out_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_GunFlip5
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_GunFlip5_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_GunFlip6
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_GunFlip6_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_HandOnHard
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_HandOnHard_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TKPD_HandOnStrong
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TKPD_HandOnStrong_1.wav, volume = 1.0, distanceMax = 20, }
+    }
     sound TW_Utility_TT_HandOff
     {
         category = Item,
@@ -2869,6 +3525,41 @@ module Base
         is3D = true,
         loop = false,
         clip { file = media/sound/TW/TW_Utility_TX15_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TYPE20_BoltInSlow
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TYPE20_BoltInSlow_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_TYPE20_BoltOutSlow
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TYPE20_BoltOutSlow_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_TYPE20_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TYPE20_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TYPE20_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TYPE20_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_TYPE20_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_TYPE20_Selector_1.wav, volume = 1.0, distanceMax = 20, }
     }
     sound TW_Utility_UMP45_HandOff
     {
@@ -2982,6 +3673,63 @@ module Base
         is3D = true,
         loop = false,
         clip { file = media/sound/TW/TW_Utility_UZIPROSMG_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_VALMOD4_BoltInSlow
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_BoltInSlow_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_VALMOD4_BoltOutSlow
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_BoltOutSlow_1.wav, volume = 1.0, distanceMax = 30, }
+    }
+    sound TW_Utility_VALMOD4_GunFlip
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_GunFlip_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_VALMOD4_GunFlip1
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_GunFlip1_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_VALMOD4_GunFlip2
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_GunFlip2_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_VALMOD4_HandOff
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_HandOff_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_VALMOD4_HandOn
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_HandOn_1.wav, volume = 1.0, distanceMax = 20, }
+    }
+    sound TW_Utility_VALMOD4_Selector
+    {
+        category = Item,
+        is3D = true,
+        loop = false,
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_Selector_1.wav, volume = 1.0, distanceMax = 20, }
+        clip { file = media/sound/TW/TW_Utility_VALMOD4_Selector_2.wav, volume = 1.0, distanceMax = 20, }
     }
     sound TW_Utility_VECTOR45_HandOff
     {

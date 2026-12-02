@@ -65,7 +65,7 @@ public final class ShotPenetration {
         return slash<0?null:BODY.get(contact.proof().substring(slash+1));
     }
     /**
-     * W11 corpses: a dead body is a contact of the round, never a target to wound. ShotContactsPz marks its colliders
+     * A dead body is a contact of the round, never a target to wound. ShotContactsPz marks its colliders
      * with a corpse/ proof and a native body part; the chain resolves the same Tarkov flesh penetration a living part
      * would (stop, penetrate or fragment by the round's power), and ShotDamagePz turns the contact into blood only.
      */
@@ -95,7 +95,7 @@ public final class ShotPenetration {
     }
     public record Step(List<Contact> impacts,List<Diagnostic> diagnostics,int segments,boolean done) {}
     /**
-     * The drawn world's height at a flight point (user's report of 27.10.2026, "bullets fly above the sight"): Viewpoint
+     * The drawn world's height at a flight point: Viewpoint
      * lifts the ground and every model onto its far relief (FarRelief$Lift: about 0 at the camera, growing with distance),
      * while the flight and the contacts are PZ's flat world. The flight lives in the drawn world - it leaves the drawn
      * weapon and is aimed at drawn targets - so a point is traced at its flat height: the drawn height minus the lift
@@ -111,7 +111,7 @@ public final class ShotPenetration {
     /**
      * A flight's step as straight pieces whose quarters and middle lie on the warped flight within tolerance (drawn:
      * the drawn point at a time): one step spans 8-13 m, and a chord between its warped ends cuts under a steep rise of
-     * the relief (QA 27.10.2026, Rosewood: lift 0.19 m at 15 m, 0.77 m at 20 m left holes 7-43 cm above the post). The
+     * the relief (lift 0.19 m at 15 m, 0.77 m at 20 m left holes 7-43 cm above the post). The
      * quarters catch a rise and fall that leaves the middle on the chord. Flat flights stay one piece. The chain's trace
      * and the laser's probe (ShotOwner.laserProbe) cut the same way.
      */

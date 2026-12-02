@@ -31,7 +31,7 @@ public final class HandGrenadeSmokeSight {
     public static boolean cloud(String id,double x,double y,double z,double radius) {
         if (!perceptionSupported() || id==null || id.isBlank() || !Double.isFinite(x) || !Double.isFinite(y)
                 || !Double.isFinite(z) || !Double.isFinite(radius) || radius<0 || radius>100) return false;
-        // Performance pass 23.10.2026: Lua renews every cloud every tick; an unchanged footprint keeps its record and array.
+        // Lua renews every cloud every tick; an unchanged footprint keeps its record and array.
         Cloud old=radius==0?null:clouds.get(id);
         if (old!=null && old.x()==x && old.y()==y && old.z()==(int)Math.floor(z) && old.radius()==radius) return true;
         if (radius==0) clouds.remove(id);

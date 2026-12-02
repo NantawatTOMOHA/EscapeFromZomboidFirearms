@@ -1,4 +1,4 @@
--- See-through weapon and hands in Viewpoint's first person (FB3, the user's item 4, 18.10.2026):
+-- See-through weapon and hands in Viewpoint's first person:
 -- an optional switch for a semi-transparent, blurred weapon and hands while aiming and in High
 -- Ready, the front sight of iron sights kept in focus while aiming (SeeThrough.java). One opacity
 -- for the whole model - the weapon, its sight and the hands (the user's follow-ups the same day);

@@ -62,7 +62,7 @@ public final class ShotOwner {
         {"zombie.inventory.types.HandWeapon", "haveChamber", "()Z", ""},
         {"zombie.inventory.types.HandWeapon", "isRoundChambered", "()Z", ""},
         {"zombie.inventory.types.HandWeapon", "isJammed", "()Z", ""},
-        // W10 item 15: the rest of vanilla ISReloadWeaponAction.canShoot (canShootReason).
+        // The rest of vanilla ISReloadWeaponAction.canShoot (canShootReason).
         {"zombie.inventory.types.HandWeapon", "isSelectFire", "()Z", ""},
         {"zombie.inventory.types.HandWeapon", "getFireMode", "()Ljava/lang/String;", ""},
         {"zombie.characters.IsoGameCharacter", "isUnlimitedAmmo", "()Z", ""},
@@ -116,11 +116,16 @@ public final class ShotOwner {
         {"zombie.iso.IsoObject", "getZ", "()F", ""},
         {"zombie.core.math.PZMath", "convertMatrix", "(Lorg/lwjgl/util/vector/Matrix4f;Lorg/joml/Matrix4f;)Lorg/joml/Matrix4f;", "static"},
     };
+    /** Viewpoint 0.1.7+ optional members (absent in 0.1.6.2 and 0.1.7-rc4; never blocks abiReady). */
+    static final String[][] OPTIONAL = {
+        {"viewpoint.game.RangedHitList", "skip", "(Lzombie/characters/IsoGameCharacter;)Z", "static"},
+    };
     static final Map<String, Member> members = new HashMap<>();
     private static boolean checked, capable, coreChecked, coreCapable, failed, loggedVtb;
     private static boolean enabled = true, liveRequested, multiplayer, isometricAllowed;
     private static final ShotProtocol.NativeWitness.Counter nativeWitness=new ShotProtocol.NativeWitness.Counter();
     private static long isoFrames;
+    public static volatile long lastOwnedShotNs;
     private static String status = "shadow; not checked";
     private static TarkovBallisticsData data;
     private static TarkovPenetrationData penetrationData;
@@ -168,7 +173,7 @@ public final class ShotOwner {
     private static String mpLastReject="none";
     /** PZ's own selection of the last claimed round (the server's fallback hits from it). */
     private static int mpSelected=-1;
-    // W11 hostauth (variant B, docs/pending/HOST_CLIENT_AUTHORITY_RU.md): a server without the mod's Java at Server
+    // Hostauth (variant B, docs/pending/HOST_CLIENT_AUTHORITY_RU.md): a server without the mod's Java at Server
     // ballistics = Live answers Hello with Authority{session, epoch, policy}. This client then flies its claimed rounds as
     // single player does (LocalIntegration with ShotClientDamage) and reports them (ShotClientAuthority); the server's Lua
     // checks and applies them. Null outside that mode.
@@ -185,13 +190,13 @@ public final class ShotOwner {
     private static String qaRejectNext="";
     public static void qaRejectNext(String reason) { qaRejectNext=reason==null?"qa":reason; }
     private static String lastReject="none", requestStatus="missing", captureStatus="not-drawn";
-    /** W10 item 16: our weapon's shots the engine fired that this owner did not take (Viewpoint's or PZ's own shot
+    /** Our weapon's shots the engine fired that this owner did not take (Viewpoint's or PZ's own shot
      * decided them), the last one's reason, and per reason {nanos of its last console line, refusals since}. */
     private static long givenShots;
     private static String lastGiven="none";
     private static final Map<String,long[]> givenLines=new HashMap<>();
     static final long GIVEN_LINE_NS=30_000_000_000L;
-    /** W10 item 16: the forecast of the local player's next shot with our weapon, refreshed each tick (nextShotReason):
+    /** The forecast of the local player's next shot with our weapon, refreshed each tick (nextShotReason):
      * null while it would be ours, else the refusal it would get. */
     private static volatile String nextShot="unchecked";
 
@@ -245,6 +250,7 @@ public final class ShotOwner {
                     try {
                         var result=damage.commit(shot,hits);
                         applied+=result.size();
+                        if (!multiplayer && !result.isEmpty()) ShotVisceral.confirmed(flights.get(shot.id()), hits, result);
                         return result;
                     } finally { permits=Set.of(); }
                 }
@@ -293,7 +299,7 @@ public final class ShotOwner {
                 reason->fail(new IllegalStateException(reason)));
         // Client authority: the contacts are reported for the server's Lua, never applied for it here (ShotClientDamage).
         local=new LocalIntegration(session,epoch,player.getOnlineID(),hash,new ShotContacts(world),
-                clientAuthority()?new ShotClientDamage(world):new ShotDamagePz(world,penetrationData,true),
+                clientAuthority()?new ShotClientDamage(world):new ShotDamagePz(world,penetrationData,true,ShotRealLimbs::prepare),
                 ()->enabled && liveRequested && abiCapable() && localNetwork()
                         && IsoWorld.instance!=null && IsoWorld.instance.currentCell==cell
                         && IsoPlayer.players[0]==player && player.isLocalPlayer(),world::fail,ShotOwner::physicalNanos);
@@ -336,7 +342,7 @@ public final class ShotOwner {
         if (authSession!=null) netAuthorityEnd("baseline");
         mpProtocol=null;mpReason="baseline:"+String.valueOf(reason).replaceAll("\\s+","_");
     }
-    /** Lua (ShotClientLua): the server's Authority answer to this client's Hello (W11 hostauth). The server's session
+    /** Lua (ShotClientLua): the server's Authority answer to this client's Hello. The server's session
      * and epoch name this client's rounds; a repeated answer keeps the mode, an answer to the latest challenge restarts
      * it, a late answer to an older challenge is ignored. */
     public static boolean netAuthority(String worldSession,long connectionEpoch,int policy,String challenge) {
@@ -441,46 +447,52 @@ public final class ShotOwner {
             if (!(obj instanceof IsoGameCharacter c) || c==shooter) continue;
             // A body this client cannot place (an animal/corpse at NaN, a remote character the
             // server has not positioned yet) is not reported: its capsules would be NaN and the
-            // server would refuse the whole intent (MP isometric, 26.10.2026).
+            // server would refuse the whole intent (MP isometric).
             if (!ShotContactsPz.placed(c)) {
                 mpBodiesUnplaced++;
                 mpBodyUnplaced=c.getClass().getSimpleName()+"#"+c.getOnlineID()+" at="+c.getX()+","+c.getY()+","+c.getZ();
                 continue;
             }
-            // An animal (W10 srvlive) only to a server that resolves animal bodies; an older one refuses a whole intent.
+            // An animal only to a server that resolves animal bodies; an older one refuses a whole intent.
             var animal=c instanceof zombie.characters.animals.IsoAnimal a?a:null;
             int kind=animal!=null?(animals?ShotBodies.ANIMAL:-1):c.getClass()==zombie.characters.IsoZombie.class?ShotBodies.ZOMBIE
                     :c.getClass()==IsoPlayer.class?ShotBodies.PLAYER:-1;
             if (kind<0) continue;
-            Vec3 p=ShotBodies.metric(shot.pose().muzzlePz(),c.getX(),c.getY(),c.getZ()).plus(new Vec3(0,1,0));
+            ShotContactsPz.DrawnPlacement dp=ShotContactsPz.drawnPlacement(c);
+            double px=dp!=null?dp.x():c.getX(),py=dp!=null?dp.y():c.getY(),pz=dp!=null?dp.z():c.getZ();
+            Vec3 p=ShotBodies.metric(shot.pose().muzzlePz(),px,py,pz).plus(new Vec3(0,1,0));
             double along=p.dot(launch);
             double lateral=p.minus(launch.times((float)along)).length();
             boolean near=p.length()<=6, line=along>=-2 && along<=400 && lateral<=2.5+Math.max(0,along)*spread;
             if (!near && !line) { mpBodiesFar++;continue; }
+            if (c instanceof zombie.characters.IsoZombie z && (z.getOwner()!=null || z.getOwnerPlayer()!=null)) {
+                try {
+                    var sim=zombie.popman.NetworkZombieSimulator.getInstance();
+                    if (sim!=null) sim.addExtraUpdate(z);
+                } catch (RuntimeException | LinkageError ignored) { }
+            }
+            var root=new ShotPoseSnapshot.Pz(px,py,pz);
             var zones=animal!=null?ShotContactsPz.animalZones(shot,animal):ShotContactsPz.zones(shot,c);
             if (zones==null && animal!=null) {
-                mpBodiesUndrawn++;mpBodyUndrawn="IsoAnimal#"+c.getOnlineID()+" "+animal.getAnimalType()+" at="+c.getX()+","+c.getY();
+                mpBodiesUndrawn++;mpBodyUndrawn="IsoAnimal#"+c.getOnlineID()+" "+animal.getAnimalType()+" at="+px+","+py;
                 var envelope=ShotContactsPz.animalEnvelope(shot,animal);
-                if (!envelope.isEmpty()) found.add(new Candidate(p.length(),new ShotBodies.Body(kind,c.getOnlineID(),
-                        new ShotPoseSnapshot.Pz(c.getX(),c.getY(),c.getZ()),envelope)));
+                if (!envelope.isEmpty()) found.add(new Candidate(p.length(),new ShotBodies.Body(kind,c.getOnlineID(),root,envelope)));
                 continue;
             }
             if (zones==null) {
                 var animation=c.getAnimationPlayer();
                 mpBodiesUndrawn++;mpBodyUndrawn=c.getClass().getSimpleName()+"#"+c.getOnlineID()+" animation="
-                        +(animation==null?"null":animation.isReady()?"ready":"unready")+" at="+c.getX()+","+c.getY();
-                // User's report of 24.10.2026, item 3: a body this client has not animated is still a
+                        +(animation==null?"null":animation.isReady()?"ready":"unready")+" at="+px+","+py;
+                // A body this client has not animated is still a
                 // body the server must be able to hit. It goes as the same coarse envelope the
                 // single-player trace uses, so a long-range hit is not dropped by the report filter.
                 ArrayList<ShotBodies.Zone> envelope=new ArrayList<>();
                 for (var zone:ShotContactsPz.envelope(shot,c))
                     envelope.add(new ShotBodies.Zone(zone.ragdoll(),zone.body(),zone.a(),zone.b(),zone.radius()));
-                found.add(new Candidate(p.length(),new ShotBodies.Body(kind,c.getOnlineID(),
-                        new ShotPoseSnapshot.Pz(c.getX(),c.getY(),c.getZ()),envelope)));
+                found.add(new Candidate(p.length(),new ShotBodies.Body(kind,c.getOnlineID(),root,envelope)));
                 continue;
             }
-            found.add(new Candidate(p.length(),new ShotBodies.Body(kind,c.getOnlineID(),
-                    new ShotPoseSnapshot.Pz(c.getX(),c.getY(),c.getZ()),zones)));
+            found.add(new Candidate(p.length(),new ShotBodies.Body(kind,c.getOnlineID(),root,zones)));
         }
         found.sort(java.util.Comparator.comparingDouble(Candidate::distance));
         List<ShotBodies.Body> result=found.stream().limit(ShotBodies.MAX_BODIES).map(Candidate::body).toList();
@@ -813,8 +825,15 @@ public final class ShotOwner {
             validRequests++;requestStatus="ready";
         } catch (Throwable t) { request=null; capture=null; fail(t); }
     }
+    static boolean isometricBallistics(IsoPlayer p) {
+        Request r=request;
+        return enabled && liveRequested && !failed && r!=null && r.isometric && policy(r)
+                && r.player==p && r.weapon==p.getPrimaryHandItem() && FpPose.freshFrame(r.stampFrame,FpRecoil.worldFrame());
+    }
+
     /** Captured at the same world-render exit as PIP, including hip/TP with no optic, and isometric when IsometricBallistics is enabled. */
     public static void afterWorld() {
+        FpAimRing.restoreIsoReticle();
         closeUnclaimedEarly();
         try {
             boolean inVp=ViewpointBridge.perspective();
@@ -934,7 +953,6 @@ public final class ShotOwner {
             }
             kind=ShotPoseSnapshot.ZeroKind.IRON;
         } else if (r.kind.equals("optic") || r.kind.equals("collimator") || r.kind.equals("thermal") || r.kind.equals("nv")) {
-            // FB5 item 6 (20.10.2026, "shooting through a thermal in Viewpoint has a range limit or a random spread"):
             // a thermal or night mode of an optic (SightState: the mode's kind) is the same optical channel - its
             // camera is the line of sight. Refused here, every aimed shot through it fell back to PZ's own shot.
             var result=TarkovBallistics.opticZero(zeroFlight,r.zero,geometry);
@@ -944,7 +962,7 @@ public final class ShotOwner {
         // The B4 iron projection is in original PWA axes. It is a diagnostic,
         // not an already calibrated rotation around the drawn channel. The
         // coordinator approved a bounded numerical solve against the same B4
-        // defAmmo Flight (W6-B3A ask), keeping pose and PIP completely unchanged.
+        // defAmmo Flight, keeping pose and PIP completely unchanged.
         float factor=data.assemblySpeedFactor(r.key,tpls);
         String ammoTpl=data.weapons.get(r.key).defaultAmmoTpl();
         Vec3 target=offset.plus(channelForward.times(r.zero));
@@ -1029,18 +1047,18 @@ public final class ShotOwner {
     /** Inside SERVER_LAUNCH_DEGREES by the float precision of the launch the intent carries (radians). */
     static final double SERVER_LAUNCH_MARGIN=1e-4;
     private static final double[] CROSSHAIR=new double[10];
-    /** QA (TWZB.qaTpAimLegacy): the third-person shot and laser leave the drawn launch, as before 03.11.2026. */
+    /** QA (TWZB.qaTpAimLegacy): the third-person shot and laser leave the drawn launch, as before. */
     public static volatile boolean tpAimLegacy;
     public static volatile long tpAims,tpAimKicks,tpAimClamps,tpAimKept;
     public static volatile double tpAimLastDeg=Double.NaN,tpAimMaxDeg,tpAimLastDepth=Double.NaN;
     /** QA (TWZB.tpAimInfo): the last call's CrosshairAim values (ViewpointBridge.crosshairAim) and the point aimed at. */
     public static final double[] tpAimLastAim=new double[13];
     /**
-     * 03.11.2026, user's report (third person: the bullet flies exactly along the laser and misses Viewpoint's reticle).
+     * (third person: the bullet flies exactly along the laser and misses Viewpoint's reticle).
      * In Viewpoint's third person its crosshair is the camera's aim: the ring marks the surface the screen centre picks,
      * and CrosshairAim turns the body so the character's aim origin faces it. Our shot left the drawn bore, a shoulder away
      * from that origin and turned by the grip pose (QA 02.11: about 0.11 m and 0.85 deg - the first contact 68 px off the
-     * ring at 2.3 m, 17 px at 16 m); W12 moved the ring to that contact, which jumped with its depth, and since 02.11 the
+     * ring at 2.3 m, 17 px at 16 m); moved the ring to that contact, which jumped with its depth, and since 02.11 the
      * ring is Viewpoint's again. Viewpoint's own gunplay aims its shots at that point (Gunplay.active: CrosshairAim.camera),
      * so ours does as well: the picked surface (MousePick.aimHit, as drawn: the relief lift taken off by the drawn frame's
      * warp, as the shot's own trace takes it), from the drawn muzzle this round's flight (ammoTpl, factor) solved to cross
@@ -1094,6 +1112,8 @@ public final class ShotOwner {
             try { aim=solveZero(data,ammoTpl,factor,target,0); }
             catch (IllegalArgumentException ex) { aim=target.unit(); }
         }
+        double[] ps=PanicSway.unbracedAnglesRad(r.player);
+        if (ps[0]!=0 || ps[1]!=0) aim=PanicSway.turnMetric(aim,ps[0],ps[1]);
         double[] kick=FpRecoil.tpKick(r.player,FpRecoil.worldFrame());
         if (kick!=null) {
             aim=kicked(world,kick,aim);
@@ -1273,7 +1293,7 @@ public final class ShotOwner {
         return ammo==null || ammo.inert() ? null : ammoTpl;
     }
     /**
-     * The relief of the drawn frame as the flight's Warp (user's report of 27.10.2026: bullets and the laser dot above the
+     * The relief of the drawn frame as the flight's Warp (bullets and the laser dot above the
      * sight on far targets, aligned on others). Viewpoint draws the world lifted by FarRelief$Lift.scene (scene units, one
      * per tile across, about 0 at the camera); a point's flat height is its drawn height minus that lift, relative to the
      * lift where the branch began. NONE without a frame, its relief or the bridge.
@@ -1294,7 +1314,7 @@ public final class ShotOwner {
                 muzzle.y()+p.z()/TarkovBallistics.METRES_PER_CELL)*TarkovBallistics.METRES_PER_CELL;
     }
 
-    /** Ballistic impact point and launch ray for the held weapon's laser in Viewpoint (W9-aim). */
+    /** Ballistic impact point and launch ray for the held weapon's laser in Viewpoint. */
     public static boolean laserTarget(IsoPlayer player,HandWeapon weapon,double distanceMetres,double surfaceZ,KahluaTable out) {
         if (out==null || player==null || weapon==null || !enabled || failed
                 || !ViewpointBridge.perspective() || !detect() || !loadActive()) return false;
@@ -1331,7 +1351,7 @@ public final class ShotOwner {
     static final float LASER_TOLERANCE=.02f;
     /**
      * The laser's probe for its surface along the shot's own flat flight where the drawn frame has a relief (QA
-     * 27.10.2026, Rosewood after the relief warp: a straight ray from the muzzle met a wall square at 22 m drawn 0.8 m
+     * With relief applied: a straight ray from the muzzle met a wall square at 22 m drawn 0.8 m
      * above the bullets' path, while they flew on to the building at 28 m). The flight is cut into straight pieces
      * within LASER_TOLERANCE of its flat line (ShotPenetration.pieces), each traced as R.trace traces; the result is
      * R.trace's (the hit, its point, reason), bent=true, its distance the straight ray's that laserTarget turns back into
@@ -1484,7 +1504,7 @@ public final class ShotOwner {
         if (!policy(r)) return reject("prepare:"+policyReason(r));
         if (data==null) return reject("prepare:data-unavailable");
         long now=System.nanoTime(), worldFrame=FpRecoil.worldFrame();
-        // W10 item 18: freshness in world frames, as FpRecoil's (VP-W7-R2): one long frame (a GC pause, chunk streaming,
+        // Freshness in world frames, as FpRecoil's: one long frame (a GC pause, chunk streaming,
         // an autosave) right before the shot is no gap. A 250 ms wall clock here handed such a shot to Viewpoint's or PZ's
         // own. A pause runs no world update, so no shot; a switched or dropped weapon is refused by its identity above.
         if (!FpPose.freshFrame(r.stampFrame,worldFrame)) return reject("prepare:request-stale");
@@ -1537,7 +1557,7 @@ public final class ShotOwner {
                 frozenPose,directions,freezeWeapon(weapon));
         var tracingContacts=liveRequested?(serverFlies()?mpContacts:contacts):shadowContacts;
         if (penetrationData==null || tracingContacts==null || !tracingContacts.ready()) return reject("prepare:penetration-unavailable");
-        // Point blank (user's report of 21.10.2026, item 8): the flight starts at the drawn muzzle, so a body
+        // Point blank: the flight starts at the drawn muzzle, so a body
         // between the eye and the muzzle (a zombie at grab range, its head against the barrel) was never tested
         // and the bullet went through it. Such a shot is PZ's own (native fallback), whose hit list takes it.
         if (bodyBeforeMuzzle(r,world,snapshot,tracingContacts)) return reject("prepare:body-before-muzzle");
@@ -1562,37 +1582,53 @@ public final class ShotOwner {
         if (profile==null || data.ammo.get(profile.ammoTpl()).inert()) return reject("prepare:ammo-unsupported");
         if (!data.weapons.containsKey(r.key) || r.parts.stream().anyMatch(part->!data.modifiers.containsKey(part.part.tpl())))
             return reject("prepare:assembly-unsupported");
-        // MP: only a server that reads an intent's view decides an isometric one by its policy (W10 srvlive).
+        // MP: only a server that reads an intent's view decides an isometric one by its policy.
         if (liveRequested && serverFlies() && (mpProtocol==null || !mpProtocol.capable(ShotProtocol.ISOMETRIC_CAPABILITY)))
             return reject("prepare:server-isometric-unsupported");
         // Client authority: the server's policy 4 (Live: Viewpoint and isometric) lets isometric rounds fly here.
         if (clientAuthority() && authPolicy!=4) return reject("prepare:server-isometric-off");
-        double[] world=WeaponFrame.world(p) ? WeaponFrame.F.clone() : drawn.carriedWorld.clone();
+        boolean isoWorldCurrent=WeaponFrame.world(p);
+        double[] world=isoWorldCurrent ? WeaponFrame.F.clone() : drawn.carriedWorld.clone();
         ShotPoseSnapshot.Pz muzzle=point(world,r.muzzle);
         List<ShotSnapshot.Part> parts=r.parts.stream().map(NativePart::part).toList();
         List<String> tpls=parts.stream().map(ShotSnapshot.Part::tpl).toList();
         var ammo=data.ammo.get(profile.ammoTpl());
         float factor=data.assemblySpeedFactor(r.key,tpls), dispersion=data.shotgunDispersion(r.key,tpls);
-        WorldRay.IsoAim isoTarget=p.isAiming() ? WorldRay.isoAimForShot(p,muzzle.x(),muzzle.y(),muzzle.z()) : null;
+        var isoObservation=zombie.core.Core.debug && tracing ? new WorldRay.IsoAimObservation() : null;
+        FpAimRing.restoreIsoReticle();
+        boolean isoAiming=p.isAiming();
+        WorldRay.IsoAim isoTarget=isoAiming ? WorldRay.isoAimForShot(p,muzzle.x(),muzzle.y(),muzzle.z(),isoObservation) : null;
+        String isoBranch=isoAiming ? "drawn-returned-null" : "drawn-not-aiming";
+        String isoSolver="not-called";
+        boolean isoClamped=false;
         Vec3 isoBore, isoLaunch;
         if (isoTarget!=null) {
             Vec3 targetMetric=new Vec3((float)((isoTarget.x()-muzzle.x())*TarkovBallistics.METRES_PER_CELL),
                     (float)((isoTarget.z()-muzzle.z())*TarkovBallistics.METRES_PER_LEVEL),
                     (float)((isoTarget.y()-muzzle.y())*TarkovBallistics.METRES_PER_CELL));
-            if (targetMetric.length()>0.05f) {
+            var targetLength=targetMetric.length();
+            if (targetLength>0.05f) {
+                isoBranch="iso-target";
                 isoBore=targetMetric.unit();
                 Vec3 solved=isoBore;
-                try { solved=solveZero(data,profile.ammoTpl(),factor,targetMetric,0.0); }
-                catch (IllegalArgumentException ignored) { }
+                try { solved=solveZero(data,profile.ammoTpl(),factor,targetMetric,0.0);isoSolver="solved"; }
+                catch (IllegalArgumentException ignored) { isoSolver="IllegalArgumentException"; }
                 double cos=Math.max(-1.0,Math.min(1.0,isoBore.dot(solved)));
                 if (Math.toDegrees(Math.acos(cos))>2.85) {
+                    isoClamped=true;
                     double maxRad=Math.toRadians(2.85);
                     Vec3 perp=solved.minus(isoBore.times((float)cos));
                     if (perp.length()>1e-5f) solved=isoBore.times((float)Math.cos(maxRad)).plus(perp.unit().times((float)Math.sin(maxRad))).unit();
                     else solved=isoBore;
                 }
                 isoLaunch=solved;
+                double[] ps=PanicSway.unbracedAnglesRad(p);
+                if (ps[0]!=0 || ps[1]!=0) {
+                    isoBore=PanicSway.turnMetric(isoBore,ps[0],ps[1]);
+                    isoLaunch=PanicSway.turnMetric(isoLaunch,ps[0],ps[1]);
+                }
             } else {
+                isoBranch=Double.isFinite(targetLength) ? "drawn-target-too-near" : "drawn-target-nonfinite";
                 isoBore=direction(world,r.bore);isoLaunch=isoBore;
             }
         } else {
@@ -1629,6 +1665,11 @@ public final class ShotOwner {
         FlightBatch flight=liveRequested && serverFlies()?new FlightBatch(snapshot,isoLaunch)
                 :new FlightBatch(snapshot,data,penetrationData,tracingContacts);
         flight.isometric=true;
+        if (isoObservation!=null) flight.isoLaunchWitness="aimingAtPrepare="+isoAiming+" selectedBranch="+isoBranch
+                +" worldSource="+(isoWorldCurrent?"native-current":"drawn-carried")
+                +" target="+(isoTarget==null?"null":isoTarget.x()+","+isoTarget.y()+","+isoTarget.z()+","+isoTarget.mode())
+                +" isoBore="+isoBore+" isoLaunch="+isoLaunch+" pellets="+directions
+                +" solver="+isoSolver+" clamped="+isoClamped+" worldRay={"+isoObservation.info()+"}";
         return new Prepared(snapshot,flight);
     }
     /** A character's collider on the stretch from the eye (the sight's camera; at the hip the weapon's rear)
@@ -1667,13 +1708,13 @@ public final class ShotOwner {
     static boolean liveReady() {
         if (serverFlies()) return enabled && abiCapable() && data!=null && mpLive();
         try {
-            // The LOCAL protocol of single player or of client authority (W11 hostauth): ready(false) as before.
+            // The LOCAL protocol of single player or of client authority: ready(false) as before.
             return enabled && abiCapable() && data!=null
                     && liveRequested && contacts!=null && contacts.ready() && damage!=null && damage.ready()
                     && ledger!=null && protocol!=null && protocol.ready(false);
         } catch (Throwable t) { fail(t); return false; }
     }
-    /** FB4 item 10: our live owner decides the shots of our weapons now (the aim ring of Viewpoint's gunplay means nothing for them). */
+    /** Our live owner decides the shots of our weapons now (the aim ring of Viewpoint's gunplay means nothing for them). */
     public static boolean ownsShots() {
         return liveReady() && (localNetwork() || multiplayer);
     }
@@ -1698,7 +1739,7 @@ public final class ShotOwner {
         boolean isoMode=!inVp && (isometricAllowed || request!=null && request.isometric);
         if (!(isoMode ? detectCore() : detect())) return "bridge-unavailable";
         if (!inVp && !isoMode) return "isometric-view";
-        // W11 oldpoint: in OldPoint's rotating overhead camera the player aims with the cursor, not down a sight, and the
+        // In OldPoint's rotating overhead camera the player aims with the cursor, not down a sight, and the
         // game maps that cursor to its own aim target; our bore-aligned Tarkov shot would leave along the weapon instead.
         // The round is the game's own there, as with a vanilla firearm (the marker shows by the same camera rule).
         if (OldPointCompat.overhead()) return "overhead-view";
@@ -1715,7 +1756,7 @@ public final class ShotOwner {
         return null;
     }
     /**
-     * W10 item 15: vanilla ISReloadWeaponAction.canShoot (B42 shared/TimedActions/ISReloadWeaponAction.lua), the rule the
+     * Vanilla ISReloadWeaponAction.canShoot (B42 shared/TimedActions/ISReloadWeaponAction.lua), the rule the
      * engine's attack hook fires by: never in Safe; with unlimited ammo (the debug cheat, an MP admin's) no cartridge and
      * no jam needed; else not jammed and a chambered round (without a chamber, a round in the weapon). Null when it fires,
      * else the reason. tools/check_shot_admission.py runs it against the game's own Lua on the whole matrix.
@@ -1752,7 +1793,7 @@ public final class ShotOwner {
                 && weapon.getFullType()!=null && weapon.getFullType().startsWith("EscapeFromZomboidFirearms.");
     }
     /**
-     * W10 item 16: what the next shot of the local player's weapon would get, by the admission of openScope (without
+     * What the next shot of the local player's weapon would get, by the admission of openScope (without
      * the shove and canShoot clauses: an attack that does not fire is nobody's shot) and its persistent prepare refusals
      * (no request for the weapon, policy). Null while it would be ours, or for a weapon or shot this owner never takes.
      * Main thread, once a tick (tick); FpAimRing keeps Viewpoint's ring and crosshair dot while it is not null.
@@ -1772,10 +1813,10 @@ public final class ShotOwner {
     /** Whether the local player's next shot with our weapon would be ours (the last tick's nextShotReason). */
     public static boolean nextShotOwned() { return nextShot==null; }
     /** A shot this owner hands to the game because of the camera, not a refused shot of ours: counted, no console line
-     * (W11 oldpoint: in OldPoint's overhead camera every round is the game's own, as with a vanilla firearm). */
+     * (in OldPoint's overhead camera every round is the game's own, as with a vanilla firearm). */
     static boolean givenByView(String reason) { return "overhead-view".equals(reason); }
     /** Our weapon's shot the engine fired and this owner did not take: counted, and one console line per reason, then
-     * at most one per GIVEN_LINE_NS (W10 item 16: a silent fallback to Viewpoint's spread is visible in console.txt). */
+     * at most one per GIVEN_LINE_NS (a silent fallback to Viewpoint's spread is visible in console.txt). */
     static void given(IsoGameCharacter actor,HandWeapon weapon,String reason) {
         try {
             String why = reason==null ? null : reason.startsWith("collision:") ? reason.substring(10) : reason;
@@ -1863,13 +1904,18 @@ public final class ShotOwner {
         logFailure();
     }
     public static boolean suppress(IsoGameCharacter actor,HandWeapon weapon) { return engine.suppress(actor,weapon); }
-    /** FB4 item 12: the native object of a contact's target identity (cosmetic lookups only), or null. */
+    /** The native object of a contact's target identity (cosmetic lookups only), or null. */
     static Object targetObject(String identity) {
         try {
             ShotTargets live=targets, shadow=shadowTargets;
             Object o=live==null ? null : live.resolve(identity);
             return o!=null ? o : shadow==null ? null : shadow.resolve(identity);
         } catch (RuntimeException e) { return null; }
+    }
+    /** Viewpoint 0.1.7's RangedHitList.skip clears hitInfoList and skips vanilla calculateHitInfoList before our
+     * HitList hook runs: suppress it for our shots so HitList keeps control of both SP skip and MP vanilla collection. */
+    public static boolean vpHitList(IsoGameCharacter actor) {
+        return engine.suppress(actor,null);
     }
     public static boolean hitList(IsoGameCharacter actor) {
         if (!engine.suppress(actor,null)) return false;
@@ -2028,12 +2074,14 @@ public final class ShotOwner {
                 if (!ledger.nativeFire(scope.shot().id(),nativeByte)) throw new IllegalStateException("Native shot correlation");
                 protocol.fire(scope.shot(),nativeByte);
                 if (clientAuthority()) ShotClientAuthority.fired(scope.shot(),flight.isometric);
+                lastOwnedShotNs=System.nanoTime();
                 committedEvents++;
                 if (committedListener!=null) committedListener.accept(scope.shot()); // B6 must replace, not add, the VP kick.
             } catch (Exception t) { throw new IllegalStateException(t); }
         }
         var shot=scope.shot();
         Vec3 borePz=pzDirection(shot.pose().boreForward());
+        Vec3 firstProjectile=shot.pelletDirections().get(0);
         shotFields="session="+shot.id().session()+" epoch="+shot.id().epochText()+" shot="+shot.id().sequenceText()
                 +" phase="+(scope.owned ? "live" : "shadow")+" authority="+(scope.owned ? "local" : "baseline")
                 +" nativeShotByte="+nativeByte+" weapon="+Integer.toUnsignedString(shot.weapon().id())
@@ -2044,10 +2092,12 @@ public final class ShotOwner {
                 +" bore="+shot.pose().boreForward().x()+","+shot.pose().boreForward().y()+","+shot.pose().boreForward().z()
                 +" boreAxes=X/up/Y borePz="+borePz.x()+","+borePz.y()+","+borePz.z()
                 +" boreSource=drawn-weapon-frame"
+                +" firstProjectile="+firstProjectile.x()+","+firstProjectile.y()+","+firstProjectile.z()
                 +" frameViewYaw="+(Float.isFinite(flight.viewYaw)?flight.viewYaw:"unavailable")
                 +" frameViewPitch="+(Float.isFinite(flight.viewPitch)?flight.viewPitch:"unavailable")
                 +" pellets="+shot.ammo().projectileCount()
                 +" penetrationReplay="+ShotPenetration.RANDOM_VERSION+" cache="+(flight.chain==null?"legacy":flight.chain.cacheId);
+        if (flight.isoLaunchWitness!=null) shotFields+=" launchWitness={"+flight.isoLaunchWitness+"}";
         flight.fields=shotFields;
         contactFields="pellet=unavailable t0=unavailable t1=unavailable fraction=unavailable zone=unavailable damageKey=unavailable";
         last="shot="+shot.id().session()+"/"+shot.id().epochText()+"/"+shot.id().shooter()+"/"+shot.id().sequenceText()
@@ -2087,6 +2137,7 @@ public final class ShotOwner {
             mpProtocol.fire(shot,nativeByte,flight.launch,bodies(shot,(IsoPlayer)scope.actor,flight.launch),relief,
                     flight.isometric?ShotProtocol.View.ISOMETRIC:ShotProtocol.View.VIEWPOINT);
             if (qa.equals("drop")) while (mpOutbound.size()>queued) mpOutbound.removeLast();
+            lastOwnedShotNs=System.nanoTime();
             mpFired++;committedEvents++;
             if (committedListener!=null) committedListener.accept(shot);
         } catch (Exception t) { throw new IllegalStateException(t); }
@@ -2100,12 +2151,13 @@ public final class ShotOwner {
                 +" launch="+flight.launch.x()+","+flight.launch.y()+","+flight.launch.z()
                 +" view="+(flight.isometric?"isometric":"viewpoint")
                 +" relief={"+ShotServer.relief(relief,flight.launch,0)+" micros="+reliefMicros+"}";
+        if (flight.isoLaunchWitness!=null) shotFields+=" launchWitness={"+flight.isoLaunchWitness+"}";
         last="shot="+shot.id().session()+"/"+shot.id().epochText()+"/"+shot.id().shooter()+"/"+shot.id().sequenceText()
                 +" mp=server nativeByte="+nativeByte+" ammo="+shot.actualAmmoTpl()+" frame="+shot.pose().frameNumber();
         traceLine("fire");
     }
     /** The drawn relief this cartridge's flight bends with (FlightBatch.warp, reliefWarp of its frame) along its launch
-     * line, for the server's flight of it (user's report of 27.10.2026, item 13): rows beside the line for pellets.
+     * line, for the server's flight of it: rows beside the line for pellets.
      * NONE without a relief (isometric, no Viewpoint frame). */
     static ShotProtocol.Relief relief(ShotSnapshot shot,FlightBatch flight) {
         var warp=flight.warp;
@@ -2120,6 +2172,8 @@ public final class ShotOwner {
         final boolean[] ended;
         final int[] ordinals;
         ShotPenetration.Chain chain;
+        List<ShotPenetration.Diagnostic> currentDiagnostics = List.of();
+        Map<String, java.util.BitSet> woundedPellets;
         int chainContacts,chainBodyHits,chainExits,chainRicochets,chainFragments,chainUnknown;
         Scope scope;
         Calibration calibration;
@@ -2127,6 +2181,7 @@ public final class ShotOwner {
         /** Degrees thirdPersonAim turned the drawn launch by; NaN when it left it. */
         double tpAimDeg=Double.NaN;
         String fields;
+        String isoLaunchWitness;
         float time;
         double pending;
         FlightBatch(ShotSnapshot shot,TarkovBallisticsData data) {
@@ -2160,8 +2215,8 @@ public final class ShotOwner {
         closeUnclaimedEarly();
         try { initialize();tickFlights(); } catch (Throwable t) { fail(t);cancelFlights("tick failed"); }
         String next=nextShotReason();
-        // Player's report of 02.11.2026 ("ADS does not hide the crosshair"): a shot Viewpoint's own spread decides is
-        // named in console.txt once per reason and session (at the hip its dot and ring stay for it, W10 item 16).
+        // ("ADS does not hide the crosshair"): a shot Viewpoint's own spread decides is
+        // named in console.txt once per reason and session (at the hip its dot and ring stay for it).
         if (next!=null && !next.equals(nextShot) && keptLines.size()<KEPT_LINES && keptLines.add(next))
             System.out.println("[TW-SHOT] next shot not the mod's: "+next+" - Viewpoint's own shot decides it; its dot and"
                     +" ring stay at the hip (one line per reason)");
@@ -2208,6 +2263,7 @@ public final class ShotOwner {
                     float end=Math.min(batch.shot.ammo().lifeSeconds(),batch.time+TarkovBallistics.STEP_SECONDS);
                     if (batch.chain!=null) {
                         var step=batch.chain.advance(end);segments+=step.segments();
+                        batch.currentDiagnostics = step.diagnostics();
                         if (batch.scope.owned) for (int start=0;start<step.impacts().size();start+=ShotProtocol.MAX_CONTACTS) {
                             long before=local==null?0:local.applied;
                             protocol.impact(batch.shot,step.impacts().subList(start,Math.min(start+ShotProtocol.MAX_CONTACTS,step.impacts().size())));
@@ -2306,6 +2362,7 @@ public final class ShotOwner {
         shotFields="shot=unavailable phase=baseline authority=baseline";
         contactFields="pellet=unavailable t0=unavailable t1=unavailable fraction=unavailable zone=unavailable damageKey=unavailable";
         tracing=false;
+        lastOwnedShotNs=0;
         simulationSeconds=0;
     }
     public static void resetLocal() { reset(UUID.randomUUID().toString(),epoch==Long.MAX_VALUE ? 1 : epoch+1); }
@@ -2345,6 +2402,20 @@ public final class ShotOwner {
     static String shotKey(ShotSnapshot.ImpactKey key) {
         var id=key.pellet().shot();
         return id.session()+"/"+id.epochText()+"/"+id.shooter()+"/"+id.sequenceText()+"/"+key.pellet().index()+"/"+key.contactOrdinal()+"/"+key.target();
+    }
+    /** QA peek of the existing afterWorld capture. Never recapture, relatch or renew its producer time. */
+    public static String captureWitness(IsoGameCharacter player) {
+        Capture c=capture;
+        if (c==null || c.request.player!=player) return "present=false finalGpu=null";
+        ShotPoseSnapshot p=c.pose;
+        return "present=true source=ShotOwner.afterWorld captureVpNumber="+p.frameNumber()
+                +" takenNanos="+p.takenNanos()+" captureWorldFrame="+c.worldFrame
+                +" poseGeneration="+p.poseGeneration()+" mainStateIndex="+p.stateIndex()
+                +" weaponId="+p.weaponId()+" assemblyRevision="+p.assemblyRevision()
+                +" weaponMatches="+(c.request.weapon==player.getPrimaryHandItem())
+                +" carriedWorld="+java.util.Arrays.toString(c.carriedWorld).replace(" ","")
+                +" drawnWorld="+p.worldWeaponFrame().toString().replace(" ","")
+                +" captureView="+c.viewYaw+","+c.viewPitch+" finalGpu=null";
     }
     public static String stats() { return info(); }
     public static String trace(boolean on) { tracing=on;return info(); }

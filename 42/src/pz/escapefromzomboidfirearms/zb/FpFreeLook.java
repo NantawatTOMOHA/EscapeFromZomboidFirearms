@@ -8,8 +8,7 @@ import zombie.characters.IsoGameCharacter;
 import zombie.core.Core;
 
 /**
- * Viewpoint's free look in the first-person pose layer (bug wave 324, the user's item 2, 24.10.2026: "Viewpoint's free
- * look key does not work with our mod, the free look does not turn on" - tried on V, NUMPAD1 and MOUSE5).
+ * Viewpoint's free look in the first-person pose layer (tried on V, NUMPAD1 and MOUSE5).
  *
  * Viewpoint's FreeLook (keys.freeLook held, default MOUSE4; first person on foot, the mouse captured, no free camera, not
  * aiming) keeps the body at Look.yaw of the press (its anchor) and turns only the view, in first person at most
@@ -50,7 +49,7 @@ public final class FpFreeLook {
     static final double MAX_DT = 0.05;
     /**
      * No update for this long (the layer off, another view, a menu): the next one starts afresh - at the anchor while the
-     * free look is held, else at the camera. QA 24.10.2026 (freelook-1): at 0.5 s a 4K screenshot's stall (~1 s) reset a
+     * free look is held, else at the camera. A stalled frame can affect the anchor: at 0.5 s a 4K screenshot's stall (~1 s) reset a
      * held free look, the frame restarted at the view and swung back to the body over 0.4 s; a stall now keeps the state.
      */
     static final long RESET_NS = 5_000_000_000L;

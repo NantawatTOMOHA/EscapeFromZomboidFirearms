@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="684054df-5665-5d46-b908-3f9d43675695">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>rock</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_Contact_P074__TWMagRock</m_Name>
+	<m_AnimName>TW_Contact_P074_MagRock_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="bf1284e0-692f-5860-9e14-cde2d9cc53d8">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.232</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="22292286-8360-57ce-b665-4ba2630bb872">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.777</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="e0e634f5-5bef-597d-bcbc-45c9abe3b5ab">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.147</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="00e6dabf-ddc5-5e2a-a144-f4e699a4fff3">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.777</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="9cdf046e-28b6-5827-9591-074097e0e334">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>115</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>GunworksGripAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>TW_Contact_P074</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="35b01d25-2991-5fe9-8eb3-c534eca04eca">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

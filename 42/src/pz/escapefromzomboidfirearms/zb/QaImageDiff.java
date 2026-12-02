@@ -9,7 +9,7 @@ import javax.imageio.ImageIO;
 import zombie.ZomboidFileSystem;
 
 /**
- * QA only (wave 1488, "the chamber of a loaded weapon is still empty"): what one drawn model adds to a frame. Three
+ * QA only: what one drawn model adds to a frame. Three
  * screenshots of the same moment of an action (this profile's Screenshots folder): two with the model (a1, a2) and
  * one without it (b). Its pixels are those both "with" frames agree on (within the threshold, the largest channel
  * step of 0..255) and the "without" frame differs from in both; a1 against a2 is the noise of two runs. A crop of

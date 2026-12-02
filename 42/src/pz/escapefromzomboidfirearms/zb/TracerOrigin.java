@@ -8,7 +8,7 @@ import zombie.characters.IsoGameCharacter;
 import zombie.inventory.types.HandWeapon;
 
 /**
- * FB8 item 4 (user report of 22.10.2026, "the tracer does not fly out of the barrel"). The tracer is the game's own
+ * Item 4. The tracer is the game's own
  * (IsoBulletTracerEffects; the mod draws none): createEffect starts it at BallisticsController.getMuzzlePosition, and
  * since B42.20 that point is projected back along the bore onto the plane through the character's origin
  * (getMuzzlePositionAtCharacterPlane), so the line starts level with the body - and from the model script's static
@@ -22,7 +22,7 @@ public final class TracerOrigin {
     static volatile double lastShift;
     static volatile String reason = "";
     /**
-     * Performance pass 23.10.2026: the last move's numbers (from x y z, start x y z, character x y z, look degrees);
+     * The last move's numbers (from x y z, start x y z, character x y z, look degrees);
      * info() formats them for QA (fb8tracer reads from/start/character/look) instead of every shot. Main thread.
      */
     private static final double[] LAST = new double[10];

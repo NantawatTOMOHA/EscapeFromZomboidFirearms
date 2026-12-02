@@ -1,13 +1,14 @@
 local N=require('TW/ShotOwnerNet')
 -- MP live owner transport. Java (TWZB.shotNet*) owns the peer; this file only carries strings.
 local nextHello=0
+local helloChallenge
 local function zb(name,...)
     local api=rawget(_G,'TWZB')
     if type(api)~='table' or not api[name] then return nil end
     local ok,value=pcall(api[name],...)
     return ok and value or nil
 end
--- W11 hostauth: the shooter-side owner of a server without the mod's Java (ShotClientLua): the server answered Hello
+-- The shooter-side owner of a server without the mod's Java (ShotClientLua): the server answered Hello
 -- with Authority, this client flies its claimed rounds and sends each round's contacts as Hits rows.
 local function client(name,...)
     local api=rawget(_G,'ShotClientLua')
@@ -22,10 +23,10 @@ local function wanted()
     local mode=sandbox and sandbox.ViewpointBallistics
     return mode==3 or mode==4
 end
--- The server's notice "this server runs without the mod's Java part" (server TW_ShotOwnerNet.lua N.notice, W10
+-- The server's notice "this server runs without the mod's Java part" (server TW_ShotOwnerNet.lua N.notice,
 -- srvlive): asked every 5 s until the server answers (commands sent while the game is still connecting are lost; an
 -- older server never answers, so at most 60 asks), shown once per session.
--- W11 javanotice (the user 29.10.2026): the notice was a modal window in the middle of the screen that held the mouse,
+-- The notice was a modal window in the middle of the screen that held the mouse,
 -- so a player who had just loaded could not see the crosshair or shoot and died to zombies. It is now a small banner
 -- under the top edge of the screen and nothing more: a plain ISPanel (never ISModal*), no keyboard events, no joypad
 -- focus, no drag, no "always on top", and no mouse consumption outside its small close button, so the game keeps
@@ -46,7 +47,7 @@ function N.noticeAudience()
     if ok and host==true then return true,true end
     -- A dedicated server's admin by the player's own access level, as the server side checks it (isAccessLevel): B42.21's
     -- isAdmin() is a role-object identity test (the connection's role == Roles.getDefaultForAdmin()) that is false for a
-    -- dedicated server's admin (W11 integration stand: isAdmin=false, accessLevel=admin). isAdmin() stays a further OR.
+    -- dedicated server's admin (isAdmin=false, accessLevel=admin). isAdmin() stays a further OR.
     local admin,p=false,nil
     pcall(function() p=getSpecificPlayer and getSpecificPlayer(0) end)
     if p then
@@ -196,6 +197,7 @@ function N.request(player)
     if type(c)~='string' then return false end
     local challenge,shot=c:match('^(.-)|(%d+)$')
     if not challenge then return false end
+    helloChallenge=challenge
     sendClientCommand(player,N.module,'Hello',{challenge=challenge,shot=tonumber(shot)})
     return true
 end
@@ -206,6 +208,8 @@ Events.OnServerCommand.Add(function(module,command,args)
         return
     end
     if command=='Baseline' then
+        -- A reply to a pre-transition Hello cannot revoke the new request.
+        if args.challenge and args.challenge~=helloChallenge then return end
         N.active=false;N.reason=tostring(args.reason or 'server-adapter-unavailable')
         zb('shotNetBaseline',N.reason);nextHello=getTimestampMs()+30000;return
     end
@@ -259,10 +263,12 @@ Events.OnTick.Add(function()
         notice.asked=notice.asked+1;notice.next=now+5000
         sendClientCommand(player,N.module,'Notice',{ask=notice.asked})
     end
-    -- A Hello can be lost before the game finished connecting (as the grenade hello was): repeat.
-    if wanted() and not N.active and now>=nextHello then
-        nextHello=now+3000
-        N.request(player)
+    -- A backoff for the previous Live period must not delay the next one.
+    if not wanted() then
+        nextHello=0;helloChallenge=nil
+    elseif not N.active and now>=nextHello then
+        -- The Lua tick can see the policy before the Java owner does.
+        nextHello=now+(N.request(player) and 3000 or 100)
     end
     for _=1,64 do
         local row=zb('shotNetPoll')
@@ -281,6 +287,6 @@ local reset=N.reset
 N.reset=function()
     reset()
     N.dismissNotice('reset')
-    nextHello=0;notice={asked=0,next=0,answered=false};N.noticeShown=nil;N.noticeLead=nil;N.authority=nil
+    nextHello=0;helloChallenge=nil;notice={asked=0,next=0,answered=false};N.noticeShown=nil;N.noticeLead=nil;N.authority=nil
 end
 return N

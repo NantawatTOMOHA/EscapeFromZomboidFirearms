@@ -85,7 +85,7 @@ public final class MuzzleFx {
     static final float BLAST_LIGHT_SECONDS = 0.5f;
     private static final int MAX_PUFFS = 600, MAX_SPARKS = 400;
     /**
-     * The user's choice (23.10.2026): at most 200 smoke puffs alive (the shared Fume system and the smoke kind of the
+     * The user's choice: at most 200 smoke puffs alive (the shared Fume system and the smoke kind of the
      * pivot systems; Tarkov's Fume caps 100). The flash's additive and streak particles keep the shared pool, so a long
      * burst's smoke never takes the next shot's flash. Only a long burst reaches it: its cloud stops thickening there.
      */
@@ -95,7 +95,7 @@ public final class MuzzleFx {
     /** Main thread: the smoke puffs in puffs (smoke(e)). */
     static int smokePuffs;
     /**
-     * The user's option "Smoke of shots" (bug wave 324, 24.10.2026; TW_MuzzleFx through TWZB.muzzleSmoke): off, a shot
+     * The user's option "Smoke of shots" (TW_MuzzleFx through TWZB.muzzleSmoke): off, a shot
      * emits no smoke - no fume puffs, no smoke kind of the pivot systems, no barrel smoke trail - and so no hot gas in
      * the thermal image. The flash, sparks, light and barrel heat stay; smoke already in the air fades as usual.
      */
@@ -255,7 +255,7 @@ public final class MuzzleFx {
             fixed = Boolean.TRUE.equals(g == null ? null : g.rawget("fixed"));
         }
 
-        // Performance pass 23.10.2026: the key index and the blend of a time as two passes over the keys (a handful),
+        // The key index and the blend of a time as two passes over the keys (a handful),
         // no int[1] per evaluation; the same index and the same arithmetic as the former key(times, x, lo).
         private int lo(float[] times, float x) {
             int n = times.length;
@@ -357,7 +357,7 @@ public final class MuzzleFx {
                     }
                 }
                 default -> {
-                    // (performance pass 23.10.2026: a scratch row; evaluated on the main thread only)
+                    // (a scratch row; evaluated on the main thread only)
                     float[] o = scratch;
                     min.eval(x, o);
                     max.eval(x, out);
@@ -696,7 +696,7 @@ public final class MuzzleFx {
     }
 
     /**
-     * Performance pass 23.10.2026: every image of the data requested once at load through texture() - the very path,
+     * Every image of the data requested once at load through texture - the very path,
      * flags and cache the drawing uses - so the file lookup and decode no longer start in the first shot's frame (a
      * missing entry, "null", is left to the drawing as before).
      */
@@ -895,7 +895,7 @@ public final class MuzzleFx {
                 nodes.add(node);
             }
         }
-        // Performance pass 23.10.2026: the same nodes for the same manager keep the item's setup - its jet randomness
+        // The same nodes for the same manager keep the item's setup - its jet randomness
         // (fixed per assembly) and, on the next shot, its smoke trails (Shooter.trailSetup); TW/MuzzleFx sends again
         // only a changed signature, which may still leave the nodes as they were (a hot part changed: setHeat).
         Setup old = setups.get(item);
@@ -933,7 +933,7 @@ public final class MuzzleFx {
         setups.put(item, s);
     }
 
-    /** QA: setups kept for the same nodes (performance pass 23.10.2026). */
+    /** QA: setups kept for the same nodes. */
     public static volatile long setupsKept;
 
     /** The same effect nodes in the same order: frames bit for bit and the same profiles. */
@@ -1099,7 +1099,7 @@ public final class MuzzleFx {
 
     static final class Puff {
         float x, y, h, vx, vy, vh, size, life, age, rot, spin, r, g, b, a, rnd;
-        /** FB4 item 11: where the shooter stood at emission - Viewpoint lifts it by the relief there (ViewpointPass.anchor). */
+        /** Where the shooter stood at emission - Viewpoint lifts it by the relief there (ViewpointPass.anchor). */
         float ax = Float.NaN, ay = Float.NaN;
         /** A particle of a pivot effect's system (null: the shared Fume system). */
         PSystem sys;
@@ -1194,7 +1194,7 @@ public final class MuzzleFx {
         out[2] = z / n;
     }
 
-    /** FB4 item 11: the local first-person prop as Viewpoint draws it (its carried adjustment, SightDrawFrame.carried); QA can turn it off. */
+    /** The local first-person prop as Viewpoint draws it (its carried adjustment, SightDrawFrame.carried); QA can turn it off. */
     static volatile boolean carry = true;
     static volatile long carried;
 
@@ -1218,7 +1218,7 @@ public final class MuzzleFx {
     }
 
     /**
-     * FB8 item 4 (22.10.2026, "the tracer does not fly out of the barrel"): the bore exit of the assembly in the hands
+     * The bore exit of the assembly in the hands
      * (x, y tiles, z levels) through the same drawn frame as the flash - the forward-firing effect node of the last
      * muzzle part (barrel, flash hider, brake or suppressor) furthest along the bore; false without a setup or frame.
      */
@@ -1591,10 +1591,10 @@ public final class MuzzleFx {
         }
     }
 
-    /** QA: the relief anchor on (default) or off (each point lifted at its own place, as before FB4). */
+    /** QA: the relief anchor on (default) or off (each point lifted at its own place, as before this change). */
     static volatile boolean anchored = true;
 
-    /** The relief anchor of a primitive in Viewpoint's pass: the shooter's place, else the point's own (FB4 item 11). */
+    /** The relief anchor of a primitive in Viewpoint's pass: the shooter's place, else the point's own. */
     static void vpAnchor(float ax, float ay) {
         if (!anchored || Float.isNaN(ax)) {
             ViewpointPass.anchorOff();
@@ -1775,7 +1775,7 @@ public final class MuzzleFx {
         MuzzleHeatModel.publish(shooters);
     }
 
-    /** Main thread (step): the smoothed muzzle's target (performance pass 23.10.2026: one scratch row). */
+    /** Main thread (step): the smoothed muzzle's target (one scratch row). */
     static final float[] STEP_MUZZLE = new float[3];
 
     /** MuzzleSmoke.LateUpdateValues at the fixed step, in Tarkov metres scaled to tiles. */
@@ -1875,7 +1875,7 @@ public final class MuzzleFx {
     }
 
     /**
-     * Performance pass 23.10.2026: segments dropped by the trail (main thread only, nothing else holds them) are
+     * Segments dropped by the trail (main thread only, nothing else holds them) are
      * reused, reset to a new one's values, instead of a new segment and its three rows per 60 Hz step.
      */
     static final java.util.ArrayDeque<Seg> SEG_POOL = new java.util.ArrayDeque<>();
@@ -2115,7 +2115,7 @@ public final class MuzzleFx {
     static final float[] light = new float[3];
 
     /**
-     * Performance pass 23.10.2026: while build() runs (main thread, no world update in between) the square at the
+     * While build runs (main thread, no world update in between) the square at the
      * same coordinates of the same cell is the same object; puffs sorted by depth and trail points share squares.
      * Its light is still read live from it.
      */
@@ -2241,7 +2241,7 @@ public final class MuzzleFx {
     }
 
     /**
-     * Performance pass 23.10.2026: a pooled drawer (Drawer.take; its quads keep their grown arrays), given back at once
+     * A pooled drawer (Drawer.take; its quads keep their grown arrays), given back at once
      * when there is nothing to draw; consecutive lookups of the same square share it while building (lightAt; the
      * caller ends that with endSquares).
      */
@@ -2504,7 +2504,7 @@ public final class MuzzleFx {
     }
 
     /**
-     * Performance pass 23.10.2026: the per-primitive arrays of the Viewpoint build are scratch rows of the main
+     * The per-primitive arrays of the Viewpoint build are scratch rows of the main
      * thread - ViewpointPass.muzzle reads the centres and copies offsets, uv, colours and widths into its quad
      * before it returns (a change to that contract must give these back their own arrays).
      */
@@ -2572,7 +2572,7 @@ public final class MuzzleFx {
     }
 
     /**
-     * Performance pass 23.10.2026: the puffs far to near by their distance of this frame, kept on each puff: the same
+     * The puffs far to near by their distance of this frame, kept on each puff: the same
      * stable sort of the same copy by the same keys as with a map of boxed distances, in one reused list.
      */
     static final ArrayList<Puff> VP_ORDER = new ArrayList<>();
@@ -2679,7 +2679,7 @@ public final class MuzzleFx {
             return;
         }
         float[] cl = st.color.length >= 3 ? st.color : WHITE;
-        // Performance pass 23.10.2026: a segment's far end is the next one's near end - its light (a function of
+        // A segment's far end is the next one's near end - its light (a function of
         // its place within this frame) is taken once; scratch rows instead of six arrays per segment.
         Seg lit = null;
         float litR = 0, litG = 0, litB = 0;
@@ -2780,7 +2780,7 @@ public final class MuzzleFx {
             v1 = v0 + 1f / s.tilesY;
         }
         if (vp) {
-            // (performance pass 23.10.2026: scratch rows, see VP_CENTRES)
+            // (scratch rows, see VP_CENTRES)
             float[] uv = VP_UV_SCRATCH;
             uv[0] = u0; uv[1] = v0; uv[2] = u1; uv[3] = v0; uv[4] = u1; uv[5] = v1; uv[6] = u0; uv[7] = v1;
             float[] rgba = vpColourInto(VP_RGBA, r, g, b, a);
@@ -2897,7 +2897,7 @@ public final class MuzzleFx {
                 jetViewX = cx;
                 jetViewY = cy;
                 // corners: uv1 = (v, -v⊥, -v, v⊥), v⊥ = (v.y, -v.x), turned by RotMx; metres -> view units
-                // (performance pass 23.10.2026: corner and uv pairs in scratch rows of the main thread, same values)
+                // (corner and uv pairs in scratch rows of the main thread, same values)
                 float vx = n.vx[i], vy = n.vy[i];
                 float[] c = JET_CORNERS, uv = JET_UV;
                 c[0] = vx; c[1] = vy; c[2] = -vy; c[3] = vx; c[4] = -vx; c[5] = -vy; c[6] = vy; c[7] = -vx;
@@ -2966,7 +2966,7 @@ public final class MuzzleFx {
         Strand st = t.smoke.strand;
         ArrayList<Seg> segs = t.segs;
         int n = segs.size();
-        // Performance pass 23.10.2026: scratch rows (main thread), grown as needed; every row is written before read.
+        // Scratch rows (main thread), grown as needed; every row is written before read.
         if (strandAll[0].length < n) {
             int size = Math.max(n, strandAll[0].length * 2);
             for (int r = 0; r < strandAll.length; r++) {
@@ -3042,7 +3042,7 @@ public final class MuzzleFx {
             for (var entry : shooters.entrySet()) {
                 Shooter s = entry.getValue();
                 IsoGameCharacter c = entry.getKey();
-                // Performance pass 23.10.2026: a shooter with nothing below to draw (no flash, hot part or trail segment)
+                // A shooter with nothing below to draw (no flash, hot part or trail segment)
                 // skips the view and line-of-sight tests (both pure) it used to run every frame.
                 boolean any = jetActive(s) && s.framed && s.setup != null && s.setup.jets && s.setup.mgr != null
                         || s.hotSetup != null && s.framed;
@@ -3276,7 +3276,7 @@ public final class MuzzleFx {
             }
             // The world pass may leave depth, stencil (cutaways), scissor and alpha tests on: none
             // apply to these quads (drawn over the world, as the lasers).
-            // Performance pass 23.10.2026: that state is read (5 GL queries) only for the QA probe, its one reader.
+            // That state is read (5 GL queries) only for the QA probe, its one reader.
             boolean probing = qaProbe && probe != null;
             if (probing) {
                 QA_STATE = "depth=" + RealGL.glIsEnabled(RealGL.GL_DEPTH_TEST) + " stencil=" + RealGL.glIsEnabled(RealGL.GL_STENCIL_TEST)
@@ -3524,7 +3524,7 @@ public final class MuzzleFx {
         /** Render thread: the orthographic frame of the runs (setValue uploads it at once). */
         static final org.joml.Matrix4f MVP = new org.joml.Matrix4f();
         /**
-         * Performance pass 23.10.2026: drawers (their quads keep their grown arrays) come back here from postRender;
+         * Drawers (their quads keep their grown arrays) come back here from postRender;
          * a drawer the renderer drops without postRender is simply not reused. Only free drawers are taken.
          */
         static final java.util.concurrent.ConcurrentLinkedQueue<Drawer> FREE = new java.util.concurrent.ConcurrentLinkedQueue<>();

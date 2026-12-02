@@ -20,6 +20,55 @@ A={}
 TWAmmoKind=A
 local MARK='TWAmmoKind'
 
+local function gom()
+    return getActivatedMods and getActivatedMods():contains('GunsOfMarz') or false
+end
+
+-- Read GoM's actual replacement table only when that optional mod is active.
+-- Boxes stay boxes: a reload only considers the replacement of its loose round.
+local function replacements()
+    if not gom() then return nil end
+    return require('MarzWeapons/OnCreate/VanillaReplacerTable').VanillaAmmoMap
+end
+
+-- An explicit non-Base kind always wins. A Base action gets GoM's same-calibre replacement
+-- only when its Base round is absent and replacement is enabled; no inventory or
+-- saved state changes while resolving a menu/action choice.
+function A.resolveLoadKind(item,container,requestedKind)
+    if requestedKind and requestedKind:sub(1,5)~='Base.' then return requestedKind end
+    local enum=item and item:getAmmoType()
+    local plain=requestedKind or (enum and enum:getItemKey())
+    if not plain or not A.ours(item) or plain:sub(1,5)~='Base.' then return plain end
+    local vars=SandboxVars and SandboxVars.MarzGuns
+    if not (vars and vars.VanillaAmmoReplacement) or not container
+        or container:getItemCountRecurse(plain)>0 then return plain end
+    local map=replacements()
+    local family=Ammo.GetFamilyForItem(item)
+    for _,choice in ipairs(map and map[plain] or {}) do
+        for _,kind in ipairs(choice[1] and choice[1].items or {}) do
+            if Ammo.FindBulletIndexInFamily(family,kind)
+                and container:getItemCountRecurse(kind)>0 then return kind end
+        end
+    end
+    return plain
+end
+
+-- GoM's replacement keeps the ordinary round's existing loading alias. This
+-- changes only the hand prop, never the actual ammunition kind or its profile.
+function A.handRound(kind)
+    if type(kind)~='string' or kind:sub(1,5)~='SWMG.' then return kind end
+    for plain,choices in pairs(replacements() or {}) do
+        if A.enum(plain) then
+            for _,choice in ipairs(choices) do
+                for _,replacement in ipairs(choice[1] and choice[1].items or {}) do
+                    if replacement==kind then return plain end
+                end
+            end
+        end
+    end
+    return kind
+end
+
 -- The last round of a Gunworks list; nil for an empty or missing list.
 local function roundKind(list)
     if type(list)~='table' then return nil end
@@ -69,9 +118,10 @@ end
 -- Legacy/default magazines can contain plain rounds without a Gunworks list.
 -- Preserve those rounds before an explicit-kind action appends a different kind;
 -- otherwise unloading would recover only the new suffix with its correct types.
-function A.prepareMagazine(item)
-    if not item or not A.ours(item) or instanceof(item,'HandWeapon') then return false end
+local function prepareLoaded(item)
+    if not item or not A.ours(item) then return false end
     local count=item:getCurrentAmmoCount()
+    if instanceof(item,'HandWeapon') and item:isRoundChambered() then count=count+1 end
     if count<=0 then return false end
     local md=item:getModData()
     if type(md.AmmoList)=='table' and #md.AmmoList>0 then return false end
@@ -81,6 +131,49 @@ function A.prepareMagazine(item)
     md.AmmoList={}
     for i=1,count do md.AmmoList[i]=kind end
     return true
+end
+
+function A.prepareMagazine(item)
+    if not item or instanceof(item,'HandWeapon') then return false end
+    return prepareLoaded(item)
+end
+
+-- Preserve existing plain rounds in a legacy partial magazine or firearm before any
+-- explicit profile setter or server command mutates item:getAmmoType() away from them.
+local function sameEnum(a,b)
+    if a==b then return true end
+    return a~=nil and b~=nil and a.getItemKey and b.getItemKey and a:getItemKey()==b:getItemKey() or false
+end
+
+local function guardProfileChange(item,bulletType,ammoEnum)
+    if not item or not A.ours(item) then return false end
+    local target=ammoEnum or (Ammo.GetEnumForBullet and Ammo.GetEnumForBullet(bulletType))
+    if not target or sameEnum(item:getAmmoType(),target) then return false end
+    return prepareLoaded(item)
+end
+
+local function playerItemById(player,itemId)
+    local inv=player and player.getInventory and player:getInventory()
+    if not inv or not itemId then return nil end
+    if inv.getItemById then return inv:getItemById(itemId) end
+    if inv.getItemWithIDRecursiv then return inv:getItemWithIDRecursiv(itemId) end
+    return nil
+end
+
+local function preClientCommand(module,command,player,args)
+    if isClient and isClient() then return end
+    if module~='SWMG' or not player or type(args)~='table' or not args.itemId then return end
+    if command=='magazineAmmoProfile' then
+        local item=playerItemById(player,args.itemId)
+        if item and not instanceof(item,'HandWeapon') then
+            guardProfileChange(item,args.bulletType)
+        end
+    elseif command=='ammoProfile' then
+        local weapon=playerItemById(player,args.itemId)
+        if weapon and instanceof(weapon,'HandWeapon') then
+            guardProfileChange(weapon,args.bulletType)
+        end
+    end
 end
 
 -- Put the item's saved kind back into its AmmoType (and, for a weapon, the round's stats).
@@ -173,16 +266,81 @@ local function afterAction(self)
     if character then defer(character) end
 end
 
+-- Run at action start on each authority, before the dependency consumes rounds.
+-- Gunworks still owns insertion, cancellation, limits, AmmoList and MP syncing.
+local function prepareLoad(action,item)
+    if not action.character then return end
+    local enum=item and item:getAmmoType()
+    local plain=action.ammoTypeOverride or (enum and enum:getItemKey())
+    local kind=A.resolveLoadKind(item,action.character:getInventory(),action.ammoTypeOverride)
+    if not kind or kind==plain then return end
+    prepareLoaded(item)
+    action.ammoTypeOverride=kind
+    if instanceof(item,'HandWeapon') then
+        Ammo.AmmoProfileSetter(item,kind)
+    else
+        action.ammo=instanceItem(kind)
+        Ammo.MagazineAmmoProfileSetter(item,kind)
+    end
+end
+
 function A.install()
     if A.installed then return end
     A.installed=true
+    -- GoM patches every script with a vanilla AmmoType at OnInitGlobalModData.
+    -- Preserve our registered family at the registration API, independent of
+    -- handler/mod order. Foreign items and explicit TW calibre changes pass through.
+    local register=Ammo.RegisterItemWithFamily
+    if register then
+        Ammo.RegisterItemWithFamily=function(family,itemTypes)
+            if not gom() then return register(family,itemTypes) end
+            local function one(full)
+                local current=Ammo.ItemAmmoFamily[full]
+                if gom() and type(current)=='string' and current:sub(1,8)=='TW:ammo:'
+                    and (type(family)~='string' or family:sub(1,8)~='TW:ammo:') then return end
+                return register(family,full)
+            end
+            if type(itemTypes)=='table' then
+                for _,full in ipairs(itemTypes) do one(full) end
+            else
+                return one(itemTypes)
+            end
+        end
+    end
     -- The mark survives an emptied magazine; Gunworks' setter keeps the enum and the server.
+    -- Guard pre-existing plain rounds before any setter or stat adjustment mutates AmmoType.
+    local function markMagazine(item,bulletType,...)
+        if item and A.ours(item) and type(bulletType)=='string' and bulletType~='' then
+            local target=Ammo.GetEnumForBullet and Ammo.GetEnumForBullet(bulletType)
+            if target then
+                local unmarkedPlain=sameEnum(item:getAmmoType(),target) and bulletType:sub(1,5)=='Base.'
+                    and (not hasModData(item) or item:getModData()[MARK]==nil)
+                if not unmarkedPlain then
+                    item:getModData()[MARK]=bulletType
+                end
+            end
+        end
+        return ...
+    end
     local setter=Ammo.MagazineAmmoProfileSetter
     if setter then
-        Ammo.MagazineAmmoProfileSetter=function(item,bulletType)
-            local result=setter(item,bulletType)
-            if item and type(bulletType)=='string' and bulletType~='' then item:getModData()[MARK]=bulletType end
-            return result
+        Ammo.MagazineAmmoProfileSetter=function(item,bulletType,...)
+            guardProfileChange(item,bulletType)
+            return markMagazine(item,bulletType,setter(item,bulletType,...))
+        end
+    end
+    local weaponSetter=Ammo.AmmoProfileSetter
+    if weaponSetter then
+        Ammo.AmmoProfileSetter=function(weapon,bulletType,...)
+            guardProfileChange(weapon,bulletType)
+            return weaponSetter(weapon,bulletType,...)
+        end
+    end
+    local adjustStats=Ammo.AmmoAdjustWeaponStats
+    if adjustStats then
+        Ammo.AmmoAdjustWeaponStats=function(weapon,bulletType,ammoEnum,...)
+            guardProfileChange(weapon,bulletType,ammoEnum)
+            return adjustStats(weapon,bulletType,ammoEnum,...)
         end
     end
     -- Gunworks wraps these in CustomSystemHooks: load it now so our wrapper runs after its
@@ -201,10 +359,23 @@ function A.install()
                     if serverStart and A.ours(self.magazine) then
                         self.ammoCountStart=self.magazine:getCurrentAmmoCount()
                     end
+                    prepareLoad(self,self.magazine)
                     if self.ammoTypeOverride then A.prepareMagazine(self.magazine) end
                     return original(self,...)
                 end
             end
+        end
+    end
+    if ISReloadWeaponAction and ISReloadWeaponAction.initVars and not ISReloadWeaponAction.TWAmmoKind then
+        ISReloadWeaponAction.TWAmmoKind=true
+        local initVars=ISReloadWeaponAction.initVars
+        ISReloadWeaponAction.initVars=function(self,...)
+            if isServer and isServer() and A.ours(self.gun) and self.ammoCountStart==nil then
+                self.ammoCountStart=self.gun:getCurrentAmmoCount()
+            end
+            prepareLoad(self,self.gun)
+            if self.ammoTypeOverride then prepareLoaded(self.gun) end
+            return initVars(self,...)
         end
     end
     if ISEjectMagazine and ISEjectMagazine.unloadAmmo and not ISEjectMagazine.TWAmmoKind then
@@ -233,6 +404,12 @@ function A.install()
     end)
 end
 
+-- Register server OnClientCommand pre-guard at shared load time so it always runs
+-- before SWMG/Server.lua registers its OnClientCommand handler in server load phase.
+if not (isClient and isClient()) and Events and Events.OnClientCommand and not A.clientCommandGuarded then
+    A.clientCommandGuarded=true
+    Events.OnClientCommand.Add(preClientCommand)
+end
 Events.OnGameBoot.Add(A.install)
 Events.OnGameStart.Add(function() defer(getSpecificPlayer(0)) end)
 Events.OnCreatePlayer.Add(function(_,player) defer(player) end)

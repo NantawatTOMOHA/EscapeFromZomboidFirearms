@@ -1,9 +1,9 @@
--- Builds and kits of found weapons (plan 0.9.x D8, D16, section 4.5-4.6), without PZ objects.
--- Presets: Presets 1 base build, 2 vanilla Tarkov presets (default x3), 3 with
--- BotBuildShare % a Tarkov bot build. Bot builds follow the SPT generator: required slots
--- always, optional ones with the slot chance of the bot type (chances.weaponMods), a random
--- candidate from the bot's mod pool that the mod's slot filter and conflicts accept, recursion
--- into its slots; a failed build falls back to a preset.
+-- Builds and kits of found weapons, without PZ objects.
+-- Presets: 1 base build, 2 vanilla Tarkov presets (default x3), 3 with
+-- BotBuildShare % a donor/bot build. Bot builds use SPT pools as primary and a
+-- validated graph pass over allowed D.items slots (with sqrt-smoothed weights and
+-- rollback on unsatisfied required slots) so non-preset parts and exchangeable
+-- internal magazines appear naturally on donor weapons.
 local D=require('TW/Data')
 local C=require('TW/Core')
 local Loot=require('TW/Loot')
@@ -30,14 +30,9 @@ local function bots(group)
 end
 B.bots=bots
 
--- D16: a weapon no bot of its group carries uses every SPT bot that has its mods (group 'any').
+-- Weapons absent from one bot group fall back to the merged SPT bot pool ('any').
 local function merged()
     return bots('any')
-end
-
-local function contains(list,value)
-    for _,v in ipairs(list or {}) do if v==value then return true end end
-    return false
 end
 
 local function slotChance(chances,name)
@@ -46,65 +41,199 @@ local function slotChance(chances,name)
     return v or 0
 end
 
--- A Tarkov bot build of a weapon, or nil and a reason.
-function B.botBuild(key,group,rng)
+local function partSqrtWeight(tpl,item)
+    local meta=LD.partMeta and LD.partMeta[tpl]
+    local model=(LD.partModels and LD.partModels[tpl]) or (meta and meta.model) or tpl
+    local sqrtW=(meta and meta.sqrtW)
+        or (LD.partMeta and LD.partMeta[model] and LD.partMeta[model].sqrtW)
+        or math.sqrt(math.max(1,(LD.partModelWeights and LD.partModelWeights[model]) or (item and item.lw) or 1))
+    local colours=(meta and meta.colourCount) or 1
+    return sqrtW/math.max(1,colours)
+end
+
+local function buildCandidateWeight(key,tpl,o,ctx,share)
+    local item=D.items[tpl]
+    if not item or item.isRoot then return 0 end
+    if item.clip then
+        local full=C.clipType(key,tpl)
+        local row=LD.magazines and LD.magazines[full]
+        local w=(row and row.w) or item.lw or 1
+        return math.sqrt(math.max(1,w))
+    end
+    local meta=LD.partMeta and LD.partMeta[tpl]
+    local group=(meta and meta.group) or (item.internalMagazine and 'other') or LD.partGroups[item.category] or 'other'
+    local optMult=o[LD.partOption[group] or 'PartsOther']
+    if optMult==nil then optMult=1 end
+    if optMult<=0 then return 0 end
+    local launcher=LD.launcherParts and LD.launcherParts[tpl]
+    if launcher then
+        optMult=optMult*(o['Cal_'..launcher.calibre] or 1)*Loot.launcherOutside(ctx,o)
+        local p=launcher.pact and 1 or 0
+        optMult=optMult*(p*share+(1-p)*(1-share))
+        if optMult<=0 then return 0 end
+    end
+    return partSqrtWeight(tpl,item)*optMult
+end
+
+-- Sample up to `limit` distinct templates without replacement, weighted by `entry.w`.
+local function weightedOrder(entries,rng,limit)
+    local n=#entries
+    if n==0 then return {} end
+    local pool,total={},0
+    for i=1,n do
+        local e=entries[i]
+        pool[i]={tpl=e.tpl,w=e.w}
+        total=total+e.w
+    end
+    local out={}
+    local take=math.min(n,limit or n)
+    for _=1,take do
+        if total<=0 then break end
+        local r=rng()*total
+        local chosen=#pool
+        for i=1,#pool do
+            r=r-pool[i].w
+            if r<0 then chosen=i; break end
+        end
+        local picked=pool[chosen]
+        out[#out+1]=picked.tpl
+        total=total-picked.w
+        pool[chosen]=pool[#pool]
+        pool[#pool]=nil
+    end
+    return out
+end
+
+local function donorSlotChance(parentItem,slot,chances,o,ctx)
+    if slot.required or slot.name=='mod_magazine' then return 100 end
+    if slot.name=='mod_launcher' then
+        local base=slotChance(chances,'mod_launcher')
+        if base<=0 and (ctx=='army' or ctx=='swat' or ctx=='cachesLate') then base=5 end
+        return math.min(100,base*(o.ClassLauncher or 1)*Loot.launcherOutside(ctx,o))
+    end
+    if parentItem.category=='Mount' and string.sub(slot.name,1,9)=='mod_scope' then
+        return (o.PartsOptics or 1)>0 and 85 or 0
+    end
+    local ch=slotChance(chances,slot.name)
+    if ch<=0 then ch=25 end
+    return ch
+end
+
+-- A donor/bot build of a weapon, or nil and a reason. Keeps SPT bot pools primary and
+-- layers a validated graph pass over allowed D.items slots using sqrt-smoothed weights
+-- (respecting Parts*, MilitaryOutside and Pact*, with rollback on unsatisfied required slots).
+function B.botBuild(key,group,rng,o,ctx,people)
+    if key=='RSHG2' or not D.weapons[key] then return nil,'noBotData' end
     local root=D.weapons[key].tpl
     local data=bots(group)
     if not data.mods[root] then data=merged() end
-    if not data.mods[root] then return nil,'noBotData' end
+    o=o or Loot.options()
+    ctx=ctx or (group=='army' and 'army' or group=='police' and 'police' or 'civil')
+    local share=Loot.pactShare(ctx,o,people)
+    local presetDefault=C.presetTree(key)
     local tree={}
-    local function fill(tpl,prefix)
+
+    local function fill(tpl,prefix,depth)
+        if depth>8 then return true end
         local item=D.items[tpl]
-        for _,slot in ipairs(item.slots) do
+        -- Fill required slots before mod_magazine and optional slots so an optional
+        -- accessory cannot block a later required slot with a conflict.
+        local ordered={}
+        for _,slot in ipairs(item.slots or {}) do
+            if slot.required then ordered[#ordered+1]=slot end
+        end
+        for _,slot in ipairs(item.slots or {}) do
+            if not slot.required and slot.name=='mod_magazine' then ordered[#ordered+1]=slot end
+        end
+        for _,slot in ipairs(item.slots or {}) do
+            if not slot.required and slot.name~='mod_magazine' then ordered[#ordered+1]=slot end
+        end
+        for _,slot in ipairs(ordered) do
             local path=prefix=='' and slot.name or prefix..'/'..slot.name
-            local pool=data.mods[tpl] and data.mods[tpl][slot.name]
-            local candidates={}
-            for _,t in ipairs(pool or {}) do
-                if contains(slot.allowed,t) and D.items[t] and item.frames and item.frames[slot.name] then candidates[#candidates+1]=t end
-            end
-            local wanted=slot.required or (#candidates>0 and rng()*100<slotChance(data.chances,slot.name))
-            if wanted and #candidates>0 and not tree[path] then
-                -- Random order; the first candidate the rules accept.
-                for i=#candidates,2,-1 do
-                    local j=math.floor(rng()*i)+1
-                    candidates[i],candidates[j]=candidates[j],candidates[i]
-                end
-                for _,t in ipairs(candidates) do
-                    local nextTree=C.install(key,tree,path,t)
-                    if nextTree then
-                        local saved=tree
-                        tree=nextTree
-                        -- A part whose own required slot cannot be filled is taken back.
-                        if fill(t,path) then break end
-                        tree=saved
+            if item.frames and item.frames[slot.name] and #slot.allowed>0 then
+                local allowedSet,graphPool={},{}
+                for _,t in ipairs(slot.allowed) do
+                    if D.items[t] then
+                        allowedSet[t]=true
+                        local w=buildCandidateWeight(key,t,o,ctx,share)
+                        if w>0 then graphPool[#graphPool+1]={tpl=t,w=w} end
                     end
                 end
-            end
-            if slot.required and not tree[path] and item.frames and item.frames[slot.name] then
-                -- No part of the bot's pool fits what is already installed (Mosin: infantry stock
-                -- and detachable magazines): any part the slot allows, the most common first.
-                local fallback={}
-                for _,t in ipairs(slot.allowed) do if D.items[t] then fallback[#fallback+1]=t end end
-                table.sort(fallback,function(a,b)
-                    local wa,wb=D.items[a].lw or 0,D.items[b].lw or 0
-                    if wa~=wb then return wa>wb end
-                    return a<b
-                end)
-                for _,t in ipairs(fallback) do
-                    local nextTree=C.install(key,tree,path,t)
-                    if nextTree then
-                        local saved=tree
-                        tree=nextTree
-                        if fill(t,path) then break end
-                        tree=saved
+                local botPool={}
+                local pool=data.mods[tpl] and data.mods[tpl][slot.name]
+                if pool then
+                    local seenBot={}
+                    for _,t in ipairs(pool) do
+                        if allowedSet[t] and not seenBot[t] then
+                            seenBot[t]=true
+                            local w=buildCandidateWeight(key,t,o,ctx,share)
+                            if w>0 then botPool[#botPool+1]={tpl=t,w=w} end
+                        end
                     end
                 end
+                local isMag=slot.name=='mod_magazine'
+                local ch=donorSlotChance(item,slot,data.chances,o,ctx)
+                local wanted=slot.required or isMag or (#graphPool>0 and ch>0 and rng()*100<ch)
+                if wanted and not tree[path] then
+                    local useBot=#botPool>0 and rng()<0.60
+                    local primary=useBot and botPool or graphPool
+                    local limit=(slot.required or isMag) and 8 or 4
+                    local tried={}
+                    local function tryPool(entries,maxTries)
+                        for _,t in ipairs(weightedOrder(entries,rng,maxTries)) do
+                            if not tried[t] then
+                                tried[t]=true
+                                local nextTree=C.install(key,tree,path,t)
+                                if nextTree then
+                                    local saved=tree
+                                    tree=nextTree
+                                    if fill(t,path,depth+1) then return true end
+                                    tree=saved
+                                end
+                            end
+                        end
+                        return false
+                    end
+                    local ok=tryPool(primary,limit)
+                    if not ok and (slot.required or isMag) and useBot and #graphPool>#botPool then
+                        tryPool(graphPool,limit)
+                    end
+                end
+                if (slot.required or isMag) and not tree[path] then
+                    -- Deterministic fallback when random candidates conflicted with installed parts
+                    -- (e.g. G36 magwell, M700/Mosin stock) or optional sliders emptied a required slot.
+                    local fallback={}
+                    local defTpl=presetDefault[path]
+                    if defTpl and allowedSet[defTpl] then fallback[#fallback+1]=defTpl end
+                    local rest={}
+                    for _,t in ipairs(slot.allowed) do
+                        if t~=defTpl and allowedSet[t] then rest[#rest+1]=t end
+                    end
+                    table.sort(rest,function(a,b)
+                        local wa,wb=partSqrtWeight(a,D.items[a]),partSqrtWeight(b,D.items[b])
+                        if wa~=wb then return wa>wb end
+                        return a<b
+                    end)
+                    for _,t in ipairs(rest) do fallback[#fallback+1]=t end
+                    for _,t in ipairs(fallback) do
+                        local nextTree=C.install(key,tree,path,t)
+                        if nextTree then
+                            local saved=tree
+                            tree=nextTree
+                            if fill(t,path,depth+1) then break end
+                            tree=saved
+                        end
+                    end
+                end
+                if slot.required and not tree[path] then return false end
+            elseif slot.required and not tree[path] then
+                return false
             end
-            if slot.required and not tree[path] then return false end
         end
         return true
     end
-    if not fill(root,'') then return nil,'requiredSlot' end
+
+    if not fill(root,'',0) then return nil,'requiredSlot' end
     local ok,reason=C.validate(key,tree)
     if not ok then return nil,reason end
     if #C.requiredMissing(key,tree)>0 then return nil,'requiredMissing' end
@@ -126,11 +255,11 @@ function B.preset(key,rng)
 end
 
 -- The build of a found weapon: tree, source ('default', 'preset:<name>', 'bot:<group>').
-function B.treeFor(key,group,o,rng)
+function B.treeFor(key,group,o,rng,ctx,people)
     local weapon=D.weapons[key]
     if o.Presets<=1 then return C.presetTree(key),'default' end
     if o.Presets>=3 and rng()*100<o.BotBuildShare then
-        local tree=B.botBuild(key,group,rng)
+        local tree=B.botBuild(key,group,rng,o,ctx,people)
         if tree then
             B.stats.botBuilds=B.stats.botBuilds+1
             return tree,'bot:'..group
@@ -142,31 +271,77 @@ function B.treeFor(key,group,o,rng)
     return C.presetTree(key,name),'preset:'..name
 end
 
--- Expected number n -> floor(n) + 1 with probability n - floor(n) (section 4.6).
+-- Expected number n -> floor(n) + 1 with probability n - floor(n).
 function B.count(n,rng)
     local whole=math.floor(n)
     if rng()<n-whole then whole=whole+1 end
     return whole
 end
 
--- Detachable magazines of a weapon by loot weight (default preset magazine x2 is in lw).
-function B.magazineChoices(key)
+local function magazineTier(full,item)
+    local row=LD.magazines and LD.magazines[full]
+    if row and row.tier then return row.tier end
+    local cap=item and item.capacity or 0
+    if cap>=65 then return 'drum' elseif cap>=35 then return 'ext' end
+    return 'std'
+end
+
+local function magazineWeight(full,item)
+    local row=LD.magazines and LD.magazines[full]
+    if row and row.w then return row.w end
+    return item and item.lw or 0
+end
+
+-- Detachable magazines of a weapon compatible with the weapon's current assembly tree.
+-- When tree is given, checks the mod_magazine slot's allowed list and C.install conflicts
+-- (returning empty when a built-in internalMagazine occupies mod_magazine, as on default
+-- SKS/Mosin). Preserves backward compatibility when tree is omitted.
+function B.magazineChoices(key,tree)
+    local weapon=D.weapons[key]
+    if not weapon or not weapon.magazines or #weapon.magazines==0 then return {},0 end
+    local magSlot,allowedSet,baseTree
+    if tree~=nil then
+        for _,slot in ipairs(C.allSlots(key,tree)) do
+            if slot.definition.name=='mod_magazine' then magSlot=slot; break end
+        end
+        if not magSlot then return {},0 end
+        local installed=tree[magSlot.path]
+        if installed and not C.isClip(installed) then return {},0 end
+        allowedSet={}
+        for _,tpl in ipairs(magSlot.definition.allowed or {}) do allowedSet[tpl]=true end
+        baseTree=C.copy(tree)
+        baseTree[magSlot.path]=nil
+    end
     local list,total={},0
-    for _,full in ipairs(D.weapons[key].magazines or {}) do
+    for _,full in ipairs(weapon.magazines) do
         local meta=D.types[full]
-        local w=meta and D.items[meta.tpl].lw or 0
-        if w>0 then list[#list+1]={type=full,tpl=meta.tpl,w=w}; total=total+w end
+        local tpl=meta and meta.tpl
+        local item=tpl and D.items[tpl]
+        if item and item.clip then
+            local compatible=true
+            if tree~=nil then
+                compatible=allowedSet[tpl]==true and C.install(key,baseTree,magSlot.path,tpl)~=nil
+            end
+            if compatible then
+                local w=magazineWeight(full,item)
+                if w>0 then
+                    list[#list+1]={type=full,tpl=tpl,w=w,tier=magazineTier(full,item),capacity=item.capacity}
+                    total=total+w
+                end
+            end
+        end
     end
     return list,total
 end
 
--- Packs of the weapon's calibre by round weight (the ordinary one by VanillaAmmo, D15; with
--- "Only plain rounds" only the plain rounds, W9-ammoopt).
-function B.packChoice(key,o,rng)
-    local rows=Loot.rows(D.weapons[key].ammoKey,o)
-    if not rows then return nil end
+-- Packs of the weapon's calibre by context-aware round weight (ordinary round by
+-- VanillaAmmo; with "Only plain rounds" only plain rounds).
+function B.packChoice(key,o,rng,ctx)
+    local rows=Loot.rows(D.weapons[key].ammoKey,o,ctx)
+    if not rows or #rows==0 then return nil end
     local total=0
     for _,r in ipairs(rows) do total=total+r.w end
+    if total<=0 then return nil end
     local r=rng()*total
     for _,row in ipairs(rows) do
         r=r-row.w
@@ -175,59 +350,96 @@ function B.packChoice(key,o,rng)
     return Loot.roundItem(rows[#rows],'box',o)
 end
 
--- Parts that fit a free or occupied slot of the assembly, by loot weight and part options. people:
--- the NATO / Warsaw Pact scope of a person's inventory (TW/Loot.pactScope), nil for loot.
+-- Parts that fit a free or occupied slot of the assembly (including exchangeable
+-- internalMagazine parts), emitting 3-step Role -> sqrt(Model) -> 1/K Colour fields.
+-- people: the NATO / Warsaw Pact scope of a person's inventory (TW/Loot.pactScope), nil for loot.
 function B.partChoices(key,tree,o,ctx,people)
     local seen,list,total={}, {}, 0
+    local partMeta=LD.partMeta
+    local partModels=LD.partModels
+    local partModelWeights=LD.partModelWeights
     for _,slot in ipairs(C.allSlots(key,tree)) do
         for _,tpl in ipairs(slot.definition.allowed) do
             local item=D.items[tpl]
-            if not seen[tpl] and item and not item.clip and not item.internalMagazine and item.lw then
+            if not seen[tpl] and item and not item.isRoot and not item.clip and item.lw then
                 seen[tpl]=true
-                local group=LD.partGroups[item.category]
-                local w=item.lw*(o[LD.partOption[group] or 'PartsOther'] or 1)*o.Parts
+                local meta=partMeta and partMeta[tpl]
+                local group=(meta and meta.group) or (item.internalMagazine and 'other') or LD.partGroups[item.category] or 'other'
+                local scale=(o[LD.partOption[group] or 'PartsOther'] or 1)*(o.Parts or 1)
                 local launcher=LD.launcherParts and LD.launcherParts[tpl]
                 local pact
                 if launcher then
-                    w=w*(o['Cal_'..launcher.calibre] or 1)*Loot.launcherOutside(ctx,o)
+                    scale=scale*(o['Cal_'..launcher.calibre] or 1)*Loot.launcherOutside(ctx,o)
                     pact=launcher.pact==true
                 end
-                if w>0 then list[#list+1]={type=item.pz,tpl=tpl,w=w,pact=pact} end
+                if scale>0 then
+                    local role=(meta and meta.role) or item.category
+                    local model=(partModels and partModels[tpl]) or (meta and meta.model) or tpl
+                    local sqrtW=(meta and meta.sqrtW)
+                        or (partMeta and partMeta[model] and partMeta[model].sqrtW)
+                        or math.sqrt(math.max(0,(partModelWeights and partModelWeights[model]) or item.lw))
+                    local colourCount=(meta and meta.colourCount) or 1
+                    list[#list+1]={
+                        type=item.pz,tpl=tpl,w=sqrtW*scale,scale=scale,group=group,
+                        role=role,model=model,sqrtW=sqrtW,colourCount=colourCount,pact=pact,
+                    }
+                end
             end
         end
     end
     table.sort(list,function(a,b) return a.tpl<b.tpl end)
     -- Underbarrel launchers share their sides by the slider of the scope (TW/Loot.applySides).
     list,total=Loot.applySides(list,Loot.pactShare(ctx,o,people),function(e) return e.pact end)
+    for _,e in ipairs(list) do
+        if e.pact~=nil and e.sqrtW and e.sqrtW>0 then e.scale=e.w/e.sqrtW end
+    end
     return list,total
 end
 
--- Kit of a found weapon (D8): what to add next to it. engine = what the game already made for it
+-- Kit of a found weapon: what to add next to it. engine = what the game already made for it
 -- ({mags, boxes, loaded}); it counts against the expected numbers.
-function B.kit(key,tree,o,rng,engine,ctx,people)
+function B.kit(key,tree,o,rng,engine,ctx,people,seen)
     engine=engine or {mags=0,boxes=0,loaded=0}
-    local kit={mags={},packs={},parts={}}
+    local kit={mags={},packs={},parts={},partTpls={},partGroups={}}
     -- A fresh disposable is initialized by TWLaunchers.onCreate. The rocket is
     -- never a loose companion and the Loaded slider cannot create an empty tube.
     if key=='RSHG2' then kit.loaded=1; return kit end
     if engine.loaded and engine.loaded>0 then kit.loaded=engine.loaded
     elseif rng()*100<o.Loaded then kit.loaded=LD.kits.loadedMin+rng()*(LD.kits.loadedMax-LD.kits.loadedMin) end
-    local mags,mtotal=B.magazineChoices(key)
+    local mags,mtotal=B.magazineChoices(key,tree)
     if mtotal>0 then
         for _=1,math.max(0,B.count(o.SpareMagazines,rng)-(engine.mags or 0)) do
             local m=Loot.pick(mags,mtotal,rng)
-            kit.mags[#kit.mags+1]={type=m.type,tpl=m.tpl,loaded=rng()*100<o.Loaded and LD.kits.loadedMin+rng()*(LD.kits.loadedMax-LD.kits.loadedMin) or 0}
+            kit.mags[#kit.mags+1]={
+                type=m.type,tpl=m.tpl,tier=m.tier,
+                loaded=rng()*100<o.Loaded and LD.kits.loadedMin+rng()*(LD.kits.loadedMax-LD.kits.loadedMin) or 0,
+            }
         end
     end
-    for _=1,math.max(0,B.count(o.AmmoWithWeapon,rng)-(engine.boxes or 0)) do
-        local pack=B.packChoice(key,o,rng)
-        if pack then kit.packs[#kit.packs+1]=pack end
+    local packCount=math.max(0,B.count(o.AmmoWithWeapon,rng)-(engine.boxes or 0))
+    if packCount>0 then
+        local pack=B.packChoice(key,o,rng,ctx)
+        if pack then
+            for _=1,packCount do kit.packs[#kit.packs+1]=pack end
+        end
     end
-    local parts,ptotal=B.partChoices(key,tree,o,ctx,people)
-    if ptotal>0 then
-        for _=1,B.count(o.KitParts,rng) do
-            local p=Loot.pick(parts,ptotal,rng)
+    local count=B.count(o.KitParts,rng)
+    if count>0 then
+        local parts,ptotal=B.partChoices(key,tree,o,ctx,people)
+        if ptotal<=0 then return kit end
+        local roles,total=Loot.kitPartRoles(parts)
+        if total<=0 then return kit end
+        local prior={}
+        if seen then
+            for role,rank in pairs(seen) do if type(rank)=='number' then prior[role]=rank end end
+            kit.partRanks={}
+        end
+        for _=1,count do
+            local p,role,rank=Loot.pickKitPart(roles,total,rng,prior)
             kit.parts[#kit.parts+1]=p.type
+            kit.partTpls[#kit.partTpls+1]=p.tpl
+            kit.partGroups[#kit.partGroups+1]=p.group
+            if kit.partRanks then kit.partRanks[#kit.parts]={role=role,rank=rank} end
         end
     end
     return kit

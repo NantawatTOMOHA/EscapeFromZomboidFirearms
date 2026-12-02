@@ -33,7 +33,7 @@ import zombie.vehicles.VehicleWindow;
 
 /**
  * The world trace of TW/LaserRay (lasers, lights, rangefinders, the thermal line of sight) in Java
- * (performance pass 23.10.2026). The Lua trace read every square along a ray through reflection, 20 times a
+ * . The Lua trace read every square along a ray through reflection, 20 times a
  * second per beam and six rays per light: tens of thousands of Java calls per trace, the frame-rate loss and
  * stutter with lasers and lights on. This is the same algorithm, line for line: the same shapes in the same
  * order, the same arithmetic in doubles, the same sort (PZ's table.sort is a TimSort with "a<b and -1 or 1",
@@ -47,6 +47,32 @@ public final class WorldRay {
     public static volatile long traces, visibles, scenes, squares, nanos;
 
     private WorldRay() { }
+
+    /** Optional per-call QA observation. Existing callers pass null; no native query lives in this sink. */
+    static final class IsoAimObservation {
+        private static final int LIMIT = 8192;
+        private final StringBuilder steps = new StringBuilder();
+        private String outcome = "not-called";
+        private int dropped;
+        private void begin(boolean enabled) {
+            try { steps.setLength(0); dropped = 0; outcome = enabled ? "entered" : "disabled"; }
+            catch (Throwable ignored) { outcome = "observation-error"; }
+        }
+        void note(String text) {
+            try {
+                if (steps.length() + text.length() + 1 <= LIMIT) steps.append(text).append(';');
+                else dropped++;
+            } catch (Throwable ignored) { dropped++; }
+        }
+        private void returned(String reason, IsoAim aim) {
+            try {
+                outcome = reason + (aim == null ? " point=null" : " point=" + aim.x + "," + aim.y + "," + aim.z
+                        + " mode=" + aim.mode + " ref=" + (aim.target == null ? "none"
+                        : aim.target.getClass().getName() + "@" + Integer.toHexString(System.identityHashCode(aim.target))));
+            } catch (Throwable ignored) { outcome = "observation-error"; }
+        }
+        String info() { return "outcome={" + outcome + "} dropped=" + dropped + " steps={" + steps + "}"; }
+    }
 
     public static void config(double vertical, double glass, double bottom, double top) {
         verticalScale = vertical; glassTransmission = glass; windowBottom = bottom; windowTop = top;
@@ -725,7 +751,7 @@ public final class WorldRay {
         } finally { nanos += System.nanoTime() - t0; }
     }
 
-    // ------------------------------------------------------------------ Isometric 3D aim target (W9-aim)
+    // ------------------------------------------------------------------ Isometric 3D aim target
 
     record IsoAim(double x, double y, double z, String mode, IsoGameCharacter target) {
         IsoAim(double x, double y, double z, String mode) {
@@ -747,17 +773,38 @@ public final class WorldRay {
     }
 
     static boolean isFloorAim(IsoPlayer p) {
-        return p != null && (p.isAimAtFloor() || (zombie.core.Core.debug && qaFloorAim));
+        return isFloorAim(p, null);
+    }
+
+    private static boolean isFloorAim(IsoPlayer p, IsoAimObservation observation) {
+        if (p == null) return false;
+        boolean nativeFloor = p.isAimAtFloor();
+        boolean floor = nativeFloor || (zombie.core.Core.debug && qaFloorAim);
+        if (observation != null) observation.note("floor native=" + nativeFloor + " debug=" + zombie.core.Core.debug
+                + " qa=" + qaFloorAim + " selected=" + floor);
+        return floor;
     }
 
     private static double screenIsoX(int index, double z) {
+        return screenIsoX(index, z, null);
+    }
+
+    private static double screenIsoX(int index, double z, IsoAimObservation observation) {
         float sx = zombie.input.AimingReticle.getXA(index), sy = zombie.input.AimingReticle.getYA(index);
-        return LuaManager.GlobalObject.screenToIsoX(index, sx, sy, (float) z);
+        double x = LuaManager.GlobalObject.screenToIsoX(index, sx, sy, (float) z);
+        if (observation != null) observation.note("screenX pixel=" + sx + "," + sy + " z=" + z + " world=" + x);
+        return x;
     }
 
     private static double screenIsoY(int index, double z) {
+        return screenIsoY(index, z, null);
+    }
+
+    private static double screenIsoY(int index, double z, IsoAimObservation observation) {
         float sx = zombie.input.AimingReticle.getXA(index), sy = zombie.input.AimingReticle.getYA(index);
-        return LuaManager.GlobalObject.screenToIsoY(index, sx, sy, (float) z);
+        double y = LuaManager.GlobalObject.screenToIsoY(index, sx, sy, (float) z);
+        if (observation != null) observation.note("screenY pixel=" + sx + "," + sy + " z=" + z + " world=" + y);
+        return y;
     }
 
     private static boolean isCharacterSitting(IsoGameCharacter c) {
@@ -775,19 +822,28 @@ public final class WorldRay {
     }
 
     private static IsoGameCharacter findBallisticsCharacter(IsoPlayer p, int targetId, double tx, double ty) {
+        return findBallisticsCharacter(p, targetId, tx, ty, null);
+    }
+
+    private static IsoGameCharacter findBallisticsCharacter(IsoPlayer p, int targetId, double tx, double ty,
+            IsoAimObservation observation) {
         IsoCell cell = p.getCell();
-        if (cell == null) return null;
+        if (cell == null) { if (observation != null) observation.note("pick cell-null"); return null; }
         var list = cell.getObjectList();
-        if (list == null) return null;
+        if (list == null) { if (observation != null) observation.note("pick object-list-null"); return null; }
         IsoGameCharacter nearest = null;
         double bestD2 = 1.25 * 1.25;
         for (IsoMovingObject obj : list) {
             if (!(obj instanceof IsoGameCharacter c) || c == p || c.isDead()) continue;
-            if (targetId >= 0 && c.getID() == targetId) return c;
+            if (targetId >= 0 && c.getID() == targetId) {
+                if (observation != null) observation.note("pick exact-id=" + targetId);
+                return c;
+            }
             double dx = c.getX() - tx, dy = c.getY() - ty;
             double d2 = dx * dx + dy * dy;
             if (d2 < bestD2) { bestD2 = d2; nearest = c; }
         }
+        if (observation != null) observation.note("pick nearest=" + (nearest != null) + " distance2=" + bestD2);
         return nearest;
     }
 
@@ -860,18 +916,31 @@ public final class WorldRay {
 
     private static IsoAim snapCharacterBone(IsoPlayer p, IsoGameCharacter c, int ragdollOrdinal,
             double hintZ, boolean strictCursor) {
+        return snapCharacterBone(p, c, ragdollOrdinal, hintZ, strictCursor, null);
+    }
+
+    private static IsoAim snapCharacterBone(IsoPlayer p, IsoGameCharacter c, int ragdollOrdinal,
+            double hintZ, boolean strictCursor, IsoAimObservation observation) {
         int idx = p.getIndex();
         double ox = p.getX(), oy = p.getY();
         double oz = p.getAimOriginPosZ();
         if (!Double.isFinite(oz)) oz = p.getZ() + 0.48;
         String preferred = preferredAimBone(c, ragdollOrdinal);
+        String bestBone = null;
         double[] bestPt = null;
         double bestScore = Double.POSITIVE_INFINITY, bestErr = Double.POSITIVE_INFINITY;
         for (String bone : AIM_BONES) {
             double[] pt = drawnBoneCenter(c, bone);
-            if (pt == null || Math.hypot(pt[0] - c.getX(), pt[1] - c.getY()) > 1.35
-                    || pt[2] < c.getZ() - 0.10 || pt[2] > c.getZ() + 0.90) continue;
-            double cx = screenIsoX(idx, pt[2]), cy = screenIsoY(idx, pt[2]);
+            if (pt == null) {
+                if (observation != null) observation.note("bone " + bone + " unavailable");
+                continue;
+            }
+            if (Math.hypot(pt[0] - c.getX(), pt[1] - c.getY()) > 1.35
+                    || pt[2] < c.getZ() - 0.10 || pt[2] > c.getZ() + 0.90) {
+                if (observation != null) observation.note("bone " + bone + " outside-native-envelope");
+                continue;
+            }
+            double cx = screenIsoX(idx, pt[2], observation), cy = screenIsoY(idx, pt[2], observation);
             if (!Double.isFinite(cx) || !Double.isFinite(cy)) continue;
             double err = Math.hypot(cx - pt[0], cy - pt[1]);
             double score = err - (bone.equals(preferred) && err <= 0.35 ? 0.04 : 0.0);
@@ -879,11 +948,19 @@ public final class WorldRay {
                 bestScore = score;
                 bestErr = err;
                 bestPt = pt;
+                if (observation != null) bestBone = bone;
             }
         }
         if (bestPt != null) {
-            if (strictCursor && bestErr > 0.28) return null;
-            if (blockedByWorld(p, ox, oy, oz, bestPt[0], bestPt[1], bestPt[2])) return null;
+            if (observation != null) observation.note("snap bone=" + bestBone + " preferred=" + preferred + " error=" + bestErr
+                    + " point=" + bestPt[0] + "," + bestPt[1] + "," + bestPt[2] + " strict=" + strictCursor);
+            if (strictCursor && bestErr > 0.28) {
+                if (observation != null) observation.note("snap reject bone-cursor-distance");
+                return null;
+            }
+            boolean blocked = blockedByWorld(p, ox, oy, oz, bestPt[0], bestPt[1], bestPt[2]);
+            if (observation != null) observation.note("snap bone-world-blocked=" + blocked);
+            if (blocked) return null;
             return new IsoAim(bestPt[0], bestPt[1], bestPt[2], "ballistics", c);
         }
         boolean sitting = isCharacterSitting(c);
@@ -894,7 +971,7 @@ public final class WorldRay {
         double minErr = Double.POSITIVE_INFINITY;
         for (double relZ : relZs) {
             double z = cz + relZ;
-            double cx = screenIsoX(idx, z), cy = screenIsoY(idx, z);
+            double cx = screenIsoX(idx, z, observation), cy = screenIsoY(idx, z, observation);
             if (!Double.isFinite(cx) || !Double.isFinite(cy)) continue;
             double err = Math.hypot(cx - c.getX(), cy - c.getY());
             if (err < minErr) { minErr = err; bestZ = z; }
@@ -906,9 +983,12 @@ public final class WorldRay {
             else relZ = Math.clamp(relZ, 0.24, 0.60);
             bestZ = cz + relZ;
         } else if (strictCursor && minErr > 0.26) {
+            if (observation != null) observation.note("snap reject height-cursor-distance=" + minErr);
             return null;
         }
-        if (blockedByWorld(p, ox, oy, oz, c.getX(), c.getY(), bestZ)) return null;
+        boolean blocked = blockedByWorld(p, ox, oy, oz, c.getX(), c.getY(), bestZ);
+        if (observation != null) observation.note("snap height=" + bestZ + " error=" + minErr + " world-blocked=" + blocked);
+        if (blocked) return null;
         return new IsoAim(c.getX(), c.getY(), bestZ, "ballistics", c);
     }
 
@@ -920,21 +1000,44 @@ public final class WorldRay {
      */
     private static IsoAim snapBallisticsTarget(IsoPlayer p, int targetId, int ragdollOrdinal,
             double tx, double ty, double tz, boolean validateCursor) {
-        if (!Double.isFinite(tx) || !Double.isFinite(ty) || !Double.isFinite(tz)) return null;
-        if (Math.abs(tx) < 0.001 && Math.abs(ty) < 0.001 && Math.abs(tz) < 0.001) return null;
+        return snapBallisticsTarget(p, targetId, ragdollOrdinal, tx, ty, tz, validateCursor, null);
+    }
+
+    private static IsoAim snapBallisticsTarget(IsoPlayer p, int targetId, int ragdollOrdinal,
+            double tx, double ty, double tz, boolean validateCursor, IsoAimObservation observation) {
+        if (observation != null) observation.note("pick id=" + targetId + " ragdoll=" + ragdollOrdinal + " point="
+                + tx + "," + ty + "," + tz + " validateCursor=" + validateCursor);
+        if (!Double.isFinite(tx) || !Double.isFinite(ty) || !Double.isFinite(tz)) {
+            if (observation != null) observation.note("pick reject nonfinite"); return null;
+        }
+        if (Math.abs(tx) < 0.001 && Math.abs(ty) < 0.001 && Math.abs(tz) < 0.001) {
+            if (observation != null) observation.note("pick reject zero-point"); return null;
+        }
         double pdx = tx - p.getX(), pdy = ty - p.getY();
-        if (pdx * pdx + pdy * pdy > 10000.0) return null;
+        if (pdx * pdx + pdy * pdy > 10000.0) {
+            if (observation != null) observation.note("pick reject distance"); return null;
+        }
         if (validateCursor) {
             int idx = p.getIndex();
-            double cx = screenIsoX(idx, tz), cy = screenIsoY(idx, tz);
-            if (!Double.isFinite(cx) || !Double.isFinite(cy) || Math.hypot(cx - tx, cy - ty) > 0.90) return null;
+            double cx = screenIsoX(idx, tz, observation), cy = screenIsoY(idx, tz, observation);
+            if (!Double.isFinite(cx) || !Double.isFinite(cy) || Math.hypot(cx - tx, cy - ty) > 0.90) {
+                if (observation != null) observation.note("pick reject cursor-distance-or-nonfinite"); return null;
+            }
         }
-        IsoGameCharacter c = findBallisticsCharacter(p, targetId, tx, ty);
-        if (c == null) return validateCursor ? null : new IsoAim(tx, ty, tz, "ballistics");
-        return snapCharacterBone(p, c, ragdollOrdinal, tz, false);
+        IsoGameCharacter c = findBallisticsCharacter(p, targetId, tx, ty, observation);
+        if (c == null) {
+            if (observation != null) observation.note("pick character-unresolved raw-point=" + !validateCursor);
+            return validateCursor ? null : new IsoAim(tx, ty, tz, "ballistics");
+        }
+        return snapCharacterBone(p, c, ragdollOrdinal, tz, false, observation);
     }
 
     private static IsoAim cachedBallisticsTarget(IsoPlayer p, zombie.core.physics.BallisticsController bc) {
+        return cachedBallisticsTarget(p, bc, null);
+    }
+
+    private static IsoAim cachedBallisticsTarget(IsoPlayer p, zombie.core.physics.BallisticsController bc,
+            IsoAimObservation observation) {
         if (!bcFieldsChecked) {
             bcFieldsChecked = true;
             try {
@@ -947,25 +1050,36 @@ public final class WorldRay {
                 bcCachedTargetsField = fArr;
             } catch (Throwable ignored) { }
         }
-        if (bcCachedCountField == null || bcCachedTargetsField == null) return null;
+        if (bcCachedCountField == null || bcCachedTargetsField == null) {
+            if (observation != null) observation.note("cached fields-unavailable"); return null;
+        }
         try {
             int count = bcCachedCountField.getInt(bc);
             float[] arr = (float[]) bcCachedTargetsField.get(bc);
-            if (count <= 0 || arr == null || arr.length < 5) return null;
+            if (count <= 0 || arr == null || arr.length < 5) {
+                if (observation != null) observation.note("cached invalid count=" + count + " length=" + (arr == null ? -1 : arr.length));
+                return null;
+            }
             int targetId = Math.round(arr[0]);
             int ragdoll = Math.round(arr[4]);
             double tx = arr[1], ty = arr[3], tz = arr[2] / 2.44949;
-            return snapBallisticsTarget(p, targetId, ragdoll, tx, ty, tz, true);
+            if (observation != null) observation.note("cached count=" + count);
+            return snapBallisticsTarget(p, targetId, ragdoll, tx, ty, tz, true, observation);
         } catch (Throwable ignored) {
+            if (observation != null) observation.note("cached exception=" + ignored.getClass().getName());
             return null;
         }
     }
 
     private static IsoAim cursorCharacterTarget(IsoPlayer p) {
+        return cursorCharacterTarget(p, null);
+    }
+
+    private static IsoAim cursorCharacterTarget(IsoPlayer p, IsoAimObservation observation) {
         IsoCell cell = p.getCell();
-        if (cell == null) return null;
+        if (cell == null) { if (observation != null) observation.note("cursor cell-null"); return null; }
         var list = cell.getObjectList();
-        if (list == null) return null;
+        if (list == null) { if (observation != null) observation.note("cursor object-list-null"); return null; }
         int idx = p.getIndex();
         double px = p.getX(), py = p.getY();
         double[] aimDir = playerAimDir(p);
@@ -979,14 +1093,15 @@ public final class WorldRay {
             if (d2 > 3600.0 || d2 < 0.04 || d2 >= bestDist2) continue;
             if (dx * fx + dy * fy <= 0.05) continue;
             double zMid = c.getZ() + (c.isOnFloor() ? 0.08 : 0.35);
-            double cmx = screenIsoX(idx, zMid), cmy = screenIsoY(idx, zMid);
+            double cmx = screenIsoX(idx, zMid, observation), cmy = screenIsoY(idx, zMid, observation);
             if (!Double.isFinite(cmx) || Math.hypot(cmx - c.getX(), cmy - c.getY()) > 2.0) continue;
-            IsoAim snapped = snapCharacterBone(p, c, -1, zMid, true);
+            IsoAim snapped = snapCharacterBone(p, c, -1, zMid, true, observation);
             if (snapped != null) {
                 bestDist2 = d2;
                 best = snapped;
             }
         }
+        if (observation != null) observation.note("cursor selected=" + (best != null) + " distance2=" + bestDist2);
         return best;
     }
 
@@ -995,14 +1110,29 @@ public final class WorldRay {
     }
 
     static IsoAim isoAimPoint(IsoPlayer p, boolean legacy) {
-        if (p == null || !p.isLocalPlayer() || p.getJoypadBind() >= 0) return null;
-        if (isFloorAim(p)) {
-            return legacy ? null : cursorPoint(p);
+        return isoAimPoint(p, legacy, null);
+    }
+
+    private static IsoAim isoAimPoint(IsoPlayer p, boolean legacy, IsoAimObservation observation) {
+        if (p == null) { if (observation != null) observation.note("point guard player-null"); return null; }
+        boolean local = p.isLocalPlayer();
+        if (!local) { if (observation != null) observation.note("point guard nonlocal"); return null; }
+        int joypad = p.getJoypadBind();
+        if (joypad >= 0) { if (observation != null) observation.note("point guard joypad=" + joypad); return null; }
+        if (isFloorAim(p, observation)) {
+            if (observation != null) observation.note("point source=floor legacy=" + legacy);
+            return legacy ? null : cursorPoint(p, observation);
         }
-        if (p.isAiming()) {
+        boolean aiming = p.isAiming();
+        if (observation != null) observation.note("point aiming=" + aiming);
+        if (aiming) {
             var bc = p.getBallisticsController();
             if (bc != null) {
-                if (bc.hasBallisticsTarget() && bc.updateAimingVector(p, ISO_AIM_PARAMS)) {
+                boolean hasTarget = bc.hasBallisticsTarget();
+                boolean updated = hasTarget && bc.updateAimingVector(p, ISO_AIM_PARAMS);
+                if (observation != null) observation.note("live hasTarget=" + hasTarget + " updated="
+                        + (hasTarget ? Boolean.toString(updated) : "not-called"));
+                if (hasTarget && updated) {
                     double tx = ISO_AIM_PARAMS.targetPosition.x;
                     double ty = ISO_AIM_PARAMS.targetPosition.y;
                     double tz = ISO_AIM_PARAMS.targetPosition.z;
@@ -1013,32 +1143,43 @@ public final class WorldRay {
                         }
                     } else {
                         int targetId = -1, ragdoll = -1;
-                        if (bc.getNumberOfCameraTargets() > 0) {
+                        int count = bc.getNumberOfCameraTargets();
+                        if (count > 0) {
                             float[] cam = bc.getCameraTargets();
                             if (cam != null && cam.length >= 5) {
                                 targetId = Math.round(cam[0]);
                                 ragdoll = Math.round(cam[4]);
                             }
                         }
-                        IsoAim snapped = snapBallisticsTarget(p, targetId, ragdoll, tx, ty, tz, false);
-                        if (snapped != null) return snapped;
+                        if (observation != null) observation.note("live count=" + count);
+                        IsoAim snapped = snapBallisticsTarget(p, targetId, ragdoll, tx, ty, tz, false, observation);
+                        if (snapped != null) {
+                            if (observation != null) observation.note("point source=live-snap"); return snapped;
+                        }
                     }
                 }
                 if (!legacy) {
-                    IsoAim cached = cachedBallisticsTarget(p, bc);
-                    if (cached != null) return cached;
+                    IsoAim cached = cachedBallisticsTarget(p, bc, observation);
+                    if (cached != null) {
+                        if (observation != null) observation.note("point source=cached-snap"); return cached;
+                    }
                 }
-            }
+            } else if (observation != null) observation.note("live controller-null");
             if (!legacy) {
-                IsoAim direct = cursorCharacterTarget(p);
-                if (direct != null) return direct;
+                IsoAim direct = cursorCharacterTarget(p, observation);
+                if (direct != null) {
+                    if (observation != null) observation.note("point source=cursor-snap"); return direct;
+                }
             }
         }
         int index = p.getIndex();
         float aimZ = p.getAimOriginPosZ();
-        double x = screenIsoX(index, aimZ), y = screenIsoY(index, aimZ);
+        double x = screenIsoX(index, aimZ, observation), y = screenIsoY(index, aimZ, observation);
         double dx = x - p.getX(), dy = y - p.getY();
-        if (!Double.isFinite(x) || !Double.isFinite(y) || !Float.isFinite(aimZ) || dx * dx + dy * dy > 10000.0) return null;
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Float.isFinite(aimZ) || dx * dx + dy * dy > 10000.0) {
+            if (observation != null) observation.note("point reject reticle-nonfinite-or-distance"); return null;
+        }
+        if (observation != null) observation.note("point source=reticle");
         return new IsoAim(x, y, aimZ, "reticle");
     }
 
@@ -1048,12 +1189,32 @@ public final class WorldRay {
     }
 
     public static KahluaTable isoAimTarget(IsoPlayer p, boolean legacy) {
+        FpAimRing.restoreIsoReticle();
         IsoAim aim = isoAimPoint(p, legacy);
         if (aim == null) return null;
+        double ax = aim.x, ay = aim.y, az = aim.z;
+        if (!legacy && p != null) {
+            double[] ps = PanicSway.unbracedAnglesRad(p);
+            if (ps[0] != 0 || ps[1] != 0) {
+                double ox = p.getAimOriginPosX(), oy = p.getAimOriginPosY(), oz = p.getAimOriginPosZ();
+                double cell = TarkovBallistics.METRES_PER_CELL, level = TarkovBallistics.METRES_PER_LEVEL;
+                var rel = new TarkovBallistics.Vec3(
+                        (float) ((ax - ox) * cell),
+                        (float) ((az - oz) * level),
+                        (float) ((ay - oy) * cell));
+                float len = rel.length();
+                if (len > 0.05f) {
+                    var turned = PanicSway.turnMetric(rel.unit(), ps[0], ps[1]).times(len);
+                    ax = ox + turned.x() / cell;
+                    ay = oy + turned.z() / cell;
+                    az = oz + turned.y() / level;
+                }
+            }
+        }
         KahluaTable out = LuaManager.platform.newTable();
-        out.rawset(1, (Object) Double.valueOf(aim.x));
-        out.rawset(2, (Object) Double.valueOf(aim.y));
-        out.rawset(3, (Object) Double.valueOf(aim.z));
+        out.rawset(1, (Object) Double.valueOf(ax));
+        out.rawset(2, (Object) Double.valueOf(ay));
+        out.rawset(3, (Object) Double.valueOf(az));
         out.rawset(4, (Object) aim.mode);
         if (aim.target != null) out.rawset(5, aim.target);
         return out;
@@ -1084,16 +1245,25 @@ public final class WorldRay {
     }
 
     static IsoAim cursorPoint(IsoPlayer p) {
-        if (p == null || !p.isLocalPlayer() || p.getJoypadBind() >= 0) return null;
+        return cursorPoint(p, null);
+    }
+
+    private static IsoAim cursorPoint(IsoPlayer p, IsoAimObservation observation) {
+        if (p == null || !p.isLocalPlayer() || p.getJoypadBind() >= 0) {
+            if (observation != null) observation.note("floor-cursor player-guard"); return null;
+        }
         int index = p.getIndex();
         double z = Math.floor(p.getZ());
-        double x = screenIsoX(index, z), y = screenIsoY(index, z);
+        double x = screenIsoX(index, z, observation), y = screenIsoY(index, z, observation);
         double dx = x - p.getX(), dy = y - p.getY();
-        if (!Double.isFinite(x) || !Double.isFinite(y) || dx * dx + dy * dy > 10000.0) return null;
+        if (!Double.isFinite(x) || !Double.isFinite(y) || dx * dx + dy * dy > 10000.0) {
+            if (observation != null) observation.note("floor-cursor nonfinite-or-distance"); return null;
+        }
         Ray ray = new Ray();
         ray.x = x + 3.75; ray.y = y + 3.75; ray.z = z + 1.25;
         ray.dx = -3; ray.dy = -3; ray.dz = -1; ray.range = 1.25;
         double[] hit = castOpaque(ray, scene(ray, p, true, new Context(), new double[1]), index, z);
+        if (observation != null) observation.note("floor-cursor opaque=" + (hit != null));
         return hit != null ? new IsoAim(hit[0], hit[1], hit[2], "floor") : new IsoAim(x, y, z, "floor");
     }
 
@@ -1103,16 +1273,40 @@ public final class WorldRay {
 
     /** 3D target for ShotOwner isometric shots: floor surface point, ballistics body hit, or reticle line hit. */
     static IsoAim isoAimForShot(IsoPlayer p, double mx, double my, double mz) {
-        if (p == null) return null;
-        if (isFloorAim(p)) {
-            IsoAim floor = cursorPoint(p);
-            if (floor != null && Math.hypot(floor.x - mx, floor.y - my) > 0.05) {
-                return new IsoAim(floor.x, floor.y, snapFloorSlabZ(floor.z), "floor");
-            }
+        return isoAimForShot(p, mx, my, mz, null);
+    }
+
+    static IsoAim isoAimForShot(IsoPlayer p, double mx, double my, double mz, IsoAimObservation observation) {
+        if (observation != null) {
+            boolean enabled = zombie.core.Core.debug;
+            observation.begin(enabled);
+            if (!enabled) observation = null;
         }
-        IsoAim aim = isoAimPoint(p, false);
+        try { return isoAimForShotObserved(p, mx, my, mz, observation); }
+        catch (RuntimeException | Error error) {
+            if (observation != null) observation.returned("exception=" + error.getClass().getName(), null);
+            throw error;
+        }
+    }
+
+    private static IsoAim observed(IsoAimObservation observation, String reason, IsoAim aim) {
+        if (observation != null) observation.returned(reason, aim);
+        return aim;
+    }
+
+    private static IsoAim isoAimForShotObserved(IsoPlayer p, double mx, double my, double mz,
+            IsoAimObservation observation) {
+        if (p == null) return observed(observation, "player-null", null);
+        if (isFloorAim(p, observation)) {
+            IsoAim floor = cursorPoint(p, observation);
+            if (floor != null && Math.hypot(floor.x - mx, floor.y - my) > 0.05) {
+                return observed(observation, "floor", new IsoAim(floor.x, floor.y, snapFloorSlabZ(floor.z), "floor"));
+            }
+            if (observation != null) observation.note("shot floor-unavailable-or-too-near");
+        }
+        IsoAim aim = isoAimPoint(p, false, observation);
         if (aim != null && "ballistics".equals(aim.mode()) && Math.hypot(aim.x - mx, aim.y - my) > 0.05) {
-            return aim;
+            return observed(observation, "ballistics", aim);
         }
         var raw = p.getAimVector(new zombie.iso.Vector2());
         double rawLen = raw == null ? 0 : Math.hypot(raw.x, raw.y);
@@ -1121,6 +1315,9 @@ public final class WorldRay {
         double fl = Math.hypot(fx, fy);
         if (fl < 0.001) { fx = 1; fy = 0; } else { fx /= fl; fy /= fl; }
         double aimZ = p.getAimOriginPosZ();
+        if (observation != null) observation.note("shot reticle-input aim=" + (aim == null ? "null"
+                : aim.x + "," + aim.y + "," + aim.z + "," + aim.mode) + " rawLength=" + rawLen
+                + " forward=" + fx + "," + fy + " aimZ=" + aimZ);
         double tx, ty, tz;
         if (aim != null && (aim.x - mx) * fx + (aim.y - my) * fy > 0.25) {
             tx = aim.x; ty = aim.y; tz = aim.z;
@@ -1129,16 +1326,19 @@ public final class WorldRay {
         }
         double rdx = tx - mx, rdy = ty - my, rdz = (tz - mz) * verticalScale;
         double len = Math.sqrt(rdx * rdx + rdy * rdy + rdz * rdz);
-        if (len < 0.01) return new IsoAim(mx + fx * 15.0, my + fy * 15.0, aimZ, "reticle");
+        if (len < 0.01) return observed(observation, "reticle-short", new IsoAim(mx + fx * 15.0, my + fy * 15.0, aimZ, "reticle"));
         Ray ray = new Ray();
         ray.x = mx; ray.y = my; ray.z = mz;
         ray.dx = rdx / len; ray.dy = rdy / len; ray.dz = rdz / (len * verticalScale);
         ray.range = 90.0;
         double[] hit = castOpaque(ray, scene(ray, p, true, new Context(), new double[1]), -1, Double.NaN);
+        if (observation != null) observation.note("shot reticle-length=" + len + " opaque="
+                + (hit == null ? "null" : hit[0] + "," + hit[1] + "," + hit[2] + ",distance=" + hit[3]));
         if (hit != null && hit[3] >= 0.20) {
-            return new IsoAim(hit[0], hit[1], hit[2], "reticle");
+            return observed(observation, "reticle-hit", new IsoAim(hit[0], hit[1], hit[2], "reticle"));
         }
         double fallbackDist = Math.max(len, 15.0);
-        return new IsoAim(mx + ray.dx * fallbackDist, my + ray.dy * fallbackDist, mz + ray.dz * fallbackDist, "reticle");
+        return observed(observation, "reticle-fallback", new IsoAim(mx + ray.dx * fallbackDist,
+                my + ray.dy * fallbackDist, mz + ray.dz * fallbackDist, "reticle"));
     }
 }

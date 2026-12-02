@@ -1,5 +1,4 @@
--- Immersive Snow (Workshop 3810071828, mod id ImmersiveSnow) compatibility (bug wave W7, 25.10.2026, the user's
--- item 1: "the weapon and the model break when snow builds up on the character's body; brushing it off fixes them").
+-- Immersive Snow (Workshop 3810071828, mod id ImmersiveSnow) compatibility.
 --
 -- Why our weapons broke: the snow mod puts snow on an item in the hands by swapping the item's own model for a copy
 -- of its model script with an isnow_item_<stage> shader (ISnow_CharSnow.lua snowModel/setItemStage). Its copy is built

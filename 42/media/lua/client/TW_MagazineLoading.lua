@@ -3,7 +3,7 @@
 -- to the actual left hand after all pose layers, in isometric and Viewpoint views.
 require('TimedActions/ISLoadBulletsInMagazine')
 local D=require('TW/Data')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 local M={started=0,fallbacks=0,errors=0,active=setmetatable({},{__mode='k'})}
 TWMagazineLoading=M
 
@@ -17,6 +17,8 @@ M.modelFor=fullModel
 function M.roundFor(action)
     local ammo=action.ammoTypeOverride or action.magazine:getAmmoType():getItemKey()
     if type(ammo)~='string' then return end
+    local kind=rawget(_G,'TWAmmoKind')
+    if kind and kind.handRound then ammo=kind.handRound(ammo) end
     local model='EscapeFromZomboidFirearms.MLA_'..ammo:gsub('%.','_')
     if getScriptManager():getModelScript(model) then return model end
 end
@@ -47,7 +49,7 @@ end
 
 local function begin(action)
     local status=action.twMagazineLoadingStart
-    -- W8 animopt (the user's item 9): the magazine alias on the hand is a hand attachment of the mod; with this view's
+    -- The magazine alias on the hand is a hand attachment of the mod; with this view's
     -- option on the vanilla hand model stays and the vanilla reload clip plays.
     if not Anim.poses(action.character) then
         if status then status.reason='animations-off' end

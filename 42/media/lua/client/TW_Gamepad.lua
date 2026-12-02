@@ -105,6 +105,7 @@ local function tap(def,player)
     elseif id=='GamepadReticleBrightnessDown' then require('TW/SightState').adjustBrightness(player,-1)
     elseif id=='GamepadFireModeSwitch' then require('TW_FireModeSwitch').switch(player)
     elseif id=='GamepadCycleOpticMode' then require('TW/SightState').cycleMode(player)
+    elseif id=='GamepadMountWeapon' then require('TW_MountClient').gamepadPress(player)
     end
     count(def)
 end
@@ -136,6 +137,7 @@ add('GamepadReticleBrightnessUp','ReticleBrightness','UI_TW_GamepadBrightnessUp'
 add('GamepadReticleBrightnessDown','ReticleBrightness','UI_TW_GamepadBrightnessDown','B','LT')
 add('GamepadFireModeSwitch','FireModeSwitch','UI_TW_FireModeSwitch','X','LT')
 add('GamepadCycleOpticMode','CycleOpticMode','UI_TW_CycleOpticMode','Y','LT')
+add('GamepadMountWeapon','MountWeapon','UI_TW_MountWeapon','R3','LT')
 
 function G.held(id,player)
     local def=G.byId[id]

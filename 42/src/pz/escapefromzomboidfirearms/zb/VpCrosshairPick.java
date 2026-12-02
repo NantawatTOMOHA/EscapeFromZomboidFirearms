@@ -5,7 +5,7 @@ import java.lang.reflect.Member;
 import me.zed_0xff.zombie_buddy.Patch;
 
 /**
- * W11 camera2 (items 2 and 17, 29.10.2026): Viewpoint's crosshair pick never reads our first-person weapon.
+ * Viewpoint's crosshair pick never reads our first-person weapon.
  *
  * Viewpoint's CrosshairAim turns the depth MousePick.read samples at the screen centre into the distance it latches on a
  * 1P<->3P switch (and on a vehicle enter/exit) and then turns Look.yaw toward. With the weapon (SELF) in that depth the

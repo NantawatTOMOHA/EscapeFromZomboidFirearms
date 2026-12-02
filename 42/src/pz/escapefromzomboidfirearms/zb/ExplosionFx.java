@@ -177,7 +177,7 @@ public final class ExplosionFx {
 
     /** The isometric view lights with PZ's own lights: each source lamp is a temporary IsoLightSource for its time,
      * radius = its reach in tiles (as VpLights reads it), colour x intensity / 3 (as MuzzleFx.explosion lit the
-     * launcher blast before these events drew in the isometric view too, FB1-C; the same light for smallgrenade_expl). */
+     * launcher blast before these events drew in the isometric view too; the same light for smallgrenade_expl). */
     static void isometricLights(Event e, ExplosionFxData.Profile profile, double z) {
         IsoCell cell = IsoWorld.instance == null ? null : IsoWorld.instance.currentCell;
         if (cell == null) { return; }
@@ -203,7 +203,7 @@ public final class ExplosionFx {
     }
 
     /**
-     * Performance pass 23.10.2026: the image names of a profile's frames, formatted once each (the same format), not
+     * The image names of a profile's frames, formatted once each (the same format), not
      * up to four times per event per frame. Main thread.
      */
     static final java.util.IdentityHashMap<ExplosionFxData.Profile, String[]> NAMES = new java.util.IdentityHashMap<>();
@@ -253,7 +253,7 @@ public final class ExplosionFx {
     }
 
     /**
-     * Performance pass 23.10.2026: the far-to-near order by each one's distance of this frame, taken once and kept on
+     * The far-to-near order by each one's distance of this frame, taken once and kept on
      * it (the comparator computed two per comparison); the same stable sort of the same copy, in a reused list.
      */
     static final ArrayList<Event> ORDERED = new ArrayList<>();

@@ -25,10 +25,7 @@ import zombie.core.skinnedmodel.model.ModelInstance;
 import zombie.core.textures.Texture;
 
 /**
- * See-through weapon and hands in Viewpoint's first person (FB3, the user's item 4, 18.10.2026:
- * "an optional switch - a semi-transparent and blurred weapon and hands while aiming and in High
- * Ready, except the front sight of iron sights, which stays in focus while aiming; as in real life,
- * where the brain cuts off the objects covering the field of view").
+ * See-through weapon and hands in Viewpoint's first person.
  *
  *   fade   Every model record of a Viewpoint scene carries a screen-door fade (lo, hi): a fragment
  *          is dropped where the frame's noise is below lo or at/above hi, and the noise changes
@@ -518,7 +515,7 @@ public final class SeeThrough {
             if (total < 0 || total > f.length || total > inst.length || (long) total * stride > data.length) {
                 throw new ViewpointBridge.DataMiss("record arrays shorter than their count");
             }
-            // performance pass 23.10.2026: render thread scratch, grown as needed; extent reads only the n written spheres
+            // Render thread scratch, grown as needed; extent reads only the n written spheres
             if (sphereScratch.length < total * 4) sphereScratch = new float[total * 4];
             float[] spheres = sphereScratch;
             int n = 0;

@@ -18,6 +18,7 @@
 -- through the Java part (TWZB.torch); without it the native torch cannot leave
 -- the look direction and only spills light around the character while the
 -- weapon is lowered (T.aimLight).
+local C=require('TW/Core')
 local T=require('TW/Tactical')
 local R=require('TW/LaserRay')
 local P=require('TW/LaserGeometry')
@@ -85,7 +86,7 @@ function M.facing(dx,dy,dz,tx,ty,tz,spotAngle)
     return t*t
 end
 
--- Screen point of a world point; the viewport origin is read once by the caller (W13: it was read for every point,
+-- Screen point of a world point; the viewport origin is read once by the caller (it was read for every point,
 -- the same values with half the Java calls).
 local function projectAt(n,x,y,z,zoom,left,top)
     return (isoToScreenX(n,x,y,z)-left)*zoom,(isoToScreenY(n,x,y,z)-top)*zoom
@@ -178,8 +179,7 @@ function M.drawBeam(entry,n,zoom,alpha)
     -- Each point of the beam grid is projected once (neighbouring quads share their corners) and the
     -- viewport origin once per frame: the same corners with a quarter of the Java calls, no tables per quad.
     local left,top=getPlayerScreenLeft(n),getPlayerScreenTop(n)
-    -- The same loop in Java (zb/IsoLights: one call instead of ~94 and the profile and attenuation per corner in Lua,
-    -- W13); M.batch false (QA A/B) or no Java part: here.
+    -- The same loop in Java (zb/IsoLights: one call instead of ~94 and the profile and attenuation per corner in Lua); M.batch false (QA A/B) or no Java part: here.
     local iso=M.batch and rawget(_G,'TWIsoLights')
     if type(iso)=='table' and iso.cone then
         -- M.profileAt takes a false profile as none (its linear fallback): it reaches Java as nil.
@@ -252,7 +252,7 @@ function M.drawSpot(entry,n,zoom,alpha,color)
     M.spots=M.spots+1
 end
 
--- A flare element's texture name and texture, kept per element of the light data (W13: the name was built every frame;
+-- A flare element's texture name and texture, kept per element of the light data (: the name was built every frame;
 -- texture() keeps its answer per name for good, so the element's is the same).
 local flareNames,flareTextures={},{}
 local function flareName(part)
@@ -294,7 +294,7 @@ function M.drawFlare(entry,n,zoom,dark,brightness,facing,color)
     M.flares=M.flares+1
 end
 
--- W13: T.lights built the sorted device list, each device's placement (a chain of 3x4 matrix products) and new light
+-- T.lights built the sorted device list, each device's placement (a chain of 3x4 matrix products) and new light
 -- tables every frame for every player drawn. Its inputs are the weapon's key, the shared snapshot (R.view: the same
 -- tree until a part changes) and each device's on and mode. PartsVersion keeps a snapshot through a device switch
 -- (TWDevice changes in place, also from TW/LaserSync), so those are read every frame (T.state, as T.lights reads them)
@@ -328,7 +328,7 @@ function M.lightsFor(player)
     return weapon,T.lights(key,tree,parts)
 end
 
--- The lights' part of the retrace signature: kind and lens point of each light drawn. W13: once per remembered list
+-- The lights' part of the retrace signature: kind and lens point of each light drawn. Updated once per remembered list
 -- and night vision state instead of formatting the numbers every frame; the same string.
 local function lightsText(visible)
     local text=''
@@ -429,15 +429,14 @@ function M.renderPlayer(player,n,nvg,brightness,viewer,follow,draw)
         views[n]=cached
     end
     local zoom=getCore():getZoom(n)
-    local climate=getClimateManager();local fog=climate and climate:getFogIntensity() or 0
+    local climate=getClimateManager();local fog=M.localFog(player,climate and climate:getFogIntensity() or 0)
     local dark=cached.dark or 0
     for _,entry in ipairs(cached.entries) do
         local light=entry.light
         -- IR through night vision: the green phosphor image.
         local color=light.kind=='irlight' and IR_GREEN or light.color
         if light.kind=='light' then
-            local scatter=(light.fx.scatter or 0)/.09
-            M.drawBeam(entry,n,zoom,math.min(.5,.16*scatter*(.06+.94*dark)*(1+fog)*brightness))
+            M.drawBeam(entry,n,zoom,M.isoAirOpacity(entry,dark,fog,brightness))
         end
         local intensity=(light.intensity or 1)/1.4
         if entry.spot then
@@ -468,13 +467,13 @@ end
 -- The beam, its spot and the native torch follow the weapon: every player's
 -- along the bore of the animated weapon in the frame (the first-person pose,
 -- recoil and actions included), not the camera or the cursor - a lowered
--- weapon lights the ground (user report 19.10.2026, item 20). Without the
+-- weapon lights the ground. Without the
 -- animated frame (no hand model yet) the isometric idle axis.
--- The visible beam is a column of camera-facing slices of the Tarkov cookie
--- along the axis (additive, faded where they meet the scene: seen from behind,
--- the cookie itself), cut where the axis meets a surface; the spot is the cookie
--- on that surface, additive over Viewpoint's own lit spot; the flare stays at
--- the lens, facing the camera. The trace is renewed every 50 ms or after a
+-- Viewpoint owns atmospheric scattering for an applied native flashlight. A faint
+-- fallback uses camera-facing cookie slices cut at the first surface and a
+-- cookie on that surface. Both yield to the matching native flashlight after
+-- it lights the frame. The flare stays at the lens, facing the camera.
+-- The trace is renewed every 50 ms or after a
 -- turn; the geometry follows the lens every frame.
 M.vp={slices=14,near=.2,gain=2,soft=.03,spot=.6,spotSoft=.08,spotBias=.03,flareSoft=.02,flareBias=.03,flareScreen=.12,retrace=50,turn=.035,turnRetrace=20,
     cones=0,spots=0,flares=0,traces=0}
@@ -511,24 +510,71 @@ function M.vpTrace(player,light,x,y,z,reach,vx,vy,vz)
     return c
 end
 
-function M.drawVP(zb,light,c,x,y,z,vx,vy,vz,dark,fog,brightness,eye)
+-- A fallback for lights which Viewpoint cannot own. The old cookie stack was a fixed
+-- bright veil even in clear air and at a nearby wall. Use optical depth instead:
+-- almost no air glow in clear weather, more in fog, proportional to the lit path.
+-- These are conservative display coefficients, not a replacement for native fog.
+M.air={clear=.0002,fog=.02,exposure=.35,limit=.06}
+function M.localFog(player,fog)
+    local square=player and player.getCurrentSquare and player:getCurrentSquare()
+    if square and square.isOutside and not square:isOutside() then return 0 end
+    return clamp(fog or 0,0,1)
+end
+
+function M.isoAirOpacity(entry,dark,fog,brightness)
+    local length=0
+    for _,ray in ipairs(entry.rays) do length=math.max(length,ray.length) end
+    return M.airOpacity(entry.light,length,dark,fog,brightness)
+end
+
+function M.airOpacity(light,length,dark,fog,brightness)
+    local scatter=math.max(0,(light.fx.scatter or 0)/.09)
+    local f=clamp(fog or 0,0,1)
+    local density=M.air.clear+M.air.fog*f*f
+    local depth=1-math.exp(-density*math.max(0,length))
+    return math.min(M.air.limit,scatter*depth*M.air.exposure*(.02+.98*clamp(dark or 0,0,1))*(brightness or 1))
+end
+
+function M.drawVPBeam(sprite,light,c,x,y,z,vx,vy,vz,dark,fog,brightness)
     local V=M.vp
+    if light.kind~='light' or (light.fx.scatter or 0)<=0 or c.length<=V.near then return end
+    local alpha=M.airOpacity(light,c.length-V.near,dark,fog,brightness)*V.gain/V.slices
+    if alpha<=.0005 then return end
+    local tanHalf=math.tan(math.rad(clamp((light.spotAngle or 60)/2,1,80)))
+    local cookie=light.fx.cookie or 'TW_LightCookie_weapon_flashlight_cookie'
+    local color=light.color
+    for k=1,V.slices do
+        local t=V.near+(c.length-V.near)*(k-.5)/V.slices
+        sprite(x+vx*t,y+vy*t,z+vz*t,t*tanHalf*M.cookieExtent,0,color[1],color[2],color[3],alpha*M.attenuation(t,light.range),cookie,1,V.soft,0)
+    end
+    M.cones=M.cones+1
+    V.cones=V.cones+1
+end
+
+function M.drawVP(zb,light,c,x,y,z,vx,vy,vz,dark,fog,brightness,eye,nativeRequest)
+    local V=M.vp
+    -- Both render paths match the selected white lamp's ticket against native
+    -- lighting before deciding whether to draw the additive fallback.
+    local tagged=nativeRequest~=nil and zb.vpNativeLightSprite and zb.vpNativeLightQuad
+    local function sprite(...)
+        if tagged then return zb.vpNativeLightSprite(nativeRequest,...) end
+        return zb.vpSprite(...)
+    end
+    local function quadSprite(...)
+        if tagged then return zb.vpNativeLightQuad(nativeRequest,...) end
+        return zb.vpQuad(...)
+    end
     local color=light.kind=='irlight' and IR_GREEN or light.color
     local tanHalf=math.tan(math.rad(clamp((light.spotAngle or 60)/2,1,80)))
     local cookie=light.fx.cookie or 'TW_LightCookie_weapon_flashlight_cookie'
-    -- Visible beam: white lights with a Tarkov VolumetricLight only.
-    if light.kind=='light' and (light.fx.scatter or 0)>0 and c.length>V.near then
-        local scatter=(light.fx.scatter or 0)/.09
-        local alpha=math.min(.5,.16*scatter*(.06+.94*dark)*(1+fog)*brightness)*V.gain/V.slices
-        if alpha>.0005 then
-            for k=1,V.slices do
-                local t=V.near+(c.length-V.near)*(k-.5)/V.slices
-                zb.vpSprite(x+vx*t,y+vy*t,z+vz*t,t*tanHalf*M.cookieExtent,0,color[1],color[2],color[3],alpha*M.attenuation(t,light.range),cookie,1,V.soft,0)
-            end
-            M.cones=M.cones+1
-            V.cones=V.cones+1
-        end
+    -- Viewpoint already integrates flashlight scattering with fog, dust, shadowing
+    -- and the viewing angle. A matching native light also owns this air path
+    -- when its volumetrics are switched off.
+    local function airSprite(...)
+        if nativeRequest~=nil and zb.vpNativeAirSprite then return zb.vpNativeAirSprite(nativeRequest,...) end
+        return sprite(...)
     end
+    M.drawVPBeam(airSprite,light,c,x,y,z,vx,vy,vz,dark,fog,brightness)
     if c.spot then
         local d=c.spot
         local a=clamp((light.intensity or 1)/1.4*M.attenuation(d,light.range)*(.1+.9*dark)*brightness*.75,0,.9)*V.spot
@@ -536,7 +582,7 @@ function M.drawVP(zb,light,c,x,y,z,vx,vy,vz,dark,fog,brightness,eye)
             local spot={x=x+vx*d+c.nx*.01,y=y+vy*d+c.ny*.01,z=z+vz*d+c.nz*.01,nx=c.nx,ny=c.ny,nz=c.nz,radius=clamp(d*tanHalf*M.cookieExtent,.12,3)}
             local function quad(scale,alpha)
                 local s={radius=spot.radius*scale,x=spot.x,y=spot.y,z=spot.z,nx=spot.nx,ny=spot.ny,nz=spot.nz}
-                zb.vpQuad(M.spotCorners(s),color[1],color[2],color[3],{alpha},cookie,1,V.spotSoft,V.spotBias)
+                quadSprite(M.spotCorners(s),color[1],color[2],color[3],{alpha},cookie,1,V.spotSoft,V.spotBias)
             end
             local gi=light.fx.gi
             -- Bounce light around the spot, then the spot.
@@ -550,8 +596,7 @@ function M.drawVP(zb,light,c,x,y,z,vx,vy,vz,dark,fog,brightness,eye)
     if flare and flare.parts then
         -- The full flare as the light points at the camera, a small glow always. A lens flare seen
         -- from a few centimetres (the viewer's own weapon light) must not cover the weapon and the
-        -- hand: its world size is capped to a small angle of the view, as a lens glow is (W9 torch,
-        -- item 9: the light looked like it came from the hands).
+        -- hand: its world size is capped to a small angle of the view, as a lens glow is (the light looked like it came from the hands).
         local facing=0
         if eye then facing=M.facing(vx,vy,vz*P.verticalScale,eye.x-x,eye.y-y,(eye.z-z)*P.verticalScale,light.spotAngle) end
         local cap
@@ -575,6 +620,26 @@ function M.drawVP(zb,light,c,x,y,z,vx,vy,vz,dark,fog,brightness,eye)
     end
 end
 
+local function localLens(zb,weapon,light,x,y,z)
+    if light.part==weapon:getActiveLight() then
+        local key=C.data.byType[weapon:getFullType()]
+        local lens=C.toRender(key,light.position)
+        return zb.vpFlashLocal(lens[1],lens[2],lens[3],0,1,0,x,y,z)
+    end
+    return false
+end
+
+local function localRequest(zb,player,weapon,light,x,y,z)
+    if light.part~=weapon:getActiveLight() then return nil end
+    local key=C.data.byType[weapon:getFullType()]
+    local lens=C.toRender(key,light.position)
+    local full=tonumber(light.spotAngle)
+    if light.kind=='light' and zb.vpFlashLocalAngleRequest and full and full==full and full>0 and full<180 then
+        return zb.vpFlashLocalAngleRequest(player,weapon,light.part,lens[1],lens[2],lens[3],0,1,0,x,y,z,full)
+    end
+    return zb.vpFlashLocalRequest(player,weapon,light.part,lens[1],lens[2],lens[3],0,1,0,x,y,z)
+end
+
 function M.renderPlayerVP(zb,player,nvg,brightness,viewer,follow,draw,eye)
     if not player or player:isDead() then return end
     local weapon,lights=M.lightsFor(player)
@@ -590,10 +655,29 @@ function M.renderPlayerVP(zb,player,nvg,brightness,viewer,follow,draw,eye)
     if player:isLocalPlayer() then aiming=player:isAiming() else aiming=remote and remote.aiming end
     -- The native torch along the bore of the animated weapon (other players' torches are what
     -- Viewpoint lights with): in Viewpoint the light always follows the weapon, lowered or raised
-    -- (user report 19.10.2026, item 20), whatever the isometric option says.
+    -- regardless of the isometric option says.
     local bore=M.boreTorch(player,weapon,lights,true)
     T.aimLight(weapon,bore or aiming==true)
-    if draw==false then return end
+    local backend=zb.vpFlashLocal and zb.vpFlashLocalReady and zb.vpFlashLocalReady()
+    if draw==false then
+        -- Disabling cosmetic beam/spot/flare effects leaves the native flashlight on. Its source
+        -- still belongs to the selected lamp; never send a main-thread world point as local input.
+        if backend and player==viewer then
+            local selected
+            for _,light in ipairs(lights) do
+                if light.part==weapon:getActiveLight() and (not selected or light.kind=='light') then selected=light end
+            end
+            local f=selected and P.boneFrame(player)
+            if f then
+                local x,y,z=P.origin(player,weapon,selected.position,nil,nil,f)
+                if x then
+                    if selected.kind=='light' and zb.vpFlashLocalAngleRequest then localRequest(zb,player,weapon,selected,x,y,z)
+                    else localLens(zb,weapon,selected,x,y,z) end
+                end
+            end
+        end
+        return
+    end
     -- IR light also when a night vision view of this frame wants it (Java VpSensor: a night
     -- vision scope); marked as IR, it shows only through night vision there.
     local ir=nvg or (zb.vpSensorIr~=nil and zb.vpSensorIr()==true)
@@ -601,13 +685,16 @@ function M.renderPlayerVP(zb,player,nvg,brightness,viewer,follow,draw,eye)
     for _,l in ipairs(lights) do if l.kind=='light' or ir then visible[#visible+1]=l end end
     if #visible==0 then return end
     -- Viewpoint's flashlight is a white light: with a white light of this weapon drawn it stands for
-    -- that one; a drawn IR illuminator is it only when no white light is drawn (W9 torch, item 9).
+    -- that one; a drawn IR illuminator is it only when no white light is drawn.
     local white=false
     for _,l in ipairs(visible) do if l.kind=='light' then white=true;break end end
     local f=P.boneFrame(player)
     local now=getTimestampMs();local views=M.vpCache[player] or {};M.vpCache[player]=views
     views.seen=now
     local climate=getClimateManager();local fog=climate and climate:getFogIntensity() or 0
+    -- Outdoor weather fog does not fill a closed room. Smoke particles have
+    -- their own light response; do not invent smoke or dust from the lamp itself.
+    fog=M.localFog(player,fog)
     local dark=M.ownerDarkness()
     for i,light in ipairs(visible) do
         local x,y,z,reach,vx,vy,vz=M.vpAxis(player,weapon,light,f)
@@ -616,7 +703,16 @@ function M.renderPlayerVP(zb,player,nvg,brightness,viewer,follow,draw,eye)
             -- light, or an IR illuminator drawn through night vision; never a second light of the same
             -- weapon once the white one took this frame (once per frame in Java).
             local flash=light.kind=='light' or (light.kind=='irlight' and not white)
-            if f and player==viewer and flash and zb.vpFlashLens then zb.vpFlashLens(x,y,z,vx,vy,vz) end
+            local nativeRequest
+            if f and player==viewer and flash then
+                if backend then
+                    -- The final draw already includes latch/ADS/motion. Keep this input model-local;
+                    -- the world point is only the existing wall guard, never another transform input.
+                    if light.kind=='light' and zb.vpFlashLocalRequest and zb.vpNativeLightSprite and zb.vpNativeLightQuad then
+                        nativeRequest=localRequest(zb,player,weapon,light,x,y,z)
+                    else localLens(zb,weapon,light,x,y,z) end
+                elseif zb.vpFlashLens then zb.vpFlashLens(x,y,z,vx,vy,vz) end
+            end
             local key=tostring(light.path)..':'..light.kind..':'..i
             local c=views[key]
             if not c or c.weapon~=weapon or now-c.time>=M.vp.retrace or now-c.time>=M.vp.turnRetrace
@@ -624,7 +720,7 @@ function M.renderPlayerVP(zb,player,nvg,brightness,viewer,follow,draw,eye)
                 c=M.vpTrace(player,light,x,y,z,reach,vx,vy,vz);c.weapon=weapon;c.time=now;views[key]=c
             end
             if zb.vpSensorMark then zb.vpSensorMark(light.kind=='irlight' and 1 or 0) end
-            M.drawVP(zb,light,c,x,y,z,vx,vy,vz,dark,fog,brightness,eye)
+            M.drawVP(zb,light,c,x,y,z,vx,vy,vz,dark,fog,brightness,eye,nativeRequest)
             if zb.vpSensorMark then zb.vpSensorMark(0) end
             M.lights=M.lights+1
         end
@@ -639,7 +735,7 @@ function M.render()
     local viewer=getPlayer();if not viewer then return end
     -- An IR illuminator becomes the native torch when the viewer puts night vision on (a Tarkov NV
     -- scope while aiming): re-evaluate it once per change, so Viewpoint's flashlight for it starts
-    -- at its lens and shines along the bore (W9 torch, item 9).
+    -- at its lens and shines along the bore.
     if T.refreshNVG then T.refreshNVG(viewer) end
     -- With the effects off the native torch still follows the option below.
     local on,brightness,follow=M.options()
@@ -679,7 +775,7 @@ function M.render()
         for _,cache in ipairs({M.cache,M.vpCache}) do
             for owner,views in pairs(cache) do if now-(views.seen or 0)>5000 then cache[owner]=nil end end
         end
-        -- A player's remembered lights go with its caches (W13; Kahlua tables are never weak).
+        -- A player's remembered lights go with its caches (Kahlua tables are never weak).
         for owner in pairs(M.memo) do if not M.cache[owner] and not M.vpCache[owner] then M.memo[owner]=nil end end
     end
 end

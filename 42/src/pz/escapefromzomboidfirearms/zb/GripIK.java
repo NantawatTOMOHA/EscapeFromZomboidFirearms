@@ -5,14 +5,22 @@ import java.util.concurrent.ConcurrentHashMap;
 import me.zed_0xff.zombie_buddy.Patch;
 import me.zed_0xff.zombie_buddy.Exposer;
 import org.lwjgl.util.vector.Matrix4f;
+import org.lwjgl.util.vector.Quaternion;
+import org.lwjgl.util.vector.Vector3f;
 import se.krka.kahlua.vm.KahluaTable;
 import zombie.characters.IsoGameCharacter;
+import zombie.characters.IsoPlayer;
+import zombie.core.skinnedmodel.HelperFunctions;
+import zombie.core.skinnedmodel.animation.AnimationClip;
 import zombie.core.skinnedmodel.animation.AnimationMultiTrack;
 import zombie.core.skinnedmodel.animation.AnimationPlayer;
 import zombie.core.skinnedmodel.animation.AnimationTrack;
 import zombie.core.skinnedmodel.animation.AnimatorsBoneTransform;
+import zombie.core.skinnedmodel.animation.Keyframe;
+import zombie.core.skinnedmodel.model.Model;
 import zombie.core.skinnedmodel.model.SkinningBone;
 import zombie.core.skinnedmodel.model.SkinningData;
+import zombie.iso.Vector3;
 
 /**
  * Runtime grip transfer. A weapon plays the grip clips of the reference class of
@@ -65,7 +73,7 @@ public final class GripIK {
     /**
      * Aiming (butt in the shoulder pocket, bore not in low or high ready) the support shoulder may come
      * forward up to CLAVICLE_MAX_AIM, as a short-armed shooter leans the shoulder into a long weapon
-     * (user 2026-10-16; grip_targets.CLAVICLE_MAX_AIM): the hand slides back along the handguard 1-2 cm
+     * (grip_targets.CLAVICLE_MAX_AIM): the hand slides back along the handguard 1-2 cm
      * less on the longest weapons (DVL-10, M870, TX-15, SVD-S). Other stances keep CLAVICLE_MAX.
      */
     static final double CLAVICLE_MAX_AIM = Math.toRadians(35);
@@ -83,7 +91,7 @@ public final class GripIK {
      * Turning in place: the engine's 'turning' state plays vanilla turn clips (Bob_IdleTurn90L/R,
      * Bob_IdleAim1Hand_Turn90L/R ...) that no grip class has, and the class nodes require
      * isTurning90 / isTurningAround false - the hands and the weapon jumped onto the turn clip's
-     * weapon (arms straight out) and back (user video 2026-10-15). While turning, both arms and the
+     * weapon (arms straight out) and back. While turning, both arms and the
      * weapon keep the pose they had before relative to the chest (Bip01_Spine1), so they turn with
      * the torso; blended in over TURN_IN_S and out over TURN_OUT_S.
      */
@@ -93,8 +101,7 @@ public final class GripIK {
     static final long HOLD_RESET_NS = 200_000_000L;
     /**
      * The arms' smoothed states (the elbow out of the torso, the twist relief, ArmNatural's twist branch and forearm share;
-     * first and third person) carry over a stalled frame up to ARM_RESET_NS, each step at most ARM_DT_MAX long (user
-     * 23.10.2026: the MPX SD's first aim with its scope froze the game 259 ms; past the former 200 ms reset the shooting
+     * first and third person) carry over a stalled frame up to ARM_RESET_NS, each step at most ARM_DT_MAX long (the MPX SD's first aim with its scope froze the game 259 ms; past the former 200 ms reset the shooting
      * elbow jumped out of the torso at once and its wrist turned about 100 degrees back over 0.6 s).
      */
     static final long ARM_RESET_NS = 500_000_000L;
@@ -102,7 +109,7 @@ public final class GripIK {
     /**
      * Engine blends move the reference hand 3-5 cm (up to 25 degrees) on the clip weapon and back;
      * transferred as they were, the support hand slid along the handguard during every stance
-     * change and settled after it ("the left hand wobbles like jelly", user video 2026-10-15; QA
+     * change and settled after it (QA
      * trace M4A1 low to high ready: 4 cm out and back over 0.4 s). Within LOCK_NEAR of its hold the
      * reference hand is taken exactly on the hold (params 50-59: flag, hold rotation rows); by
      * LOCK_FAR it follows the clip again (reload, rack and equip leave the hold by 48+ cm).
@@ -111,7 +118,7 @@ public final class GripIK {
     /**
      * Outside timed actions the hand stays on its hold further (LOCK_IDLE_*): recoil and clips of
      * other systems (MSGL in the launcher checks) moved the reference hand 13 cm, the lock went
-     * 1 -> 0.14 -> 1 every two seconds and the arm wobbled with it (QA trace 2026-10-15). The lock
+     * 1 -> 0.14 -> 1 every two seconds and the arm wobbled with it (QA trace). The lock
      * weight is smoothed over LOCK_TAU_S, and an action counts until ACTING_HOLD_NS after it ends:
      * between the MSGL's round-by-round loading actions the hand snapped onto the weapon for a frame.
      */
@@ -119,16 +126,15 @@ public final class GripIK {
     static final long ACTING_HOLD_NS = 400_000_000L;
     /**
      * The contact and lock windows go from the action's to the idle one over this time constant, not in the frame
-     * the action ends (FB4-A, user report 19.10.2026, item 18): a reference hand 30-60 cm from its hold then
+     * the action ends: a reference hand 30-60 cm from its hold then
      * snapped onto the weapon in one frame.
      */
     static final double ACT_TAU_S = 0.15;
-    /** QA (FB4-A A/B): false restores the former window switch in the frame the action flag changes. */
+    /** QA (A/B): false restores the former window switch in the frame the action flag changes. */
     public static volatile boolean actRamp = true;
     public static volatile long locks;
     /**
-     * Tarkov's round-load clips (bug wave 324, item 1, 24.10.2026, user: "У Винтовки Мосина крайне быстрая скорость
-     * перезарядки"; tools/round_reload.py, clips TWRound_*, nodes *_TWRound_*): the support hand loads the tube, gate or
+     * Tarkov's round-load clips (tools/round_reload.py, clips TWRound_*, nodes *_TWRound_*): the support hand loads the tube, gate or
      * chamber on Tarkov's own path on this weapon. The action's contact window (CONTACT_NEAR..FAR of the reference hold)
      * pulled it onto this weapon's support instead - 7 to 27 cm off the loading port on the tube shotguns. While such a
      * clip plays, the hand is released by its blend weight, fading in from ROUND_NEAR to ROUND_FAR of the reference hold
@@ -145,25 +151,24 @@ public final class GripIK {
     /**
      * The game's arm has no twist bones: a support hand turned far about its forearm against the
      * bind pose pinched the wrist into a thin neck (bare handguard holds 140-190 degrees, vanilla
-     * rifle holds 60-100; reload frames 2026-10-15). The whole arm swivels (relieveTwist) while that
+     * rifle holds 60-100; reload frames). The whole arm swivels (relieveTwist) while that
      * turn is beyond WRIST_TWIST_MAX; the hand keeps its world pose. The forearm's own roll is
-     * ArmNatural's, the last layer (user report 23.10.2026: rolled here up to 90 degrees against a
+     * ArmNatural's, the last layer (rolled here up to 90 degrees against a
      * forearm swung from its clip's, it twisted the elbow's skin).
      */
     static final double WRIST_TWIST_MAX = Math.toRadians(100);
     /**
-     * The wrist twist continues the previous frame's branch past the half-turn by up to HALF_TURN_BAND (FB2-D):
+     * The wrist twist continues the previous frame's branch past the half-turn by up to HALF_TURN_BAND:
      * a bare-handguard hold lies near +-180 degrees from the palm-down bind (female low ready 160-200), where the
      * shortest branch flipped every few frames - the forearm roll swapped sides and the whole-arm relief swung
-     * -120..+95 degrees about once a second with the wrist still on the handguard ("the left arm just dangles",
-     * user 2026-10-17; QA fb2df, vanilla and DesireNaturalHD female bodies alike). Beyond the band the measured
+     * -120..+95 degrees about once a second with the wrist still on the handguard (QA: vanilla and DesireNaturalHD female bodies alike). Beyond the band the measured
      * (shortest) branch is taken again, so a -95 degree wrist never becomes +265.
      */
     static final double HALF_TURN_BAND = Math.toRadians(45);
     /** A relief away from the previous frame's costs this per squared radian (one squared radian of twist excess costs 1). */
     static final double RELIEF_HOLD = 0.1;
     /**
-     * The first-person layer's elbow clearance (FpPose.arm, FB2-D): the turn of the elbow about the
+     * The first-person layer's elbow clearance: the turn of the elbow about the
      * shoulder-to-wrist axis that takes the arm out of the torso (and to its side of the gaze). Where a turn
      * clears, the choice stays the existing one (the side taken first, 15-degree samples up to a half-turn).
      * Looking down 40-85 degrees none cleared: the least deep sample of +-180 changed with the pose's
@@ -180,7 +185,7 @@ public final class GripIK {
     /**
      * The clips keep the arms out of the torso for the reference weapon only: a shorter handguard
      * brings the support hand closer, the arm folds more and the elbow sank into the belly (M4A1,
-     * MP5 in low ready: 5 cm on the game's body mesh; user frames 2026-10-15). The torso is an
+     * MP5 in low ready: 5 cm on the game's body mesh; user frames). The torso is an
      * ellipse about the spine chain in the spine bones' frame (local Y to the left, Z ahead), per
      * body and segment (pelvis-spine, spine-spine1, spine1-neck) half width, front and back in cm
      * (TORSO_M / TORSO_F, fitted to MaleBody.X / FemaleBody.X); the forearm and the lower upper
@@ -192,7 +197,7 @@ public final class GripIK {
      * and no faster than CLEAR_SPEED (a goal flicking to the other side for a frame moved it 10
      * degrees at once); the hand stays. Fixed steps sent the goal between 45 and 15
      * degrees as the body breathed and the elbow drifted 28 degrees and back (QA trace M4A1).
-     * FB4 (the user's item 17): the fronts hold the 98th percentile of the supported bodies' torso surface
+     * The fronts hold the 98th percentile of the supported bodies' torso surface
      * (vanilla, DesireNaturalHD, Tomb's Player Body; the female chest was 3 cm beyond the middle one). The elbow
      * clearance (and the twist relief that keeps to it) takes the upper forearm's measured radius (R_FORE_CLEAR:
      * DesireNaturalHD 4.1, Tomb male 5.4 cm), not sinking; the hold's cost and first person keep the contact
@@ -205,9 +210,16 @@ public final class GripIK {
     static final double CLEAR_STEP = Math.toRadians(15), CLEAR_MAX = Math.toRadians(60);
     static final double CLEAR_ATTACK_S = 0.08, CLEAR_RELEASE_S = 1.0, CLEAR_FREE_S = 0.25, CLEAR_SPEED = Math.toRadians(300);
     public static volatile boolean armClear = true;
+    public static volatile boolean aimTransitionOn = true;
+    public static volatile boolean equipSnapOn = true;
+
+    public static void equipSnapOn(boolean on) {
+        equipSnapOn = on;
+    }
+
     public static volatile long elbowTurns;
     /**
-     * FB7 item 2 (user's report of 22.10.2026: the left hand "teleports" while running, most in patrol; QA run-fp2: a GLOCK17
+     * (the left hand "teleports" while running, most in patrol; QA run-fp2: a GLOCK17
      * in both hands, isometric patrol and low run, the support elbow 5-7.5 cm a 1/60 s beyond the clip's). A free arm - a
      * pistol in both hands (hg): no pole of the weapon (q 28), its own high-ready hold (q 32) or a grip hold - took the clip
      * elbow across the shoulder-to-goal axis as the solve's elbow direction. The run's blend carries the clip's support hand 6-13
@@ -227,15 +239,15 @@ public final class GripIK {
     public static volatile boolean freeArm = true;
     public static volatile boolean twistCap = true;
     /**
-     * Bare handguard (param 64, FB2-D; user 2026-10-17: "the fingers do not close round the handguard"):
+     * Bare handguard (param 64):
      * the support hand's two finger bones (Bip01_L_Finger0 thumb, Finger1 the four fingers, one rigid bone)
      * start from the rest of the bare reference class relative to the hand (FpPoseData family, the AK-74N's
-     * first-person idle; FB2-E: tools/fp_pose_runtime lays the measured finger skin along Tarkov's fingers,
-     * tools/finger_wrap.rest_rotation - FB2-D's bone axis on the chord of the bent finger logged 0 degrees
-     * from Tarkov while the skin stood off the part, user 2026-10-18), weighted by the contact; translation
+     * first-person idle; tools/fp_pose_runtime lays the measured finger skin along Tarkov's fingers,
+     * tools/finger_wrap.rest_rotation - bone axis on the chord of the bent finger logged 0 degrees
+     * from Tarkov while the skin stood off the part), weighted by the contact; translation
      * and scale stay the clip's. QA: fingerFit off for comparisons.
      *
-     * FB2-E (user 2026-10-18: "the fingers do not close round the weapon at all", DesireNaturalHD / Tomb's and
+     * (DesireNaturalHD / Tomb's and
      * the vanilla bodies): with the handguard's cross-section at hand (TW/GripTargets 'wrap', stations along the
      * bore round Tarkov's hand on it) each finger bone then turns from its rest about two hand axes -
      * Finger1 flexes about the knuckle axis (hand Y, towards the palm +Z) and spreads about the palm normal,
@@ -243,7 +255,7 @@ public final class GripIK {
      * touch the section without the skin sinking more than WRAP_SINK_CM into it, for the vanilla male and female
      * bodies and DesireNaturalHD alike (WRAP_SKIN_*: per finger lane the fingertip and palm-side samples of each
      * body's mesh in bone space, cm, tools/finger_wrap; the game does not say which mesh it draws, so the cost
-     * is their mean - the vanilla bodies count as much as the detailed one, coordinator 2026-10-18). A coarse grid,
+     * is their mean - the vanilla bodies count as much as the detailed one). A coarse grid,
      * then 1-degree steps; the previous angles are held (WRAP_HOLD), followed at most WRAP_SPEED and kept while the
      * hand stays put on the weapon. The spread is kept within +-15 degrees (a +-25 bound had a second, poorer minimum).
      * tools/finger_wrap.wrap_fit is the same computation offline (first frame).
@@ -256,13 +268,13 @@ public final class GripIK {
         fingerFit = on;
     }
 
-    /** QA (TWGripIKNative, FB2-N): the hold chosen with the arm on or off (off: FB2-E's hold fixed on the weapon) for before/after frames. */
+    /** QA: the hold chosen with the arm on or off (off:  hold fixed on the weapon) for before/after frames. */
     public static void holdChosenOn(boolean on) {
         holdOn = on;
     }
 
     /**
-     * Player report of 03.11.2026 (five videos, console (22).txt): ~9 FPS while firing a weapon with a vertical foregrip (the
+     * (five videos, console (22).txt): ~9 FPS while firing a weapon with a vertical foregrip (the
      * m4_block_2_customized preset with its Stubby BGV-MK46K, MP5 SilentOps; taking the grip off ended it). Under recoil the
      * arm moves on the weapon, so a refit came every HOLD_FIT_NS, and on these grips holdSearch's recovery placed every
      * ranked cell of the vertical grid (up to ~1300, both placement modes) - 60-180 ms, GripIK.polySd 61-78 % of the long
@@ -307,10 +319,9 @@ public final class GripIK {
             {{{3.184, -0.837, 0.827, 1}, {3.467, -0.58, 0.45, 1}, {3.762, -0.625, -0.049, 1}, {4.006, -0.689, 0.058, 1}, {4.243, -0.865, 0.487, 1}, {4.465, -1.191, 0.221, 1}, {-0.657, -2.333, 1.629, 0}, {0.689, -2.31, 1.343, 0}, {1.915, -1.881, 1.255, 0}}}};
     /** Finger1: flexion about -hand Y (towards the palm) WRAP_F1_A degrees, spread about hand Z +-WRAP_F1_B; Finger0 likewise. */
     static final double[] WRAP_F1_AXIS1 = {0, -1, 0}, WRAP_F0_AXIS1 = {1, 0, 0}, WRAP_AXIS2 = {0, 0, 1};
-    /** FB2-L (user: "the fingers look broken and clip through their own hands; an imperfect wrap is fine if they look
-     *  natural"): round the natural rest (finger_wrap.NATURAL - bend and spread of the bind pose, no twist) the rigid
+    /** Around the natural rest (finger_wrap.NATURAL - bend and spread of the bind pose, no twist) the rigid
      *  fingers bend at most 20 degrees further; before -30..110 broke them at the knuckles. finger_wrap.WRAP_F1/F0.
-     *  FB2-N (user 2026-10-18: "a little clipping through the model beats an unrealistic or unnatural hold"): with the hand
+     *  With the hand
      *  now on the surface (holdPlace) the four-finger block bends up to 70 degrees past its rest about the knuckles only (still
      *  no twist) and fans 20 degrees about the palm normal (a diagonal hand's fingers turn across the handguard; at 50 / 8 the
      *  fingertips stayed 1-5 cm off it in game, QA fb2nf), the thumb 30; the skin may sink WRAP_SINK_CM before it costs, at a
@@ -327,20 +338,20 @@ public final class GripIK {
     static final long WRAP_FIT_NS = 33_000_000L;
 
     /**
-     * Pistol in both hands (user 2026-10-18: the support fingers stood straight up beside the Glock's grip and the shooting
+     * Pistol in both hands (the support fingers stood straight up beside the Glock's grip and the shooting
      * fingers only partly closed round it; "an imperfect wrap is fine if the fingers look natural"; the user's reference
      * photos: thumbs forward along the frame, the support fingers over the shooting ones): tools/pistol_grip.py fits, per
      * handgun class and body sex, both hands' finger bones round the grip of the class's weapon on the measured skin of every
      * body (vanilla male / female, DesireNaturalHD) - Finger1 only bends towards the palm and spreads, never twists about its
-     * length, the thumb turns about the hand's long axis and the palm normal (FB2-L's natural rule with a fist's reach).
+     * length, the thumb turns about the hand's long axis and the palm normal (natural rule with a fist's reach).
      * The PZ thumb turns about a fixed pivot in the palm, so for thumbs forward along the frame each hand also shifts on the
      * grip (at most 3 cm, its turn kept) until the pivot comes to Tarkov's thumb knuckle - a little clipping is accepted
-     * (user: "better than an unrealistic or unnatural grip"). TW/PistolGripData -> the handgun params' named fields:
+     * TW/PistolGripData -> the handgun params' named fields:
      * 'fingers' and 'shift' here (isometric view, VP third person, on the handgun clips' hands: the weapon moves the other
      * way under the shooting hand, as the handgun seat dR does, and the support hand's hold moves by its shift), 'fpFingers'
      * / 'fpHands' in the first-person layer (FpPose). Rotations relative to the hand, rows: left Finger0, left Finger1, right
      * Finger0, right Finger1. Weights: the support hand by its contact while locked on its hold (grip x lock);
-     * the shooting hand while no timed action of a local player runs (reload, rack, inspect, fire mode - FB2-A: released to
+     * the shooting hand while no timed action of a local player runs (reload, rack, inspect, fire mode - : released to
      * the clip's fingers over HG_TAU_S; a remote player's actions are unknown, TW_GripIK.lua, so it keeps the grip).
      */
     static final double HG_TAU_S = 0.15;
@@ -406,11 +417,11 @@ public final class GripIK {
         }
     }
 
-    /** FB2-E: a support's cross-section stations, Prop1 space, model units: y along the bore, counter-clockwise (x, z) polygons. */
+    /** A support's cross-section stations, Prop1 space, model units: y along the bore, counter-clockwise (x, z) polygons. */
     static final class Wrap {
         final double[] y;
         final double[][] poly;
-        /** W10 armsrest2: true when a station thinner than 2*HOLD_PALM_SINK made monotone reseat diverge past HOLD_PALM_RANGE. */
+        /** True when a station thinner than 2*HOLD_PALM_SINK made monotone reseat diverge past HOLD_PALM_RANGE. */
         boolean unimodal;
 
         /** holdFix: each station's bounding box {x0, x1, z0, z1}. */
@@ -541,7 +552,7 @@ public final class GripIK {
 
     /** wrapCost, or +infinity as soon as the cost with the terms reg (+ hold when held) cannot get below limit: every term of
      *  the sum is >= 0, so its partial sums only grow and the strict comparison of wrapTry is decided the same (performance
-     *  pass 23.10.2026: a refit costed every grid cell over every skin point, 1-2 ms every 33 ms while the hand moved). */
+     *  pass : a refit costed every grid cell over every skin point, 1-2 ms every 33 ms while the hand moved). */
     static double wrapCost(double[] hand, double[] t, double[] r, double[][][][] skin, boolean mirror, Wrap w,
                            double reg, double hold, boolean held, double limit) {
         double total = 0;
@@ -667,7 +678,7 @@ public final class GripIK {
     }
 
     /**
-     * FB2-E QA: the measured skin's closest fingertip to the section per Finger1 lane, then the thumb (cm, the mean of the
+     * The measured skin's closest fingertip to the section per Finger1 lane, then the thumb (cm, the mean of the
      * bodies; + off, - in) and, after "wrapPenCm", the deepest sample of any body in it. P: the weapon, F0/F1: the finger bones.
      */
     static String wrapReport(Wrap w, double[] P, double[] F0, double[] F1) {
@@ -703,7 +714,7 @@ public final class GripIK {
                            double[] hand, double[] prop, long t0) {
         FpPoseData data = FpPoseData.get();
         FpPoseData.Family fam = data == null ? null : data.byClass.get(BARE_CLASS);
-        boolean own = r.hold != null && r.hold.rest != null; // FB2-N: a vertical grip's rests (Tarkov's pistol-grip fingers, mirrored)
+        boolean own = r.hold != null && r.hold.rest != null; // A vertical grip's rests (Tarkov's pistol-grip fingers, mirrored)
         if (!own && (fam == null || !fam.hasIdle())) {
             return;
         }
@@ -733,9 +744,9 @@ public final class GripIK {
         }
         fingerFits++;
     }
-    // --- FB2-N: the support hand's hold on its grip surface, chosen together with the arm ----------------------------------
+    // --- the support hand's hold on its grip surface, chosen together with the arm ----------------------------------
     /**
-     * FB2-N (user 2026-10-18, five screenshots of the AK-74N and the VS-24 + VS-33c in low and high ready, photos of real holds
+     * (five screenshots of the AK-74N and the VS-24 + VS-33c in low and high ready, photos of real holds
      * on a bare handguard, a vertical and an angled foregrip: "the handguard and the grips are held completely unrealistically",
      * "on a bare handguard move the hand further along it if the arm allows", "keep the hands diagonal", "a little clipping
      * through the model beats an unrealistic or unnatural hold"): the support hand kept one rotation on the weapon - Tarkov's
@@ -764,7 +775,7 @@ public final class GripIK {
     static final double HOLD_FINE_S = 1 * CM, HOLD_FINE_ROLL = 5, HOLD_FINE_YAW = 5;
     static final int HOLD_STARTS = 3, HOLD_ITERS = 3, HOLD_FINALS = 6;
     static final double HOLD_APART_S = 2.5 * CM, HOLD_APART_ROLL = 20, HOLD_APART_YAW = 15;
-    /** grip_targets.HOLD_SPECS per kind (1 bare, 2 vertical, 3 angled, 4 hand stop, 5 underbarrel launcher - FB7, Tarkov's
+    /** grip_targets.HOLD_SPECS per kind (1 bare, 2 vertical, 3 angled, 4 hand stop, 5 underbarrel launcher - , Tarkov's
      *  rifle-mode hold on it): roll lo, hi, yaw lo, hi, diagonal lo, hi (NaN: none), knuckles out (NaN: palm only). */
     static final double[][] HOLD_SPEC = {
             {-90, 30, -30, 65, 20, 70, -.5 * CM},
@@ -775,7 +786,7 @@ public final class GripIK {
     static final double HOLD_SWIVEL = 45, HOLD_EXT_LO = -10, HOLD_EXT_HI = 30, HOLD_DEV_LO = -22, HOLD_DEV_HI = 12;
     static final double HOLD_ELBOW = Math.toRadians(150);
     /**
-     * FB8 item 7 (user 22.10.2026, "the player does not hold the angled foregrip on the PKP and PKM"): an installed belt
+     * An installed belt
      * box (TW/GripTargets 'obstacle': its Prop1 box) is an obstacle of the support arm on every belt-fed weapon
      * (grip_targets.OB_*): the hold search costs the arm's depth in it (OB_K per squared cm), reaches with the elbow
      * opened to OB_ELBOW, swivels the elbow OB_SWIVEL off the clip's and slides OB_SLIDE further down a grip; the elbow
@@ -786,7 +797,7 @@ public final class GripIK {
             HOLD_K_DIAG = .05, HOLD_K_TORSO = 4, HOLD_K_TWIST = .01;
     static final double HOLD_TORSO_TOL_CM = 1, HOLD_TWIST_OK = 150;
     /**
-     * The palm out of the magazine (user 23.10.2026: "on the MPX the hand goes into the magazine"; tools/palm_mag: vertical
+     * The palm out of the magazine (tools/palm_mag: vertical
      * grips of the MP5K, Saiga-12K, MP5, SA58 up to 5 cm, angled grips of the M4A1 and MPX 3 cm, the TRG M10's hand stop
      * 1.7): the hold's cost per squared cm of the palm proxy deeper than MAG_TOL_CM in an installed magazine (TW/GripTargets
      * 'mags': its slices MAG_SLICE apart along the bore, grip_targets.MAG_*).
@@ -806,8 +817,7 @@ public final class GripIK {
     static final double HOLD_REFIT_CM = 1;
     static final long HOLD_REFIT_MAX_NS = 1_000_000_000L;
     /**
-     * FB7 (the user's item 2, 22.10.2026: "the left hand while running, especially in patrol stance, keeps teleporting instead
-     * of moving smoothly"): on a run the shoulder and the clip's elbow move 4-9 cm on the weapon every cycle (high ready up
+     * On a run the shoulder and the clip's elbow move 4-9 cm on the weapon every cycle (high ready up
      * to 20 cm), so a refit every HOLD_FIT_NS took another minimum of the hold's cost several times a cycle - offline roll
      * 0 -> -45 degrees and yaw 27 -> 8 in one frame, the elbow 10.6 cm in a frame - placed it at once, and the elbow pole
      * followed its swivel unsmoothed. Now (runtime only: the fit itself is unchanged; grip_targets.HoldRuntime is the same
@@ -827,7 +837,7 @@ public final class GripIK {
             HOLD_POLE_MOVE_RATE_DEG_S = 120, HOLD_MOVE_TAU_S = 0.8;
     static final long HOLD_MOVE_FIT_NS = 400_000_000L, HOLD_SNAP_NS = 100_000_000L;
     static final int HOLD_SNAPS = 16;
-    /** FB7: the cost of a hold out of reach of a stored arm (the whole HOLD_K_TORSO of 10 cm in the torso). */
+    /** The cost of a hold out of reach of a stored arm (the whole HOLD_K_TORSO of 10 cm in the torso). */
     static final double HOLD_SNAP_MISS = 400;
     public static volatile long holdKeeps, holdBlends;
     /** grip_targets.hold_palm: the palm proxy of the measured bodies (assets/finger_wrap.json proxy.palm), hand frame, cm. */
@@ -913,13 +923,13 @@ public final class GripIK {
     /** grip_targets.HoldArm: the shoulder, the clip's elbow and wrist, the forearm's frame, link lengths, the weapon, the torso and the bind wrist. */
     static final class HoldArm {
         double[] Pn, S, E0, W0, F0, r0, axis;
-        /** FB8: the belt box (lo xyz, hi xyz; Prop1, model units) or null. */
+        /** The belt box (lo xyz, hi xyz; Prop1, model units) or null. */
         double[] ob;
         double l1, l2;
         double[][] model, torso;
         int[] chain;
         /** The torso chain's segments for armDepth, built once per arm: a search costs ~1600 holds x 7 torso depths,
-         *  each allocating ~23 arrays from the same bones (performance pass 23.10.2026: ~10 MB of garbage per search). */
+         *  each allocating ~23 arrays from the same bones (~10 MB of garbage per search). */
         double[][] seg;
     }
 
@@ -983,11 +993,11 @@ public final class GripIK {
             worst = Math.max(worst, torsoDepth(a.seg, sh[0] + (e[0] - sh[0]) * t, sh[1] + (e[1] - sh[1]) * t, sh[2] + (e[2] - sh[2]) * t,
                     R_UPPER, a.torso) - CLEAR_TOL_UPPER);
         }
-        for (double t = 0; t <= 1.0001; t += 0.25) {
+        for (double t = 0; t < 1; t += 0.25) {
             worst = Math.max(worst, torsoDepth(a.seg, e[0] + (w[0] - e[0]) * t, e[1] + (w[1] - e[1]) * t, e[2] + (w[2] - e[2]) * t,
                     rFore + (R_WRIST - rFore) * t, a.torso) - tolerance);
         }
-        return worst;
+        return Math.max(worst, torsoDepth(a.seg, w[0], w[1], w[2], R_WRIST, a.torso) - tolerance);
     }
 
     static final double[] ARM_UPPER_T = {0.6, 0.85};
@@ -1057,17 +1067,17 @@ public final class GripIK {
         return new double[] {om, Math.toDegrees(Math.atan2(fz, fx)), Math.toDegrees(Math.atan2(fy, fx)), depth, tw, box};
     }
 
-    /** grip_targets.ob_depth (FB8): how deep the lower upper arm and the forearm capsules lie in the obstacle box (> 0 inside). */
+    /** grip_targets.ob_depth: how deep the lower upper arm and the forearm capsules lie in the obstacle box (> 0 inside). */
     static double obDepth(double[] Pn, double[] ob, double[] sh, double[] e, double[] w) {
         double[] inv = inverse(Pn);
         double worst = -1;
         for (double t : new double[] {0.6, 0.85}) {
             worst = Math.max(worst, obSphere(inv, ob, lerp(sh, e, t), R_UPPER));
         }
-        for (double t = 0; t <= 1.0001; t += 0.25) {
+        for (double t = 0; t < 1; t += 0.25) {
             worst = Math.max(worst, obSphere(inv, ob, lerp(e, w, t), R_FORE + (R_WRIST - R_FORE) * t));
         }
-        return worst;
+        return Math.max(worst, obSphere(inv, ob, w, R_WRIST));
     }
 
     static double obSphere(double[] inv, double[] ob, double[] p, double r) {
@@ -1292,7 +1302,7 @@ public final class GripIK {
         double[] Lp = holdPlace(L, h, w, t1, w.unimodal);
         double[] kb = point(mulNew(h.frameInv, L), t1[0], t1[1], t1[2]);
         if (holdPalmMinSd(Lp, w, h.frameInv) > HOLD_PALM_RANGE) {
-            // W10 armsrest2: 1-Lipschitz wrapSd guarantees a surface-anchored base hold cannot end with every palm
+            // 1-Lipschitz wrapSd guarantees a surface-anchored base hold cannot end with every palm
             // sample further than HOLD_PALM_RANGE outside the stations unless both bareHold (+PALM_RANGE along frame Z)
             // and holdPlace (+HOLD_PALM_RANGE along palm +Z) diverged to their upper wall on a top-rail sliver thinner
             // than 2 * HOLD_PALM_SINK (VSK94 6.87 cm, MP153 10.83 cm; all other 531 assemblies <= 2.27 cm).
@@ -1551,7 +1561,7 @@ public final class GripIK {
     }
 
     /** Recovery-only predictor: the existing bounded clear_elbow rule (both sides up to CLEAR_MAX,
-     * five bisections), followed by limitWrist. The live W10 clearance and its temporal state stay untouched. */
+     * five bisections), followed by limitWrist. The live clearance and its temporal state stay untouched.*/
     static double[] holdClearanceEval(double[] T, HoldArm a, double[] source) {
         double[] e = source.clone(), hand = mulNew(a.Pn, T), wrist = pos(hand);
         double[] axis = normalize(sub(wrist, a.S));
@@ -1688,11 +1698,11 @@ public final class GripIK {
      * One frame of the chosen hold (apply): the placed base cached per request, a refit at most every HOLD_FIT_NS while the
      * arm moves on the weapon (the last parameters held), the chosen hold placed once and carried by the weapon; target
      * (world) is set in place. Returns the IK pole of its swivel, or null when nothing is in reach (the slid target stays).
-     * FB7: a change only when clearly cheaper, blended from the shown hand, the pole followed on the weapon; moving (the
+     * A change only when clearly cheaper, blended from the shown hand, the pole followed on the weapon; moving (the
      * character walks or runs): refits by the arm averaged over a cycle (HOLD_MOVE_*).
      */
     static double[] holdStep(Request r, SkinningData sd, AnimatorsBoneTransform[] bt, Matrix4f tmp, double[][] model, int[] chain, boolean female,
-                             int lh, int fa, double[] Pn, double[] UA, double[] FA, double[] H, double[] target, double[] q, long t0, boolean moving) {
+                             int lh, int fa, double[] Pn, double[] UA, double[] FA, double[] H, double[] target, double[] q, long t0, boolean moving, boolean enteringAim, boolean settleRefit) {
         long h0 = System.nanoTime();
         try {
             int lf1 = index(sd, "Bip01_L_Finger1");
@@ -1724,7 +1734,7 @@ public final class GripIK {
             boolean fresh = r.holdAt != 0 && t0 - r.holdAt < HOLD_RESET_NS;
             double dt = fresh ? (t0 - r.holdAt) / 1e9 : 0;
             double[] arm = holdArm(a);
-            // FB7: while the character moves, the arm averaged over a run cycle decides a refit
+            // While the character moves, the arm averaged over a run cycle decides a refit
             if (!moving || !fresh || r.holdArmAvg == null) {
                 r.holdArmAvg = arm.clone();
             } else {
@@ -1733,51 +1743,78 @@ public final class GripIK {
                     r.holdArmAvg[i] += (arm[i] - r.holdArmAvg[i]) * k;
                 }
             }
-            double[] armTest = moving ? r.holdArmAvg.clone() : arm;
+            boolean unsettled = (r.wasAiming && r.aimEnterAt != 0 && !r.aimSettledFitDone)
+                    || (r.equipEnterAt != 0 && !r.equipSettledFitDone);
+            boolean searchAim = enteringAim && (unsettled || settleRefit);
+            double[] armTest = moving && !searchAim ? r.holdArmAvg.clone() : arm;
             if (!moving || !fresh) {
                 r.holdSnaps.clear();
-            } else if (t0 - r.holdSnapAt >= HOLD_SNAP_NS) { // FB7: about a cycle of arms to cost a change on
+            } else if (t0 - r.holdSnapAt >= HOLD_SNAP_NS) { // About a cycle of arms to cost a change on
                 r.holdSnaps.addLast(holdSnap(a));
                 r.holdSnapAt = t0;
                 while (r.holdSnaps.size() > HOLD_SNAPS) {
                     r.holdSnaps.removeFirst();
                 }
             }
-            long fitNs = moving ? HOLD_MOVE_FIT_NS : HOLD_FIT_NS;
+            long fitNs = searchAim ? 8_000_000L : (moving ? HOLD_MOVE_FIT_NS : HOLD_FIT_NS);
             boolean invalidHeld = r.holdT != null && !holdContactValid(r.holdT, r.hold, r.wrap);
-            boolean due = !fresh || r.holdPrev == null || invalidHeld
-                    || t0 - r.holdFitAt >= fitNs && (t0 - r.holdFitAt >= HOLD_REFIT_MAX_NS || holdMoved(r.holdArm, armTest));
+            boolean movedForFit = searchAim ? holdMovedTol(r.holdArm, arm, 0.02 * CM) : holdMoved(r.holdArm, armTest);
+            boolean due = !fresh || r.holdPrev == null || invalidHeld || settleRefit
+                    || t0 - r.holdFitAt >= fitNs && (t0 - r.holdFitAt >= HOLD_REFIT_MAX_NS || movedForFit);
             // holdFix: after a slow fit the held (even a floating) hold rides on the weapon a while; with nothing held it fits
-            if (due && fresh && r.holdPrev != null && holdDutyHolds(System.nanoTime(), r.holdFitDoneAt, r.holdFitCostNs)) {
+            if (due && fresh && !searchAim && r.holdPrev != null && holdDutyHolds(System.nanoTime(), r.holdFitDoneAt, r.holdFitCostNs)) {
                 due = false;
                 holdDutyWaits++;
             }
             if (due) {
-                HoldArm fit = moving ? holdMeanArm(a, armTest) : a; // FB7: moving, the hold of the cycle's mean arm
+                if (settleRefit) {
+                    double[] A = {q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[10], q[11], q[12], q[13], q[14], 0, 0, 0, 1};
+                    double[] ref = {q[51], q[52], q[53], q[15], q[54], q[55], q[56], q[16], q[57], q[58], q[59], q[17], 0, 0, 0, 1};
+                    r.holdBase = holdBase(r.hold, r.wrap, mulNew(A, ref), t1);
+                }
+                HoldArm fit = moving && !searchAim ? holdMeanArm(a, armTest) : a; // Moving, the hold of the cycle's mean arm
                 long f0 = System.nanoTime();
-                double[] best = holdSearch(r.hold, r.wrap, r.holdBase, fit, fresh ? r.holdPrev : null, t1, r.mags);
+                double[] best = holdSearch(r.hold, r.wrap, r.holdBase, fit,
+                        !searchAim && fresh ? r.holdPrev : null, t1, r.mags);
+                if (searchAim && best != null) {
+                    double[] refined = holdSearch(r.hold, r.wrap, r.holdBase, fit, best, t1, r.mags);
+                    if (refined != null && (refined[0] != best[0] || refined[1] != best[1] || refined[2] != best[2])) {
+                        double[] savedPrev = r.holdPrev, savedT = r.holdT;
+                        r.holdPrev = best;
+                        r.holdT = holdPlace(holdCandidate(r.holdBase[0], r.hold.frame, r.holdBase[1], best[0], best[1], best[2]), r.hold, r.wrap, t1);
+                        boolean takeRefined = holdBetter(refined, r, fit, null, t1) != 0;
+                        r.holdPrev = savedPrev;
+                        r.holdT = savedT;
+                        if (takeRefined) {
+                            best = refined;
+                        }
+                    }
+                }
                 r.holdFitDoneAt = System.nanoTime();
                 r.holdFitCostNs = r.holdFitDoneAt - f0;
                 holdFitMaxNs = Math.max(holdFitMaxNs, r.holdFitCostNs);
                 r.holdFitAt = t0;
                 r.holdArm = armTest;
                 holdFits++;
-                // FB7: the held choice stays unless the new one is clearly cheaper than the held one is now
+                // The held choice stays unless the new one is clearly cheaper than the held one is now
                 boolean same = best != null && r.holdPrev != null && best[0] == r.holdPrev[0] && best[1] == r.holdPrev[1] && best[2] == r.holdPrev[2];
                 boolean held = best != null && fresh && r.holdPrev != null && r.holdT != null && !invalidHeld;
-                int better = !held || same ? 0 : holdBetter(best, r, fit, moving ? r.holdSnaps : null, t1);
-                boolean keep = held && better == 0;
+                int better = !held || same || searchAim ? 0 : holdBetter(best, r, fit, moving ? r.holdSnaps : null, t1);
+                boolean keep = !searchAim && held && better == 0;
                 if (keep && !same) {
                     holdKeeps++;
                 }
                 // nothing in reach: the last hold stays while the arm still reaches it (no flicker), else the fixed hold
-                if (!keep && (best != null || !fresh || r.holdT == null || invalidHeld || holdEval(r.holdT, a, a.l1 + a.l2) == null)) {
-                    r.holdFrom = fresh && best != null && r.holdShown != null && !invalidHeld
-                            ? r.holdShown : null; // FB7: blend from the shown hand, never an invalid cached hold
+                if (!keep && (best != null || settleRefit || !fresh || r.holdT == null || invalidHeld || holdEval(r.holdT, a, a.l1 + a.l2) == null)) {
+                    r.holdFrom = !enteringAim && fresh && best != null && r.holdShown != null && !invalidHeld
+                            ? r.holdShown : null; // Blend from the shown hand, never an invalid cached hold or stale carry hold on ADS entry
                     r.holdBlendAt = t0;
                     r.holdPrev = best;
                     r.holdT = null;
                 }
+            }
+            if (enteringAim) {
+                r.holdFrom = null;
             }
             r.holdAt = t0;
             if (r.holdPrev == null) {
@@ -1785,6 +1822,7 @@ public final class GripIK {
                 r.holdShown = null;
                 r.holdFrom = null;
                 r.holdPoleW = null;
+                r.holdPoleChest = null;
                 return null;
             }
             if (r.holdT == null) { // placed once per choice: the weapon frame carries it
@@ -1795,7 +1833,7 @@ public final class GripIK {
                 }
             }
             double[] T = r.holdT;
-            if (r.holdFrom != null) { // FB7: from the hand shown before the change, on the weapon
+            if (r.holdFrom != null) { // From the hand shown before the change, on the weapon
                 double u = (t0 - r.holdBlendAt) / 1e9 / r.holdBlendS;
                 if (u >= 1) {
                     r.holdFrom = null;
@@ -1808,6 +1846,7 @@ public final class GripIK {
                 r.holdLast = null;
                 r.holdShown = null;
                 r.holdPoleW = null;
+                r.holdPoleChest = null;
                 return null;
             }
             double[] nt = mulNew(Pn, T);
@@ -1815,17 +1854,34 @@ public final class GripIK {
             setPos(target, pos(nt));
             r.holdLast = e;
             r.holdShown = T;
-            // FB7: the pole on the weapon, followed and rate-limited (the swivel's basis flips with the clip's elbow)
+            if (enteringAim) {
+                // Carry-to-ADS transition: follow the settled target grip's swivel in chest space so carry weapon
+                // pitch/roll and intermediate wrist-blend tilt cannot fling the support elbow above the shoulder.
+                double[] ePole = T != r.holdT ? holdEval(r.holdT, a, Double.POSITIVE_INFINITY) : e;
+                double[] rawPole = ePole != null ? holdPole(a, r.holdT, ePole[0]) : holdPole(a, T, e[0]);
+                double[] poleFrame = body ? model[chain[2]] : Pn;
+                double[] pc = holdToWeapon(poleFrame, rawPole);
+                r.holdPoleChest = holdPoleFollow(fresh ? r.holdPoleChest : null, pc, dt, 2160.0, 0.015);
+                double[] poleModel = holdFromWeapon(poleFrame, r.holdPoleChest);
+                r.holdPoleW = holdToWeapon(Pn, poleModel);
+                holdFrames++;
+                return poleModel;
+            }
+            // The pole on the weapon, followed and rate-limited (the swivel's basis flips with the clip's elbow)
             double[] pw = holdToWeapon(Pn, holdPole(a, T, e[0]));
             r.holdPoleW = holdPoleFollow(fresh ? r.holdPoleW : null, pw, dt, moving ? HOLD_POLE_MOVE_RATE_DEG_S : HOLD_POLE_RATE_DEG_S);
+            double[] outPole = holdFromWeapon(Pn, r.holdPoleW);
+            if (body) {
+                r.holdPoleChest = holdToWeapon(model[chain[2]], outPole);
+            }
             holdFrames++;
-            return holdFromWeapon(Pn, r.holdPoleW);
+            return outPole;
         } finally {
             holdNanos += System.nanoTime() - h0;
         }
     }
 
-    /** FB7: the arm averaged on the weapon (holdArm numbers, Prop1) as an arm on the weapon now - the forearm's frame turned
+    /** The arm averaged on the weapon (holdArm numbers, Prop1) as an arm on the weapon now - the forearm's frame turned
      *  onto the mean forearm, the bones' lengths, the torso and the bind wrist as they are. */
     static HoldArm holdMeanArm(HoldArm a, double[] avg) {
         HoldArm m = new HoldArm();
@@ -1848,7 +1904,7 @@ public final class GripIK {
         return m;
     }
 
-    /** FB7: how a new choice {s, phi, psi, cost} compares with the held one: 0 not HOLD_HYST cheaper, 1 cheaper, 2 the held
+    /** How a new choice {s, phi, psi, cost} compares with the held one: 0 not HOLD_HYST cheaper, 1 cheaper, 2 the held
      *  one lacks surface contact or is out of reach even straight (as the fit keeps a contacting hold while the straight arm reaches it). With
      *  snaps (moving) both are costed on every stored arm and averaged (out of reach there: HOLD_SNAP_MISS); else on this arm
      *  (the held one beyond the elbow's HOLD_ELBOW: costed with the arm straight). */
@@ -1897,7 +1953,7 @@ public final class GripIK {
         return Math.sqrt(a.l1 * a.l1 + a.l2 * a.l2 - 2 * a.l1 * a.l2 * Math.cos(elbow));
     }
 
-    /** FB7: a stored arm (moving): its own weapon, points, forearm frame and the four spine bones it was costed against. */
+    /** A stored arm (moving): its own weapon, points, forearm frame and the four spine bones it was costed against. */
     static HoldArm holdSnap(HoldArm a) {
         HoldArm m = new HoldArm();
         m.Pn = a.Pn.clone();
@@ -1921,7 +1977,7 @@ public final class GripIK {
         return m;
     }
 
-    /** FB7: the length of a change from hand A to hand B (Prop1): HOLD_BLEND_S, longer for a turn beyond HOLD_RATE_DEG_S over it. */
+    /** The length of a change from hand A to hand B (Prop1): HOLD_BLEND_S, longer for a turn beyond HOLD_RATE_DEG_S over it. */
     static double holdBlendSeconds(double[] A, double[] B) {
         double[] ra = unitRotation(A), rb = unitRotation(B);
         double tr = 0;
@@ -1932,7 +1988,7 @@ public final class GripIK {
         return Math.max(HOLD_BLEND_S, turn / HOLD_RATE_DEG_S);
     }
 
-    /** FB7: hand A to hand B at u (0..1) on the weapon: the position lerped, the rotation slerped. */
+    /** Hand A to hand B at u (0..1) on the weapon: the position lerped, the rotation slerped. */
     static double[] holdBlend(double[] A, double[] B, double u) {
         double[] T = B.clone();
         setPos(T, lerp(pos(A), pos(B), u));
@@ -1940,9 +1996,13 @@ public final class GripIK {
         return T;
     }
 
-    /** FB7: the pole direction (unit, on the weapon) followed from prev towards cur over HOLD_POLE_TAU_S, turning at most
+    /** The pole direction (unit, on the weapon) followed from prev towards cur over HOLD_POLE_TAU_S, turning at most
      *  rate degrees a second; prev null or no time: cur. */
     static double[] holdPoleFollow(double[] prev, double[] cur, double dt, double rate) {
+        return holdPoleFollow(prev, cur, dt, rate, HOLD_POLE_TAU_S);
+    }
+
+    static double[] holdPoleFollow(double[] prev, double[] cur, double dt, double rate, double tau) {
         if (prev == null || dt <= 0) {
             return cur;
         }
@@ -1950,7 +2010,7 @@ public final class GripIK {
         if (angle < 1e-9) {
             return cur;
         }
-        double step = Math.min(angle * (1 - Math.exp(-dt / HOLD_POLE_TAU_S)), Math.toRadians(rate) * dt);
+        double step = Math.min(angle * (1 - Math.exp(-dt / tau)), Math.toRadians(rate) * dt);
         double[] axis = cross(prev, cur);
         if (norm(axis) < 1e-9) { // opposite: any axis across
             axis = cross(prev, Math.abs(prev[0]) < .8 ? new double[] {1, 0, 0} : new double[] {0, 1, 0});
@@ -1983,12 +2043,17 @@ public final class GripIK {
     }
 
     static boolean holdMoved(double[] was, double[] now) {
+        return holdMovedTol(was, now, HOLD_REFIT_CM * CM);
+    }
+
+    static boolean holdMovedTol(double[] was, double[] now, double tol) {
         if (was == null) {
             return true;
         }
+        double tolSq = tol * tol;
         for (int i = 0; i < 9; i += 3) {
             double dx = now[i] - was[i], dy = now[i + 1] - was[i + 1], dz = now[i + 2] - was[i + 2];
-            if (dx * dx + dy * dy + dz * dz > HOLD_REFIT_CM * CM * HOLD_REFIT_CM * CM) {
+            if (dx * dx + dy * dy + dz * dz > tolSq) {
                 return true;
             }
         }
@@ -2000,8 +2065,7 @@ public final class GripIK {
     /**
      * Low ready with a bare handguard (param 61, grip_targets.LOW_*): the support hand moves back
      * along the bore by param 61 (model units) - to the start of the handguard - while the clip
-     * weapon's bore points LOW_FROM..LOW_TO below the horizontal (user 2026-10-15: "the previous
-     * low ready, but the hands at the very start of the handguard"). At 60 % of the AK's
+     * weapon's bore points LOW_FROM..LOW_TO below the horizontal. At 60 % of the AK's
      * handguard PZ's shorter arm hung straight beside the weapon; the clips held it at the start.
      */
     static final double LOW_FROM = Math.toRadians(30), LOW_TO = Math.toRadians(40);
@@ -2014,18 +2078,18 @@ public final class GripIK {
      * most LOW_RAISE_MAX), then move back along the bore (at most LOW_PULL_MAX); weighted like LOW_*,
      * smoothed over LOW_LIFT_TAU_S. A lifted weapon leaves the shoulder pocket over the first
      * LOW_POCKET_FADE of the raise. Before, the target slid back along the bore - off the grip by up
-     * to 8.8 cm (69 of 278 assemblies with a front support; user 2026-10-16: "the hand cannot just
-     * move there").
+     * to 8.8 cm (69 of 278 assemblies with a front support).
      */
     static final double LOW_COMFORT = 0.95, LOW_RAISE_MAX = Math.toRadians(30), LOW_PULL_MAX = 10 * CM, LOW_RAISE_STEP = Math.toRadians(1);
     static final double LOW_POCKET_FADE = Math.toRadians(6), LOW_LIFT_TAU_S = 0.15;
+    // Fade the reach correction across three IdleRifle cycles (0.67 s at 0.48x each).
+    static final double LOW_LIFT_IDLE_RELEASE_S = 4.2;
     public static volatile long lowLifts;
     /** QA: the low-ready lift on or off (before/after sheets in one world). */
     public static volatile boolean lowLift = true;
     public static volatile double maxLowRaiseDeg;
     /**
-     * Bare handguard (param 64, FB2-D; user 2026-10-17: "move the hands further along a bare handguard if
-     * the limb allows"): low ready moves the hold back along it only as far as LOW_COMFORT of the reach needs
+     * Bare handguard (param 64): low ready moves the hold back along it only as far as LOW_COMFORT of the reach needs
      * (at most param 61, to the start of its grip span - before always to the start), and an out-of-reach
      * hold slides back to ELBOW_MAX's reach (the support elbow stood at 171-180 degrees). Past the start of
      * the grip span it slides only when even that is out of reach (long pumps in aim: the hand stays on the
@@ -2041,7 +2105,7 @@ public final class GripIK {
         final KahluaTable source;
         final double[] p;
         volatile long stamp = System.nanoTime();
-        /** The world frame of the last renewal: a long frame (a screenshot, a hitch) does not age it (FB2-D). */
+        /** The world frame of the last renewal: a long frame (a screenshot, a hitch) does not age it. */
         volatile long stampFrame = FpRecoil.worldFrame();
         /** A timed action runs (reload, rack, equip): the contact window releases the hand; else it stays. */
         volatile boolean acting = true;
@@ -2049,7 +2113,7 @@ public final class GripIK {
         volatile long actingAt = System.nanoTime();
         double lock;
         long lockAt;
-        /** FB4-A: the action weight of the contact and lock windows (ACT_TAU_S) and its clock. */
+        /** The action weight of the contact and lock windows (ACT_TAU_S) and its clock. */
         double actW = 1;
         long actWAt;
         /** Low-passed support target on the weapon (HOLD_TAU_S) and when it was updated. */
@@ -2070,7 +2134,7 @@ public final class GripIK {
         double[][] turnHold;
         double turnW;
         long turnAt;
-        /** FB2-E: the support's cross-section (TW/GripTargets 'wrap') and the finger fits' angles and clocks (this pass, first person). */
+        /** The support's cross-section (TW/GripTargets 'wrap') and the finger fits' angles and clocks (this pass, first person). */
         final Wrap wrap;
         double[] wrapState = new double[WRAP_STATE], fpWrapState = new double[WRAP_STATE];
         /** Pistol in both hands: the handgun class's fingers round its grip (HG_*; isometric / third person), both hands'
@@ -2080,31 +2144,55 @@ public final class GripIK {
         double hgRight = 1;
         long hgRightAt;
         final double[] hgW = new double[2];
-        /** FB2-N: the grip surface (TW/GripTargets 'hold'; wrap lies in its frame), the placed base {L, c0, slide}, the chosen
+        /** The grip surface (TW/GripTargets 'hold'; wrap lies in its frame), the placed base {L, c0, slide}, the chosen
          *  {s, phi, psi, cost} and its placed hand (Prop1), the last {omega, ext, dev, depth, twist}, the arm on the weapon at the
          *  last fit and the clocks. */
         final Hold hold;
         /** The installed magazines (TW/GripTargets 'mags'): the hold's palm kept out of them (HOLD_K_MAG). */
         final double[][] mags;
-        /** FB8: the installed belt box (GripIK.obstacle), the support arm's obstacle, or null; the arm's last depth in it. */
+        /** The installed belt box (GripIK.obstacle), the support arm's obstacle, or null; the arm's last depth in it. */
         final double[] obstacle;
+        final double[] right;
         double obLast = Double.NaN;
         double[][] holdBase;
         double[] holdPrev, holdT, holdLast, holdArm;
         long holdAt, holdFitAt;
         /** holdFix: when the last fit ended (System.nanoTime) and how long it took. */
         long holdFitDoneAt, holdFitCostNs;
-        /** FB7: the hand shown last frame (Prop1), the hand a change blends from, its start and length (s), the followed elbow
+        /** The hand shown last frame (Prop1), the hand a change blends from, its start and length (s), the followed elbow
          *  pole on the weapon (unit; null: none) and the arm averaged while moving. */
         double[] holdShown, holdFrom, holdArmAvg;
         long holdBlendAt;
         double holdBlendS;
-        double[] holdPoleW;
-        /** FB7: the arms stored while moving (HOLD_SNAP_NS apart, the last HOLD_SNAPS) and when the last was stored. */
+        double[] holdPoleW, holdPoleChest;
+        boolean wasAiming;
+        boolean aimSettledFitDone;
+        boolean aimRaiseStarted;
+        long aimEnterAt;
+        int aimEnterFrames;
+        int aimStableFrames;
+        int aimPostSettleFrames;
+        double[] aimPoseStart, aimPosePrev;
+        boolean equipPending;
+        boolean equipActingSeen;
+        boolean equipInterrupted;
+        boolean equipSettledFitDone;
+        boolean equipTransitionStarted;
+        long equipEnterAt;
+        long equipWindowUntil;
+        double equipStepS;
+        long equipStepAt;
+        int equipEnterFrames;
+        int equipStableFrames;
+        int equipPostSettleFrames;
+        double[] equipPoseStart, equipPosePrev;
+        /** The arms stored while moving (HOLD_SNAP_NS apart, the last HOLD_SNAPS) and when the last was stored. */
         final java.util.ArrayDeque<HoldArm> holdSnaps = new java.util.ArrayDeque<>();
         long holdSnapAt;
-        /** W10 pistolgrip: the world frame clear() released the request in (it ends with that frame unless set() takes it back). */
+        /** The world frame clear released the request in (it ends with that frame unless set takes it back). */
         volatile long releasedFrame;
+        /** SP BeginAutomaticReload: Mode-2 mag targets held across a same-frame same-item clear/set re-equip. */
+        double[] releasedMag;
 
         Request(Object item, KahluaTable source, double[] p) {
             this.item = item;
@@ -2116,10 +2204,11 @@ public final class GripIK {
             this.hold = source == null ? null : hold(source.rawget("hold"));
             this.mags = source == null ? null : mags(source.rawget("mags"));
             this.obstacle = source == null ? null : obstacle(source.rawget("obstacle"));
+            this.right = source == null ? null : vec3(source.rawget("right"));
         }
     }
 
-    /** FB8: TW/GripTargets 'obstacle' - {lo xyz, hi xyz} of an installed belt box on the weapon (Prop1, model units), or null. */
+    /** TW/GripTargets 'obstacle' - {lo xyz, hi xyz} of an installed belt box on the weapon (Prop1, model units), or null. */
     static double[] obstacle(Object value) {
         if (!(value instanceof KahluaTable t) || t.len() != 6) {
             return null;
@@ -2132,6 +2221,49 @@ public final class GripIK {
             out[i] = n.doubleValue();
         }
         return out[0] <= out[3] && out[1] <= out[4] && out[2] <= out[5] ? out : null;
+    }
+
+    static double[] vec3(Object value) {
+        if (!(value instanceof KahluaTable t) || t.len() != 3) {
+            return null;
+        }
+        double[] out = new double[3];
+        for (int i = 0; i < 3; i++) {
+            if (!(t.rawget(i + 1) instanceof Number n) || !Double.isFinite(n.doubleValue())) {
+                return null;
+            }
+            out[i] = n.doubleValue();
+        }
+        return out;
+    }
+
+    static boolean isSeated(IsoGameCharacter c) {
+        if (c == null) {
+            return false;
+        }
+        try {
+            if (c.isSittingOnFurniture()) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (c.isSitOnGround()) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (c.getVariableBoolean("sittingonfurniture") || c.getVariableBoolean("sitonground")
+                    || c.getVariableBoolean("SatChairStarted")) {
+                return true;
+            }
+            if ("SatChair".equals(c.getVariableString("PerformingAction"))) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     static final ConcurrentHashMap<IsoGameCharacter, Request> requests = new ConcurrentHashMap<>();
@@ -2151,8 +2283,7 @@ public final class GripIK {
      * Mode 3 {3, own handle (3), reference handle (3), reference wrist on it (3), pulled (3)} - the
      * rack clips (tools/reload_clips.py, one per reference class, sex and handle style; weapon
      * space, model units): the clip's hand goes onto this weapon's own charging handle by how much
-     * nearer it is to its path on the reference handle than to the hold (user 2026-10-15: "reaches
-     * to the realistic place of the bolt for each weapon and pulls it"). A fixed distance window
+     * nearer it is to its path on the reference handle than to the hold. A fixed distance window
      * let go of the handle too early: an MP5's hand went 13 cm back to the reference handle before
      * it came forward to the hold (QA trace).
      * Mode 3 with a right-hand rack {3, own (3), reference (3), wrist on it (3), pulled (3), 1,
@@ -2163,10 +2294,15 @@ public final class GripIK {
     static final ConcurrentHashMap<IsoGameCharacter, double[]> mags = new ConcurrentHashMap<>();
     public static volatile long magPlaced, magHeld, racked;
     static final double MAG_NEAR = 2 * CM, MAG_FAR = 12 * CM, MAG_HOLD_NEAR = 1 * CM, MAG_HOLD_FAR = 8 * CM;
+
+    /** Whether a magazine transfer table is locked seated in the weapon well (Mode 1, or Mode 2 after TWMagSeat). */
+    static boolean isSeatedMag(double[] mg) {
+        return mg != null && (mg[0] == 1 || (mg[0] == 2 && mg.length >= 39 && mg[38] > 0.5));
+    }
     /** Expected left wrist in weapon space after the transfer, checked on the engine's model transforms. */
     static final ConcurrentHashMap<AnimationPlayer, double[]> expected = new ConcurrentHashMap<>();
     /**
-     * W10 torchpistol (item 29): one-handed prop attachments {handIdx, propIdx, parIdx, weight, T0..T15}
+     * One-handed prop attachments {handIdx, propIdx, parIdx, weight, T0..T15}
      * where T = H_blend^-1 * P_blend. Bip01_Prop1 and Bip01_Prop2 are children of Bip01 (not Bip01_Neck),
      * while Viewpoint's 3P HeadLook and ArmsPitch rotate the Bip01_Neck subtree (including both clavicles and
      * hands) in modelTransforms after GripIK.apply. Re-applying H_posed * T on entry to onModel keeps both
@@ -2191,12 +2327,12 @@ public final class GripIK {
     }
 
     /**
-     * W10 pistolgrip (the user's item 2): the requests clear() released, kept for a re-equip of the same item in the same instant.
+     * The requests clear released, kept for a re-equip of the same item in the same instant.
      * Gunworks re-equips the weapon on every shot of a chambered weapon (Animations.lockActionOpen from its canShoot and onShoot
      * hooks, releaseActionLock a cycle later: CallSyncHandWeaponFields = setPrimaryHandItem(nil), then the same weapon) and
      * TW_GripIK.lua's OnEquipPrimary answers with clear() and set(): the new Request started with the equip's acting and no
      * clocks, handgunRight let the shooting hand go at once and the pistol slid back under it by its hand shift (2-3.5 cm,
-     * every pistol, isometric and third person, QA 28.10.2026). clear() now releases the request at the end of its world
+     * every pistol, isometric and third person, QA). clear() now releases the request at the end of its world
      * frame (expireReleased); set() for the same character and the same item instance within that frame goes on with it.
      * Another item, or a later frame (a real unequip and equip: a timed action, an item swap), is a new request as before.
      */
@@ -2214,8 +2350,11 @@ public final class GripIK {
         for (java.util.Iterator<java.util.Map.Entry<IsoGameCharacter, Request>> it = released.entrySet().iterator(); it.hasNext(); ) {
             java.util.Map.Entry<IsoGameCharacter, Request> e = it.next();
             if (e.getValue().releasedFrame != frame) {
+                e.getValue().releasedMag = null;
                 it.remove();
-                requests.remove(e.getKey(), e.getValue());
+                if (requests.remove(e.getKey(), e.getValue())) {
+                    clearOffhandMask(e.getKey());
+                }
             }
         }
     }
@@ -2223,12 +2362,18 @@ public final class GripIK {
     /** Renew a character's request; the table is copied only when Lua hands over a new one. */
     static void set(IsoGameCharacter c, Object item, KahluaTable t) {
         Request r = requests.get(c);
-        if (!released.isEmpty()) { // W10 pistolgrip: a same-item re-equip in the frame clear() released it takes it back
+        if (!released.isEmpty()) { // A same-item re-equip in the frame clear released it takes it back
             Request k = released.remove(c);
-            if (k != null && (k != r || k.item != item || k.releasedFrame != FpRecoil.worldFrame())) {
-                requests.remove(c, k); // not taken back: released as clear() always did
-                if (r == k) {
-                    r = null;
+            if (k != null) {
+                double[] keptMag = k.releasedMag;
+                k.releasedMag = null;
+                if (k != r || k.item != item || k.releasedFrame != FpRecoil.worldFrame()) {
+                    requests.remove(c, k); // not taken back: released as clear() always did
+                    if (r == k) {
+                        r = null;
+                    }
+                } else if (keptMag != null && !mags.containsKey(c)) {
+                    mags.put(c, keptMag);
                 }
             }
             expireReleased();
@@ -2247,7 +2392,7 @@ public final class GripIK {
         if (r != null && r.item == item) {
             // The same weapon with new targets (its assembly changed, e.g. a magazine seated): the
             // smoothing goes on. A fresh request dropped it - an AKM's support hand snapped 7 cm onto
-            // its hold in one frame as the rack began (QA trace 2026-10-15).
+            // its hold in one frame as the rack began (QA trace).
             n.acting = r.acting;
             n.actingAt = r.actingAt;
             n.lock = r.lock;
@@ -2258,6 +2403,31 @@ public final class GripIK {
             n.heldAt = r.heldAt;
             n.twist = r.twist;
             n.twistAt = r.twistAt;
+            n.relief = r.relief;
+            n.reliefAt = r.reliefAt;
+            n.wasAiming = r.wasAiming;
+            n.aimSettledFitDone = r.aimSettledFitDone;
+            n.aimRaiseStarted = r.aimRaiseStarted;
+            n.aimEnterAt = r.aimEnterAt;
+            n.aimEnterFrames = r.aimEnterFrames;
+            n.aimStableFrames = r.aimStableFrames;
+            n.aimPostSettleFrames = r.aimPostSettleFrames;
+            n.aimPoseStart = r.aimPoseStart;
+            n.aimPosePrev = r.aimPosePrev;
+            n.equipPending = r.equipPending;
+            n.equipActingSeen = r.equipActingSeen;
+            n.equipInterrupted = r.equipInterrupted;
+            n.equipSettledFitDone = r.equipSettledFitDone;
+            n.equipTransitionStarted = r.equipTransitionStarted;
+            n.equipEnterAt = r.equipEnterAt;
+            n.equipWindowUntil = r.equipWindowUntil;
+            n.equipStepS = r.equipStepS;
+            n.equipStepAt = r.equipStepAt;
+            n.equipEnterFrames = r.equipEnterFrames;
+            n.equipStableFrames = r.equipStableFrames;
+            n.equipPostSettleFrames = r.equipPostSettleFrames;
+            n.equipPoseStart = r.equipPoseStart;
+            n.equipPosePrev = r.equipPosePrev;
             n.elbowTurn = r.elbowTurn;
             n.elbowSide = r.elbowSide;
             n.elbowAt = r.elbowAt;
@@ -2271,17 +2441,20 @@ public final class GripIK {
             n.fpWrapState = r.fpWrapState;
             n.hgRight = r.hgRight;
             n.hgRightAt = r.hgRightAt;
-            if (n.hold != null && r.hold != null && n.hold.kind == r.hold.kind) { // FB2-N: refit at once, the last choice held
+            if (n.hold != null && r.hold != null && n.hold.kind == r.hold.kind) { // Refit at once, the last choice held
                 n.holdPrev = r.holdPrev;
                 n.holdAt = r.holdAt;
-                // FB7: the new placement blends from the hand shown (patrol in / out swaps the table), the swivel filter goes on
+                // The new placement blends from the hand shown (patrol in / out swaps the table), the swivel filter goes on
                 n.holdShown = r.holdShown;
                 n.holdPoleW = r.holdPoleW;
+                n.holdPoleChest = r.holdPoleChest;
                 n.holdArmAvg = r.holdArmAvg;
                 // holdFix: a table swap refits at once, unless the last fit was slow (the duty limit goes on)
                 n.holdFitDoneAt = r.holdFitDoneAt;
                 n.holdFitCostNs = r.holdFitCostNs;
             }
+        } else {
+            n.equipPending = equipSnapOn;
         }
         requests.put(c, n);
     }
@@ -2290,20 +2463,33 @@ public final class GripIK {
         Request r = requests.get(c);
         if (r != null) {
             long now = System.nanoTime();
+            boolean inEquipWindow = r.equipPending
+                    || (r.equipWindowUntil != 0 && now <= r.equipWindowUntil && !c.isAiming() && mags.get(c) == null);
             if (on) {
                 r.actingAt = now;
+                if (inEquipWindow) {
+                    r.equipActingSeen = true;
+                }
+            } else if (equipSnapOn && inEquipWindow && r.equipActingSeen) {
+                r.actingAt = 0;
             }
-            r.acting = on || now - r.actingAt < ACTING_HOLD_NS;
+            r.acting = on || (r.actingAt != 0 && now - r.actingAt < ACTING_HOLD_NS);
         }
     }
 
     static void clear(IsoGameCharacter c) {
         Request r = reequipKeep ? requests.get(c) : requests.remove(c);
-        if (r != null && reequipKeep) { // W10 pistolgrip: released at the end of this world frame unless set() takes it back (same item)
+        if (r != null && reequipKeep) { // Released at the end of this world frame unless set takes it back (same item)
             r.releasedFrame = FpRecoil.worldFrame();
             released.put(c, r);
+            double[] removedMag = mags.remove(c);
+            if (removedMag != null) {
+                r.releasedMag = removedMag;
+            }
+        } else {
+            mags.remove(c);
+            clearOffhandMask(c);
         }
-        mags.remove(c);
     }
 
     /** Read-only QA; a trace can retain the last applied frame after all requests end. */
@@ -2315,9 +2501,17 @@ public final class GripIK {
         } else {
             mags.put(c, m);
         }
+        Request req = requests.get(c);
+        if (req != null) {
+            req.releasedMag = null;
+        }
+        Request rel = released.get(c);
+        if (rel != null) {
+            rel.releasedMag = null;
+        }
     }
 
-    /** FB4-A: the fire-mode gesture's hand weight (0..1) of a right-hand selector contact with an explicit weight. */
+    /** The fire-mode gesture's hand weight (0..1) of a right-hand selector contact with an explicit weight. */
     static void magWeight(IsoGameCharacter c, double w) {
         double[] m = mags.get(c);
         if (m != null && m.length >= 18) {
@@ -2350,6 +2544,7 @@ public final class GripIK {
         lastError = "";
         oneHandExpected.clear();
         handPost.clear();
+        offhandMasks.clear();
         follows = 0;
         maxFollowCm = 0;
     }
@@ -2367,7 +2562,7 @@ public final class GripIK {
     }
 
     /**
-     * Bug wave W8, user item 10 (25.10.2026): the mod order must not matter. Viewpoint's advice on the exit of
+     * The mod order must not matter. Viewpoint's advice on the exit of
      * updateModelTransforms (Patch_SkeletonPosed: ArmsPitch turns the arms by the view pitch, then HeadLook) must
      * run BEFORE our layers. That exit is no place for them: ZombieBuddy wraps the advices in mod load order, so
      * with this mod loaded first our exit runs before Viewpoint's and the arms were turned again after the pose.
@@ -2404,6 +2599,38 @@ public final class GripIK {
     /** Surface-selected grip in own Prop1, paired with its elbow direction before Viewpoint/FP posing. */
     record SurfaceGrip(AnimationPlayer owner, Request request, long frame, double[] hand, double[] pole) { }
     static final ThreadLocal<SurfaceGrip> POSED_SURFACE = new ThreadLocal<>();
+    /** Pre-pitch arm and Prop2 pose captured on blend when a secondary item occupies the off-hand. */
+    record PassiveLeftBlend(IsoGameCharacter character, Object secItem, long stampNs, long frame,
+            double[] neck, double[] lc, double[] ua, double[] fa, double[] lh,
+            double[] rc, double[] rua, double[] rfa, double[] rh, double[] tLhP2) { }
+    static final java.util.Map<AnimationPlayer, PassiveLeftBlend> passiveLeftBlends =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    static final ConcurrentHashMap<IsoGameCharacter, String> offhandMasks = new ConcurrentHashMap<>();
+
+    static PassiveLeftBlend passiveLeftBlend(AnimationPlayer ap, IsoGameCharacter c, Object secItem) {
+        if (ap == null || c == null || secItem == null || passiveLeftBlends.isEmpty()) {
+            return null;
+        }
+        PassiveLeftBlend pb = passiveLeftBlends.get(ap);
+        if (pb == null || pb.character() != c || pb.secItem() != secItem) {
+            return null;
+        }
+        long dtNs = System.nanoTime() - pb.stampNs();
+        return ((dtNs >= 0 && dtNs <= STALE_NS) || FpPose.freshFrame(pb.frame(), FpRecoil.worldFrame())) ? pb : null;
+    }
+
+    static void clearOffhandMask(IsoGameCharacter c) {
+        if (c == null) {
+            return;
+        }
+        String var = offhandMasks.remove(c);
+        if (var != null) {
+            String cur = c.getVariableString(var);
+            if (cur != null && !cur.isEmpty()) {
+                c.clearVariable(var);
+            }
+        }
+    }
 
     static SurfaceGrip surfaceGrip(AnimationPlayer ap, Object item) {
         SurfaceGrip result = POSED_SURFACE.get();
@@ -2443,15 +2670,18 @@ public final class GripIK {
         }
     }
 
-    /** W10 prone: orient Bip01_Prop1 in the right hand while a per-character yield (Hardship Inertia) owns the body. */
+    /** Orient Bip01_Prop1 in the right hand while a per-character yield (Hardship Inertia) owns the body. */
     public static volatile boolean floorSeat = true;
 
     public static void onBlend(Object self) {
         POSED_SURFACE.remove(); // a surface pair belongs to this animation update only
-        if (!released.isEmpty()) { // W10 pistolgrip: clear()'s requests end with their world frame
+        if (self instanceof AnimationPlayer apSelf && !passiveLeftBlends.isEmpty()) {
+            passiveLeftBlends.remove(apSelf);
+        }
+        if (!released.isEmpty()) { // Clear's requests end with their world frame
             expireReleased();
         }
-        if (AnimOptOut.blocks(self)) { // W8 animopt: this view's hand IK belongs to vanilla/other mods
+        if (AnimOptOut.blocks(self)) { // This view's hand IK belongs to vanilla/other mods
             if (enabled && floorSeat && !requests.isEmpty() && !AnimOptOut.optionsBlock(self)) {
                 seatYielded((AnimationPlayer) self);
             }
@@ -2463,7 +2693,7 @@ public final class GripIK {
     }
 
     /**
-     * W10 prone / proneback (Hardship Inertia compatibility):
+     * Prone / proneback (Hardship Inertia compatibility):
      *   - On prone, all-fours, crawling and front/fours transitions (supine == 0), unarmed floor clips leave
      *     Bip01_Prop1 in the skeleton's melee-bat bind pose relative to Bip01_R_Hand (+Y_Prop1 along +Y_RHand
      *     thumb instead of +X_RHand index finger). Orient and seat ONLY Bip01_Prop1 in Bip01_R_Hand using
@@ -2494,14 +2724,15 @@ public final class GripIK {
     static final double[] SUPINE_RSHG2_POS = {-4.5660 * CM, 0.0, -6.2848 * CM};
     static final ConcurrentHashMap<SkinningData, ArmNatural.Bind> RIGHT_BIND = new ConcurrentHashMap<>();
     static final ConcurrentHashMap<AnimationPlayer, SupinePost> supinePost = new ConcurrentHashMap<>();
-    /** QA (W11 inertiatp, floorSample): the floor seat's hand and weapon {H_blend, P_seated} of the last front follow. */
+    /** QA (inertiatp, floorSample): the floor seat's hand and weapon {H_blend, P_seated} of the last front follow. */
     static final ConcurrentHashMap<AnimationPlayer, double[][]> frontPost = new ConcurrentHashMap<>();
 
     static final class SupinePost {
         final int rc, rua, rfa, rh, prop;
         final double[] RC, UAn, FAn, Hn, Pn;
+        final double blendLhY;
 
-        SupinePost(int rc, int rua, int rfa, int rh, int prop, double[] RC, double[] UAn, double[] FAn, double[] Hn, double[] Pn) {
+        SupinePost(int rc, int rua, int rfa, int rh, int prop, double[] RC, double[] UAn, double[] FAn, double[] Hn, double[] Pn, double blendLhY) {
             this.rc = rc;
             this.rua = rua;
             this.rfa = rfa;
@@ -2512,6 +2743,7 @@ public final class GripIK {
             this.FAn = FAn;
             this.Hn = Hn;
             this.Pn = Pn;
+            this.blendLhY = blendLhY;
         }
     }
 
@@ -2577,7 +2809,7 @@ public final class GripIK {
         }
     }
 
-    /** Read-only QA bone & weapon-frame sampler (model units) for W10 floor posture clearance and grip checks. */
+    /** Read-only QA bone & weapon-frame sampler (model units) for floor posture clearance and grip checks. */
     public static String floorSample(IsoGameCharacter character) {
         try {
             AnimationPlayer ap = character == null ? null : character.getAnimationPlayer();
@@ -2628,7 +2860,7 @@ public final class GripIK {
             }
             double[][] fp = frontPost.get(ap);
             if (fp != null && rh >= 0 && rh < count && prop >= 0 && prop < count) {
-                // W11 inertiatp: the live hand against the hand the live weapon implies by the floor seat's relation
+                // The live hand against the hand the live weapon implies by the floor seat's relation
                 // (P_now * P_seated^-1 * H_blend), and how far the hand is from the seat's hand (Viewpoint's turn)
                 double[] hNow = read(ap.getModelTransformAt(rh), new double[16]);
                 double[] pNow = read(ap.getModelTransformAt(prop), new double[16]);
@@ -2697,7 +2929,7 @@ public final class GripIK {
                     * smooth((up0RhY - 0.20) / 0.40)
                     * smooth((14 * CM - distRh) / (4 * CM))
                     * smooth((P0[7] - 10 * CM) / (8 * CM));
-            // W11 inertia: face down, a gun action (reload, rack, round loading: PerformingAction set) plays Hardship's
+            // Face down, a gun action (reload, rack, round loading: PerformingAction set) plays Hardship's
             // own HI_Prone_Reload_* clips, which hold the weapon in the right hand at their own raised / rolled angle
             // (boreRhX 0.37..1.00, prop 6.3..13.3 cm from the hand, 24..51 cm over the floor; tools/check_inertia_prone).
             // They are authored for the firearm like the face-down aim clips: keep the clip's prop, seated by dR.
@@ -2903,12 +3135,19 @@ public final class GripIK {
                         }
                     }
                 }
+                int lhBlend = index(sd, "Bip01_L_Hand");
+                double blendLhY = lhBlend >= 0 && lhBlend < n ? model[lhBlend][7] : 0;
                 supinePost.put(ap, new SupinePost(rc, rua, rfa, rh, prop,
-                        model[rc].clone(), UAn.clone(), FAn.clone(), Hn.clone(), Pn.clone()));
+                        model[rc].clone(), UAn.clone(), FAn.clone(), Hn.clone(), Pn.clone(), blendLhY));
             } else {
-                // W11 inertiatp: face down, on all fours and in the front transitions the weapon stays where this pass
+                // Face down, on all fours and in the front transitions the weapon stays where this pass
                 // put it in the right hand when Viewpoint's third person turns the arms afterwards (seatYieldedModel).
-                supinePost.put(ap, new SupinePost(-1, -1, -1, rh, prop, null, null, null, model[rh].clone(), Pn.clone()));
+                int lhBlend = index(sd, "Bip01_L_Hand");
+                double blendLhY = lhBlend >= 0 && lhBlend < n ? model[lhBlend][7] : 0;
+                supinePost.put(ap, new SupinePost(-1, -1, -1, rh, prop, null, null, null, model[rh].clone(), Pn.clone(), blendLhY));
+            }
+            if (!AnimOptOut.optionsBlock(c)) {
+                FpRecoil.thirdPerson(ap, c, Pn, t0);
             }
             mul(inverse(model[parent(sd, prop)]), Pn, tmpL);
             bt[prop].set(write(tmpL, tmp));
@@ -2917,58 +3156,314 @@ public final class GripIK {
         }
     }
 
+    public interface MountModelHook {
+        void apply(Object self);
+    }
+
+    public interface MountWeightHook {
+        double activeWeight(IsoGameCharacter c);
+    }
+
+    static volatile MountModelHook mountModelHook;
+    static volatile MountModelHook mountAfterModelHook;
+    static volatile MountWeightHook mountWeightHook;
+    static final ConcurrentHashMap<AnimationPlayer, double[][]> mountBlend = new ConcurrentHashMap<>();
+    static final ThreadLocal<double[][]> MOUNT_BLEND = new ThreadLocal<>();
+
     /**
      * The first-person layers of one animation update, in this order: the single dispatch of the chain (one early
-     * return here turns all of them off, W8-animopt).
+     * return here turns all of them off).
      */
     public static void onModel(Object self) {
-        double[][] oh = oneHandExpected.isEmpty() ? null : oneHandExpected.remove((AnimationPlayer) self);
-        if (oh != null) {
-            reattachOneHand((AnimationPlayer) self, oh, false);
+        double[][] mb = mountBlend.isEmpty() ? null : mountBlend.remove((AnimationPlayer) self);
+        if (mb != null) {
+            MOUNT_BLEND.set(mb);
         }
-        double[][] hp = handPost.isEmpty() ? null : handPost.remove((AnimationPlayer) self);
-        if (hp != null) {
-            followHand((AnimationPlayer) self, hp);
-        }
-        if (frameLog) {
-            frameEnter((AnimationPlayer) self);
-        }
-        try (PerfProbe.Scope perf = PerfProbe.cpu(PerfProbe.FP_POSE)) {
-            FpPose.onModel(self); // first person / obstacle retreat, after Viewpoint's arm pitch (FpPose)
-            GrenadeThrowPose.onModel(self); // original grenade actions only; its failure disables only that layer
-            PanicSway.onModel(self);
+        try {
+            double[][] oh = oneHandExpected.isEmpty() ? null : oneHandExpected.remove((AnimationPlayer) self);
             if (oh != null) {
-                reattachOneHand((AnimationPlayer) self, oh, true);
+                reattachOneHand((AnimationPlayer) self, oh, false);
             }
-            if (!expected.isEmpty()) {
-                check((AnimationPlayer) self); // reseat before ArmNatural so 3P pitched arms get hinged-elbow rebuild too
+            double[][] hp = handPost.isEmpty() ? null : handPost.remove((AnimationPlayer) self);
+            if (hp != null) {
+                followHand((AnimationPlayer) self, hp);
             }
-            if (!supinePost.isEmpty()) {
-                seatYieldedModel((AnimationPlayer) self);
+            if (frameLog) {
+                frameEnter((AnimationPlayer) self);
             }
-            ArmNatural.onModel(self); // the arms about their final points: a hinged elbow, the twist at the wrist
-            MagazineLoading.afterPose(self); // cartridge follows the final native loading pose, without resetting tracks
-        }
-        if (tracing) {
-            traceModel((AnimationPlayer) self);
-        }
-        if (frameLog) {
-            frameExit((AnimationPlayer) self);
+            try (PerfProbe.Scope perf = PerfProbe.cpu(PerfProbe.FP_POSE)) {
+                MountModelHook mmh = mountModelHook;
+                if (mmh != null) {
+                    mmh.apply(self); // 3P mounted pose on surface / bipods
+                }
+                FpPose.onModel(self); // first person / obstacle retreat, after Viewpoint's arm pitch (FpPose)
+                GrenadeThrowPose.onModel(self); // original grenade actions only; its failure disables only that layer
+                PanicSway.onModel(self);
+                if (oh != null) {
+                    reattachOneHand((AnimationPlayer) self, oh, true);
+                }
+                if (!expected.isEmpty()) {
+                    check((AnimationPlayer) self); // reseat before ArmNatural so 3P pitched arms get hinged-elbow rebuild too
+                }
+                if (!supinePost.isEmpty()) {
+                    seatYieldedModel((AnimationPlayer) self);
+                }
+                ArmNatural.onModel(self); // the arms about their final points: a hinged elbow, the twist at the wrist
+                MountModelHook mah = mountAfterModelHook;
+                if (mah != null) {
+                    mah.apply(self); // Independent post-layer measurement from rendered skeleton
+                }
+                MagazineLoading.afterPose(self); // cartridge follows the final native loading pose, without resetting tracks
+            }
+            if (tracing) {
+                traceModel((AnimationPlayer) self);
+            }
+            if (frameLog) {
+                frameExit((AnimationPlayer) self);
+            }
+        } finally {
+            if (mb != null) {
+                MOUNT_BLEND.remove();
+            }
         }
     }
 
     /**
-     * W10 proneback: in Viewpoint third person (view == 2), Viewpoint's Patch_SkeletonPosed (ArmsPitch) runs on
+     * In Viewpoint third person (view == 2), Viewpoint's Patch_SkeletonPosed (ArmsPitch) runs on
      * updateModelTransforms exit after onBlend and pitches the right arm off the supine chest weapon without moving
      * Bip01_Prop1 (parented to Bip01). Restore the solved supine right arm + Prop1 on UpdateSkinTransforms entry
      * (after Viewpoint in both mod load orders); no-op when modelTransforms did not drift (Isometric), and in Viewpoint
      * first person (view == 1).
-     * W11 inertiatp: on prone/fours and the front transitions (supine == 0; entry with rua == -1) the same pass of
+     * On prone/fours and the front transitions (supine == 0; entry with rua == -1) the same pass of
      * Viewpoint (HeadLook / ArmsPitch turn the Bip01_Neck subtree) took the right hand 6-18 cm off the weapon while
-     * crawling (QA 29.10.2026, W11INERTIA TP). There the arms stay as Viewpoint turned them and only Bip01_Prop1
+     * crawling (QA , W11INERTIA TP). There the arms stay as Viewpoint turned them and only Bip01_Prop1
      * follows the turned hand: H_posed * (H_blend^-1 * P_seated), the hand-to-weapon relation seatYielded set (the
      * isometric one).
      */
+    static boolean activeRecoilKick(double[] kick) {
+        if (kick == null || kick.length != 16 || !ArmNatural.finite(kick)) {
+            return false;
+        }
+        double tr = kick[0] + kick[5] + kick[10];
+        double ang = Math.acos(Math.max(-1.0, Math.min(1.0, (tr - 1.0) * 0.5)));
+        double posNorm = Math.sqrt(kick[3] * kick[3] + kick[7] * kick[7] + kick[11] * kick[11]);
+        return ang > 1e-5 || posNorm > 1e-6;
+    }
+
+    static double[] clampShell(double[] p, double[] center, double rMin, double rMax) {
+        double[] d = sub(p, center);
+        double len = norm(d);
+        if (len > rMax && len > 1e-10) {
+            return add(center, scale(d, rMax / len));
+        }
+        if (len < rMin) {
+            return len > 1e-10 ? add(center, scale(d, rMin / len)) : new double[] {center[0], center[1] + rMin, center[2]};
+        }
+        return p;
+    }
+
+    static double[] slerpKick(double[] kick, double alpha) {
+        if (alpha >= 1.0 - 1e-9) {
+            return kick.clone();
+        }
+        double[] id = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        double[] out = {1, 0, 0, kick[3] * alpha, 0, 1, 0, kick[7] * alpha, 0, 0, 1, kick[11] * alpha, 0, 0, 0, 1};
+        setRotation(out, slerp(id, unitRotation(kick), alpha), new double[] {1, 1, 1});
+        return out;
+    }
+
+    static boolean leftHoldsWeaponFloor(IsoGameCharacter c, FpPose.Skeleton s, double[][] curModel, double[] curRh, double[] pBase, double blendLhY) {
+        if (c == null || s.ua < 0 || s.fa < 0 || s.lh < 0 || s.ua >= s.n || s.fa >= s.n || s.lh >= s.n) {
+            return false;
+        }
+        Request gr = requests.get(c);
+        if (gr == null || gr.acting || mags.containsKey(c)) {
+            return false;
+        }
+        zombie.inventory.InventoryItem pri = c.getPrimaryHandItem(), sec = c.getSecondaryHandItem();
+        if ((sec != null && sec != pri) || FpPose.offhandItem(c, FpPose.requests.get(c)) != null) {
+            return false;
+        }
+        String pa = c.getVariableString("PerformingAction");
+        String lMask = c.getVariableString("LeftHandMask");
+        if ((pa != null && !pa.isEmpty()) || (lMask != null && !lMask.isEmpty())
+                || "true".equalsIgnoreCase(c.getVariableString("TWOneHand"))) {
+            return false;
+        }
+        boolean rocket = gr.hg == null && (gr.p == null || gr.p.length < 6
+                || norm(new double[] {gr.p[3], gr.p[4], gr.p[5]}) < 1e-6);
+        if (rocket || (gr.hg == null && sec != pri)) {
+            return false;
+        }
+        if (blendLhY <= 10.0 * CM) {
+            return false;
+        }
+        double[] curLh = curModel[s.lh];
+        double dHands = dist(pos(curLh), pos(curRh));
+        if (gr.hg != null) {
+            return dHands <= 22.0 * CM;
+        }
+        return dHands <= 50.0 * CM && dist(pos(curLh), pos(pBase)) <= 52.0 * CM;
+    }
+
+    static double[] fitFloorKick(double[] pBase, double[] kick, double[] relRh, double[] shR, double rMinR, double rMaxR,
+            boolean leftHolds, double[] relLh, double[] shL, double rMinL, double rMaxL) {
+        double minFloorY = Math.min(pBase[7], 4.5 * CM);
+        double lo = 0.0, hi = 1.0;
+        double[] best = pBase.clone();
+        for (int step = 0; step < 8; step++) {
+            double alpha = step == 0 ? 1.0 : 0.5 * (lo + hi);
+            double[] cand = mulNew(pBase, slerpKick(kick, alpha));
+            double[] tp = pos(cand);
+            if (tp[1] < minFloorY) {
+                tp[1] = minFloorY;
+            }
+            setPos(cand, new double[] {0, 0, 0});
+            double[] offR = pos(mulNew(cand, relRh));
+            double[] offL = leftHolds ? pos(mulNew(cand, relLh)) : null;
+            double[] cR = sub(shR, offR);
+            double[] cL = leftHolds ? sub(shL, offL) : null;
+            for (int it = 0; it < 6; it++) {
+                tp = clampShell(tp, cR, rMinR, rMaxR);
+                if (leftHolds) {
+                    tp = clampShell(tp, cL, rMinL, rMaxL);
+                }
+                if (tp[1] < minFloorY) {
+                    tp[1] = minFloorY;
+                }
+            }
+            double dR = dist(add(tp, offR), shR);
+            double dL = leftHolds ? dist(add(tp, offL), shL) : rMinR;
+            boolean ok = dR >= rMinR - 1e-6 && dR <= rMaxR + 1e-6
+                    && (!leftHolds || (dL >= rMinL - 1e-6 && dL <= rMaxL + 1e-6));
+            if (ok) {
+                setPos(cand, tp);
+                best = cand;
+                if (step == 0) {
+                    return best;
+                }
+                lo = alpha;
+            } else {
+                hi = alpha;
+            }
+        }
+        return best;
+    }
+
+    static void writeFrontFloorRaw(AnimationPlayer ap, FpPose.Skeleton s, double[][] curModel, double[][] next,
+            boolean[] driver, SupinePost sp, double[] curRh, double[] pRaw) {
+        if (pRaw == null || (dist(pos(curRh), pos(sp.Hn)) <= 1e-4
+                && Math.abs(curRh[4] - sp.Hn[4]) <= 1e-4 && Math.abs(curRh[5] - sp.Hn[5]) <= 1e-4)) return;
+        next[sp.prop] = pRaw;
+        driver[sp.prop] = true;
+        FpPose.write(ap, s, curModel, next, driver);
+        frontPost.put(ap, new double[][] {sp.Hn, sp.Pn});
+    }
+
+    static double[] clipAttackFloorKick(AnimationPlayer ap, SkinningData sd, double[][] curModel, double[] pOr, int prop) {
+        AnimationMultiTrack mt = ap == null ? null : ap.getMultiTrack();
+        if (mt == null || pOr == null || prop < 0) return null;
+        double dpSum = 0.0;
+        int par = parent(sd, prop);
+        for (AnimationTrack t : mt.getTracks()) {
+            AnimationClip clip = t == null || !t.isPlaying || t.isFinished() ? null : t.getClip();
+            if (clip == null || clip.name == null || !clip.name.startsWith("HI_Prone_Attack")) continue;
+            float w = t.getBlendWeight(), animT = t.getCurrentAnimationTime();
+            if (t.hasBoneMask()) {
+                try { w *= t.getBoneWeight(prop); } catch (Throwable ignored) {}
+            }
+            Keyframe[] kfs = Float.isFinite(w) && w > 1e-6f && Float.isFinite(animT) ? clip.getBoneFramesAt(prop) : null;
+            if (kfs == null || kfs.length < 2 || kfs[0] == null || animT <= kfs[0].time + 1e-6f) continue;
+            Keyframe k0 = kfs[0], k1 = kfs[kfs.length - 1];
+            if (animT >= k1.time) {
+                k0 = k1;
+            } else {
+                for (int i = 0; i + 1 < kfs.length; i++) {
+                    if (kfs[i] != null && kfs[i + 1] != null && animT <= kfs[i + 1].time) {
+                        k0 = kfs[i]; k1 = kfs[i + 1]; break;
+                    }
+                }
+            }
+            Vector3f p0 = new Vector3f(), pt = new Vector3f(), s0 = new Vector3f(1f, 1f, 1f), st = new Vector3f(1f, 1f, 1f);
+            Quaternion q0 = new Quaternion(), qt = new Quaternion();
+            kfs[0].get(p0, q0, s0);
+            float span = k1.time - k0.time, frac = span > 1e-6f ? Math.max(0f, Math.min(1f, (animT - k0.time) / span)) : 0f;
+            Keyframe.lerp(k0, k1, frac, pt, qt, st);
+            double[] r0 = read(HelperFunctions.CreateFromQuaternionPositionScale(p0, q0, s0, new Matrix4f()), new double[16]);
+            double[] rt = read(HelperFunctions.CreateFromQuaternionPositionScale(pt, qt, st, new Matrix4f()), new double[16]);
+            double[] w0 = par >= 0 && par < curModel.length ? mulNew(curModel[par], r0) : r0;
+            double[] wt = par >= 0 && par < curModel.length ? mulNew(curModel[par], rt) : rt;
+            double[] bR = normalize(new double[] {w0[1], w0[5], w0[9]}), bC = normalize(new double[] {wt[1], wt[5], wt[9]});
+            dpSum += Math.min(1.0, w) * (Math.asin(Math.max(-1.0, Math.min(1.0, bC[1]))) - Math.asin(Math.max(-1.0, Math.min(1.0, bR[1]))));
+        }
+        double dp = Math.max(-0.35, Math.min(0.65, dpSum));
+        double[] bOr = Math.abs(dp) > 1e-6 ? normalize(new double[] {pOr[1], pOr[5], pOr[9]}) : null;
+        double[] axis = bOr == null ? null : cross(bOr, new double[] {0, 1, 0});
+        if (axis == null || !(norm(axis) >= 1e-6)) return null;
+        double[] delta = mulNew(inverse(pOr), mulNew(rigid(normalize(axis), dp, pos(pOr)), pOr));
+        return ArmNatural.finite(delta) ? delta : null;
+    }
+
+    /** M4-prone-ray (v3): vertical 3P CrosshairAim floor pitch with zero idle offset and 4.5 cm floor clearance. */
+    static double[] orientFrontFloor3p(IsoGameCharacter c, AnimationPlayer ap, double[] pBase) {
+        if (pBase == null || !ArmNatural.finite(pBase)
+                || !(c instanceof IsoPlayer pl) || pl != IsoPlayer.players[0]
+                || !pl.isLocalPlayer() || pl.isDead() || pl.getVehicle() != null || !pl.isAiming() || pl.isMoving()
+                || !c.getVariableBoolean("TWHIFloor") || !"prone".equals(c.getVariableString("HIPose"))
+                || !AnimOptOut.yielded(c) || AnimOptOut.view() != 2
+                || !ViewpointBridge.ready() || ViewpointBridge.state() != 2 || OldPointCompat.overhead()) return null;
+        String hiDown = c.getVariableString("HIDown"), pa = c.getVariableString("PerformingAction"), lm = c.getVariableString("LeftHandMask");
+        if ((hiDown != null && !hiDown.isEmpty()) || (pa != null && !pa.isEmpty()) || (lm != null && !lm.isEmpty())) return null;
+        Request gr = requests.get(c);
+        if (gr == null || gr.acting || mags.containsKey(c) || pl.getPrimaryHandItem() != gr.item) return null;
+        double[] aim = new double[10];
+        if (!ViewpointBridge.crosshairAim(aim) || !Double.isFinite(aim[3]) || !Double.isFinite(aim[4]) || !Double.isFinite(aim[5])) return null;
+        double px = aim[7], py = aim[8], pz = aim[9];
+        boolean picked = Double.isFinite(px) && Double.isFinite(py) && Double.isFinite(pz);
+        if (!picked) {
+            if (!Double.isFinite(aim[0]) || !Double.isFinite(aim[1]) || !Double.isFinite(aim[2])
+                    || !Double.isFinite(aim[6]) || !(aim[6] > 0)) return null;
+            px = aim[0] + aim[3] * aim[6];
+            py = aim[1] + aim[4] * aim[6];
+            pz = (aim[2] + aim[5] * aim[6]) / ViewpointBridge.LEVEL;
+        }
+        float cx = c.getX(), cy = c.getY(), cz = c.getZ(), ang = ap.getRenderedAngle();
+        if (!Double.isFinite(px) || !Double.isFinite(py) || !Double.isFinite(pz)
+                || !Float.isFinite(cx) || !Float.isFinite(cy) || !Float.isFinite(cz) || !Float.isFinite(ang)) return null;
+        Vector3 orgW = new Vector3((float) pBase[3], (float) pBase[7], (float) pBase[11]);
+        Model.vectorToWorldCoords(cx, cy, cz, ang, orgW);
+        double[] b0 = normalize(new double[] {pBase[1], pBase[5], pBase[9]});
+        Vector3 boreW = new Vector3((float) b0[0], 0f, (float) b0[2]);
+        Model.vectorToWorldCoords(0f, 0f, 0f, ang, boreW);
+        double bh = Math.hypot(boreW.x, boreW.y);
+        if (!Float.isFinite(orgW.x) || !Float.isFinite(orgW.y) || !Float.isFinite(orgW.z) || !(bh >= 1e-6)) return null;
+        double cell = TarkovBallistics.METRES_PER_CELL, dxM = (px - orgW.x) * cell, dyM = (py - orgW.y) * cell;
+        double muzGuardM = gr.hg != null ? 0.24 : 0.62, bx = boreW.x / bh, by = boreW.y / bh;
+        double fwdAlongBoreM = dxM * bx + dyM * by, horizM = Math.hypot(dxM, dyM);
+        if (!(fwdAlongBoreM > muzGuardM + 0.08) || !(horizM > muzGuardM + 0.08)) return null;
+        double upM = (pz - orgW.z) * TarkovBallistics.METRES_PER_LEVEL;
+        if (picked && zombie.core.SpriteRenderer.instance != null && ViewpointBridge.field("viewpoint.FP.frames") != null) {
+            try {
+                Object relief = ViewpointBridge.reliefOf(ViewpointBridge.frameNow());
+                if (relief != null) {
+                    double lift = (ViewpointBridge.lift(relief, px, py) - ViewpointBridge.lift(relief, orgW.x, orgW.y)) * cell;
+                    if (Double.isFinite(lift)) upM += lift;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (!((dxM - muzGuardM * bx) * aim[3] + upM * aim[5] + (dyM - muzGuardM * by) * aim[4] > 0)) return null;
+        double wantPitch = Math.atan2(upM, horizM), clearBarrel = (gr.hg != null ? 24 : 85) * CM;
+        double minBoreY = Math.max(-0.98, Math.min(0.06, (4.5 * CM - Math.max(5.5 * CM, pBase[7])) / clearBarrel));
+        double targetBoreY = Math.max(minBoreY, Math.min(0.85, Math.sin(Math.max(-1.3, Math.min(1.3, wantPitch)))));
+        double dp = Math.asin(targetBoreY) - Math.asin(Math.max(-1.0, Math.min(1.0, b0[1])));
+        double[] axis = cross(b0, new double[] {0, 1, 0});
+        if (Math.abs(dp) <= 1e-7 || !(norm(axis) >= 1e-6)) {
+            return new double[] {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+        }
+        double[] delta = mulNew(inverse(pBase), mulNew(rigid(normalize(axis), dp, pos(pBase)), pBase));
+        return ArmNatural.finite(delta) ? delta : null;
+    }
+
     static void seatYieldedModel(AnimationPlayer ap) {
         SupinePost sp = supinePost.remove(ap);
         if (!frontPost.isEmpty()) {
@@ -2989,8 +3484,11 @@ public final class GripIK {
             if (s == null || sp.rh >= s.n || sp.prop >= s.n || sp.rc >= s.n || sp.rua >= s.n || sp.rfa >= s.n) {
                 return;
             }
+            double[] kick = c == null || AnimOptOut.view() != 2 ? null : FpRecoil.tpKick(c, FpRecoil.worldFrame());
+            boolean activeKick = activeRecoilKick(kick);
+            boolean floorAim3p = sp.rua < 0 && c != null && AnimOptOut.view() == 2;
             double[] curRh = read(ap.getModelTransformAt(sp.rh), new double[16]);
-            if (dist(pos(curRh), pos(sp.Hn)) <= 1e-4) {
+            if (!activeKick && !floorAim3p && dist(pos(curRh), pos(sp.Hn)) <= 1e-4) {
                 return;
             }
             double[][] curModel = new double[s.n][];
@@ -2999,18 +3497,125 @@ public final class GripIK {
             }
             double[][] next = new double[s.n][];
             boolean[] driver = new boolean[s.n];
-            if (sp.rua < 0) { // W11 inertiatp: face down / all fours - the weapon follows the turned hand
-                next[sp.prop] = mulNew(curRh, mulNew(inverse(sp.Hn), sp.Pn));
-                driver[sp.prop] = true;
+            double[] pRaw = sp.rua < 0 ? mulNew(curRh, mulNew(inverse(sp.Hn), sp.Pn)) : null;
+            double[] orientKick = floorAim3p ? orientFrontFloor3p(c, ap, pRaw) : null;
+            if (!activeKick) {
+                if (sp.rua < 0) { // Face down / all fours - the weapon follows the turned hand
+                    if (orientKick == null) {
+                        writeFrontFloorRaw(ap, s, curModel, next, driver, sp, curRh, pRaw);
+                        return;
+                    }
+                } else {
+                    next[sp.rc] = sp.RC;
+                    next[sp.rua] = sp.UAn;
+                    next[sp.rfa] = sp.FAn;
+                    next[sp.rh] = sp.Hn;
+                    next[sp.prop] = sp.Pn;
+                    driver[sp.rc] = driver[sp.rua] = driver[sp.rfa] = driver[sp.rh] = driver[sp.prop] = true;
+                    FpPose.write(ap, s, curModel, next, driver);
+                    return;
+                }
+            }
+            // Active Viewpoint third-person recoil on Hardship floor - kick the weapon by tpKick and solve
+            // the shooting right arm plus the support left arm only when it truly holds the weapon (keeping torso,
+            // clavicles, legs, and independent offhand/onehand holds untouched).
+            if (sp.rua < 0) {
+                if (s.rua < 0 || s.rfa < 0 || s.rua >= s.n || s.rfa >= s.n) {
+                    writeFrontFloorRaw(ap, s, curModel, next, driver, sp, curRh, pRaw);
+                    return;
+                }
+                double[] pBase = pRaw;
+                double[] relRh = mulNew(inverse(pBase), curRh);
+                boolean leftHolds = leftHoldsWeaponFloor(c, s, curModel, curRh, pBase, sp.blendLhY);
+                double[] curLh = leftHolds ? curModel[s.lh] : null;
+                double[] relLh = leftHolds ? mulNew(inverse(pBase), curLh) : null;
+                double[] shR = pos(curModel[s.rua]);
+                double l1R = dist(pos(curModel[s.rfa]), shR), l2R = dist(pos(curRh), pos(curModel[s.rfa]));
+                double rMinR = Math.abs(l1R - l2R) + 0.02 * CM, rMaxR = l1R + l2R - 0.02 * CM;
+                double[] shL = leftHolds ? pos(curModel[s.ua]) : null;
+                double l1L = leftHolds ? dist(pos(curModel[s.fa]), shL) : 0;
+                double l2L = leftHolds ? dist(pos(curLh), pos(curModel[s.fa])) : 0;
+                double rMinL = Math.abs(l1L - l2L) + 0.02 * CM, rMaxL = l1L + l2L - 0.02 * CM;
+                double[] pOriented = orientKick == null ? pBase
+                        : fitFloorKick(pBase, orientKick, relRh, shR, rMinR, rMaxR, leftHolds, relLh, shL, rMinL, rMaxL);
+                double[] recoilKick = kick != null ? (activeKick || orientKick != null ? kick : null)
+                        : (orientKick != null ? clipAttackFloorKick(ap, sd, curModel, pOriented, sp.prop) : null);
+                double[] pKicked = recoilKick != null && ArmNatural.finite(recoilKick)
+                        ? fitFloorKick(pOriented, recoilKick, relRh, shR, rMinR, rMaxR, leftHolds, relLh, shL, rMinL, rMaxL)
+                        : pOriented;
+                double[] goalR = mulNew(pKicked, relRh);
+                double[] rUA = new double[16], rFA = new double[16], rH = new double[16];
+                solveArm(curModel[s.rua], curModel[s.rfa], curRh, goalR, rUA, rFA, rH);
+                boolean clampedR = limitWrist(rFA, rH);
+                ArmNatural.Bind[] binds = ArmNatural.binds(sd, s);
+                if (binds != null && binds[1] != null) {
+                    double[] uNat = rUA.clone(), fNat = rFA.clone();
+                    double[] poleR = carriedSwivel(shR, pos(curModel[s.rfa]), pos(curRh), pos(rH));
+                    if (ArmNatural.solve(uNat, fNat, rH, binds[1], new ArmNatural.State(), 1, false, 0, poleR != null, poleR)) {
+                        rUA = uNat;
+                        rFA = fNat;
+                    }
+                }
+                if (clampedR) {
+                    double[] pClamped = mulNew(rH, inverse(relRh));
+                    if (!leftHolds || dist(pos(mulNew(pClamped, relLh)), shL) <= rMaxL + 1e-6) {
+                        pKicked = pClamped;
+                    }
+                }
+                if (!ArmNatural.finite(pKicked) || !ArmNatural.finite(rUA) || !ArmNatural.finite(rFA) || !ArmNatural.finite(rH)) {
+                    writeFrontFloorRaw(ap, s, curModel, next, driver, sp, curRh, pRaw);
+                    return;
+                }
+                if (leftHolds) {
+                    double[] goalL = mulNew(pKicked, relLh);
+                    double[] lUA = new double[16], lFA = new double[16], lH = new double[16];
+                    solveArm(curModel[s.ua], curModel[s.fa], curLh, goalL, lUA, lFA, lH);
+                    limitWrist(lFA, lH);
+                    if (binds != null && binds[0] != null) {
+                        double[] uNat = lUA.clone(), fNat = lFA.clone();
+                        double[] poleL = carriedSwivel(shL, pos(curModel[s.fa]), pos(curLh), pos(lH));
+                        if (ArmNatural.solve(uNat, fNat, lH, binds[0], new ArmNatural.State(), 0, false, 0, poleL != null, poleL)) {
+                            lUA = uNat;
+                            lFA = fNat;
+                        }
+                    }
+                    if (!ArmNatural.finite(lUA) || !ArmNatural.finite(lFA) || !ArmNatural.finite(lH)) {
+                        writeFrontFloorRaw(ap, s, curModel, next, driver, sp, curRh, pRaw);
+                        return;
+                    }
+                    next[s.ua] = lUA;
+                    next[s.fa] = lFA;
+                    next[s.lh] = lH;
+                    driver[s.ua] = driver[s.fa] = driver[s.lh] = true;
+                }
+                next[s.rua] = rUA;
+                next[s.rfa] = rFA;
+                next[s.rh] = rH;
+                next[sp.prop] = pKicked;
+                driver[s.rua] = driver[s.rfa] = driver[s.rh] = driver[sp.prop] = true;
                 FpPose.write(ap, s, curModel, next, driver);
                 frontPost.put(ap, new double[][] {sp.Hn, sp.Pn});
                 return;
             }
+            double[] relRh = mulNew(inverse(sp.Pn), sp.Hn);
+            double[] shR = pos(sp.UAn);
+            double l1R = dist(pos(sp.FAn), shR), l2R = dist(pos(sp.Hn), pos(sp.FAn));
+            double[] pKicked = fitFloorKick(sp.Pn, kick, relRh, shR, Math.abs(l1R - l2R) + 0.02 * CM, l1R + l2R - 0.02 * CM,
+                    false, null, null, 0, 0);
+            double[] goalR = mulNew(pKicked, relRh);
+            double[] rUA = new double[16], rFA = new double[16], rH = new double[16];
+            solveArm(sp.UAn, sp.FAn, sp.Hn, goalR, rUA, rFA, rH);
+            if (limitWrist(rFA, rH)) {
+                pKicked = mulNew(rH, inverse(relRh));
+            }
+            if (!ArmNatural.finite(pKicked) || !ArmNatural.finite(rUA) || !ArmNatural.finite(rFA) || !ArmNatural.finite(rH)) {
+                return;
+            }
             next[sp.rc] = sp.RC;
-            next[sp.rua] = sp.UAn;
-            next[sp.rfa] = sp.FAn;
-            next[sp.rh] = sp.Hn;
-            next[sp.prop] = sp.Pn;
+            next[sp.rua] = rUA;
+            next[sp.rfa] = rFA;
+            next[sp.rh] = rH;
+            next[sp.prop] = pKicked;
             driver[sp.rc] = driver[sp.rua] = driver[sp.rfa] = driver[sp.rh] = driver[sp.prop] = true;
             FpPose.write(ap, s, curModel, next, driver);
         } catch (Throwable e) {
@@ -3019,7 +3624,7 @@ public final class GripIK {
     }
 
     /**
-     * QA (FB2-D): one line per animation update of the local player's support hand through every
+     * QA: one line per animation update of the local player's support hand through every
      * layer - the GripIK goal and output on the weapon, the hand on the weapon after Viewpoint's arm
      * pitch (entry of this exit chain) and after the first-person layer (final), the measured arm
      * chain, wrist twist against the bind pose and the layers' states. Drained by Lua (drainFrames).
@@ -3072,7 +3677,7 @@ public final class GripIK {
             if (prop >= 0 && lh >= 0) {
                 entries.put(c, pos(mulNew(inverse(read(ap.getModelTransformAt(prop), new double[16])), read(ap.getModelTransformAt(lh), new double[16]))));
                 int ch = index(sd, "Bip01_Spine1");
-                if (ch >= 0) { // FB7: the support wrist and the weapon on the chest after GripIK, before this exit chain
+                if (ch >= 0) { // The support wrist and the weapon on the chest after GripIK, before this exit chain
                     double[] ic = inverse(read(ap.getModelTransformAt(ch), new double[16])), w = pos(mulNew(ic, read(ap.getModelTransformAt(lh), new double[16])));
                     double[] pp = framePose(ic, read(ap.getModelTransformAt(prop), new double[16]));
                     mids.put(c, new double[] {w[0], w[1], w[2], pp[0], pp[1], pp[2], pp[3], pp[4], pp[5], pp[6], pp[7], pp[8]});
@@ -3083,7 +3688,7 @@ public final class GripIK {
         }
     }
 
-    /** QA (FB7): a bone on the chest (ic: the chest's inverse) - position, its y (bore) and z axes. */
+    /** QA: a bone on the chest (ic: the chest's inverse) - position, its y (bore) and z axes. */
     static double[] framePose(double[] ic, double[] M) {
         double[] r = mulNew(ic, M);
         return new double[] {r[3], r[7], r[11], r[1], r[5], r[9], r[2], r[6], r[10]};
@@ -3141,7 +3746,7 @@ public final class GripIK {
             }
             double[] cl = clips.remove(c), inChestElbow = pos(mulNew(inverse(CH), FA));
             f.format(" elbow=%.2f,%.2f,%.2f", inChestElbow[0] / CM, inChestElbow[1] / CM, inChestElbow[2] / CM);
-            if (cl != null) { // FB7: this frame's clip wrist, elbow and weapon on the chest (apply)
+            if (cl != null) { // This frame's clip wrist, elbow and weapon on the chest (apply)
                 f.format(" clipChest=%.2f,%.2f,%.2f clipElbow=%.2f,%.2f,%.2f", cl[0] / CM, cl[1] / CM, cl[2] / CM, cl[3] / CM, cl[4] / CM, cl[5] / CM);
                 f.format(" clipProp=%.2f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", cl[6] / CM, cl[7] / CM, cl[8] / CM, cl[9], cl[10], cl[11], cl[12], cl[13], cl[14]);
             }
@@ -3171,7 +3776,7 @@ public final class GripIK {
                 }
                 f.format(" fingerDeg=%.1f,%.1f", a[0], a[1]);
             }
-            if (rq != null && rq.wrap != null && f0 >= 0 && f1 >= 0) { // FB2-E: the skin proxy on the handguard section, and the pose for offline skin
+            if (rq != null && rq.wrap != null && f0 >= 0 && f1 >= 0) { // The skin proxy on the handguard section, and the pose for offline skin
                 double[] F0 = read(ap.getModelTransformAt(f0), new double[16]), F1 = read(ap.getModelTransformAt(f1), new double[16]);
                 f.format(" wrapTipCm=%s", wrapReport(rq.wrap, rq.hold != null ? mulNew(P, rq.hold.frame) : P, F0, F1));
                 double[] hp = mulNew(inverse(P), H), w0 = unitRotation(mulNew(inverse(H), F0)), w1 = unitRotation(mulNew(inverse(H), F1));
@@ -3212,19 +3817,19 @@ public final class GripIK {
                     }
                 }
             }
-            if (rq != null && rq.holdLast != null && rq.holdPrev != null) { // FB2-N: the chosen hold
+            if (rq != null && rq.holdLast != null && rq.holdPrev != null) { // The chosen hold
                 double[] e = rq.holdLast, hp = rq.holdPrev;
                 f.format(" hold=%d,%.2f,%.0f,%.0f om=%.0f ext=%.0f dev=%.0f depthCm=%.2f holdTw=%.0f holdCost=%.2f", rq.hold.kind, hp[0] / CM, hp[1], hp[2],
                         e[0], e[1], e[2], e[3] / CM, e[4], hp[3]);
             }
-            if (rq != null && rq.obstacle != null && Double.isFinite(rq.obLast)) { // FB8: the arm in the belt box (> 0 inside)
+            if (rq != null && rq.obstacle != null && Double.isFinite(rq.obLast)) { // The arm in the belt box (> 0 inside)
                 f.format(" obCm=%.2f", rq.obLast / CM);
             }
             if (fr != null) {
                 f.format(" fp={mode=%s fpW=%.3f ads=%.3f handMiss=%.3f srcMiss=%.3f srcAdj=%.3f bodyPitch=%.1f bodyTurn=%.1f elbowTurnL=%.1f fit=%.2f",
                         fr.mode.replace(' ', '_'), fr.fpW, fr.ads, fr.handMiss, fr.sourceContactMiss, fr.sourceContactAdjust, Math.toDegrees(fr.bodyPitch),
                         Math.toDegrees(fr.bodyTurn), Math.toDegrees(fr.elbowTurn[0]), fr.fingerFit[0]);
-                if (fr.supportEye != null && fr.elbowsEye != null) { // FB7 item 2: the support wrist and elbow as the camera sees them (cm)
+                if (fr.supportEye != null && fr.elbowsEye != null) { // The support wrist and elbow as the camera sees them (cm)
                     f.format(" sEye=%.2f,%.2f,%.2f eEye=%.2f,%.2f,%.2f", fr.supportEye[0] / CM, fr.supportEye[1] / CM, fr.supportEye[2] / CM,
                             fr.elbowsEye[0] / CM, fr.elbowsEye[1] / CM, fr.elbowsEye[2] / CM);
                 }
@@ -3249,7 +3854,7 @@ public final class GripIK {
     }
 
     /**
-     * W10 torchpistol (item 29): right-wrist grip anchor (Prop1^-1 * R_Hand translation, model units) and hand-to-Prop1
+     * Right-wrist grip anchor (Prop1^-1 * R_Hand translation, model units) and hand-to-Prop1
      * rotation (R_Hand^-1 * Prop1, row-major 3x3) of the handgun reference clip TW_HGCarry_G006_OwnHG_Held_IdleAimHandgun
      * (male and female; tools/grip_targets.py HANDGUN_REF). One-handed handgun poses with a secondary item in the other
      * hand seat own_R = ref_R - dR (+ gripR * hgShift[1]) directly onto Bip01_R_Hand (or mirrored onto Bip01_L_Hand when
@@ -3296,15 +3901,15 @@ public final class GripIK {
     }
 
     /**
-     * W12 (user report 30.10.2026, "pistols float outside the hand in third person"; the MP-153 "hanging along the body with
+     * (the MP-153 "hanging along the body with
      * the wrong hands"): after this pass Viewpoint's third person turns the whole Bip01_Neck subtree - clavicles, arms, hands -
      * towards its look (Patch_SkeletonPosed: HeadLook, ArmsPitch), while Bip01_Prop1 (a child of Bip01) stays where this
      * pass put it. With the camera beside or in front of the body the hands left the weapon (QA w12pose3p, GLOCK17 low
      * ready, body 90 degrees across the camera: right hand 3.2 cm and support hand 9.3 cm further from the weapon than in
      * the isometric view). The weapon follows the turned right hand by the relation this pass set:
-     * P = H_now * (H_set^-1 * P_set) - the support hand turned with it, the FB2-D reseat (check) settles what is left.
-     * The one-handed carry with a light in the other hand had this already (oneHandExpected, W10), face down under
-     * Hardship: Inertia too (seatYieldedModel, W11). No drift (the isometric view: H_now = H_set), the local first person
+     * P = H_now * (H_set^-1 * P_set) - the support hand turned with it, the reseat (check) settles what is left.
+     * The one-handed carry with a light in the other hand had this already, face down under
+     * Hardship: Inertia too. No drift (the isometric view: H_now = H_set), the local first person
      * and the first-person layer leave it untouched; every weapon and grip class takes the same rule.
      */
     static final ConcurrentHashMap<AnimationPlayer, double[][]> handPost = new ConcurrentHashMap<>();
@@ -3361,6 +3966,10 @@ public final class GripIK {
         try {
             if (prop2Only) {
                 IsoGameCharacter c = ap.getIsoGameCharacter();
+                MountWeightHook mwh = mountWeightHook;
+                if (c != null && mwh != null && mwh.activeWeight(c) > 1e-4) {
+                    return;
+                }
                 FpPose.Request fr = c == null ? null : FpPose.requests.get(c);
                 if (fr != null && fr.mode.startsWith("fp")) {
                     return;
@@ -3447,8 +4056,9 @@ public final class GripIK {
                 && !sec.getScriptItem().secondaryAnimMask.isEmpty()) {
             mask = sec.getScriptItem().secondaryAnimMask;
         }
-        if (mask == null || mask.isEmpty()) {
-            return;
+        boolean fallback = mask == null || mask.isEmpty();
+        if (fallback) {
+            mask = "holdingbagleft";
         }
         boolean ownAct = ownTrackActive || c.getVariableBoolean("isLoading") || c.getVariableBoolean("isRacking")
                 || c.getVariableBoolean("isUnloading") || c.getVariableBoolean("TWMagCheck")
@@ -3458,8 +4068,15 @@ public final class GripIK {
             if (cur != null && !cur.isEmpty()) {
                 c.clearVariable(var);
             }
-        } else if (!mask.equals(cur)) {
-            c.setVariable(var, mask);
+        } else {
+            if (!mask.equals(cur)) {
+                c.setVariable(var, mask);
+            }
+            if (fallback) {
+                offhandMasks.put(c, var);
+            } else {
+                offhandMasks.remove(c);
+            }
         }
     }
 
@@ -3481,7 +4098,7 @@ public final class GripIK {
         };
     }
 
-    /** Blend weight of the round-load clips (TWRound_*) playing, at most 1 (bug wave 324, item 1); 0 on any failure. */
+    /** Blend weight of the round-load clips (TWRound_*) playing, at most 1; 0 on any failure. */
     static double roundWeight(AnimationPlayer ap) {
         try {
             AnimationMultiTrack mt = ap == null ? null : ap.getMultiTrack();
@@ -3593,7 +4210,7 @@ public final class GripIK {
     static void apply(AnimationPlayer ap) {
         // Every AnimationPlayer passes here (every zombie, every frame) while any request exists: without a request
         // of its character and without QA tracing it returns before the two variable lookups and the clock
-        // (performance pass 23.10.2026; the same result, as both branches below only return).
+        // (the same result, as both branches below only return).
         if (ap.parentPlayer != null) {
             return; // attached models copy the character's already transferred bones
         }
@@ -3601,8 +4218,13 @@ public final class GripIK {
             oneHandExpected.remove(ap);
         }
         IsoGameCharacter c = ap.getIsoGameCharacter();
+        MountWeightHook mwh = mountWeightHook;
+        boolean mounted = c != null && mwh != null && mwh.activeWeight(c) > 1e-4;
         Request r = c == null ? null : requests.get(c);
-        if (r == null && !tracing && !PerfLegacy.on) {
+        if (r == null && !mounted && !tracing && !PerfLegacy.on) {
+            if (c != null && !offhandMasks.isEmpty()) {
+                clearOffhandMask(c);
+            }
             return;
         }
         long t0 = System.nanoTime();
@@ -3615,6 +4237,9 @@ public final class GripIK {
                 return;
             }
             if (r == null) {
+                if (c != null && !offhandMasks.isEmpty()) {
+                    clearOffhandMask(c);
+                }
                 untraced(c, 1);
                 return;
             }
@@ -3630,6 +4255,9 @@ public final class GripIK {
             zombie.inventory.InventoryItem secItem = c.getSecondaryHandItem();
             boolean secondaryPassive = !primaryMatch && secItem == r.item && r.hg != null;
             if (!primaryMatch && !secondaryPassive) {
+                if (!offhandMasks.isEmpty()) {
+                    clearOffhandMask(c);
+                }
                 rejItem++;
                 untraced(c, 3);
                 return;
@@ -3638,6 +4266,8 @@ public final class GripIK {
             double offhandActW = offhandPrimary ? smooth(ownActionTrackWeight(ap)) : 1;
             if (offhandPrimary) {
                 syncOffhandMask(c, secItem, offhandActW > 1e-4);
+            } else if (!offhandMasks.isEmpty()) {
+                clearOffhandMask(c);
             }
             SkinningData sd = ap.getSkinningData();
             AnimatorsBoneTransform[] bt = ap.boneTransforms;
@@ -3667,7 +4297,16 @@ public final class GripIK {
                     mul(model[p], local, model[i]);
                 }
             }
-            if (frameLog) { // QA (FB7): the clip's support wrist, elbow and weapon on the chest, before every layer
+            if (offhandPrimary) {
+                int neckIdx = index(sd, "Bip01_Neck"), p2Idx = index(sd, "Bip01_Prop2");
+                if (neckIdx >= 0 && neckIdx < n) {
+                    double[] relP2 = p2Idx >= 0 && p2Idx < n ? mulNew(inverse(model[lh]), model[p2Idx]) : null;
+                    passiveLeftBlends.put(ap, new PassiveLeftBlend(c, secItem, t0, FpRecoil.worldFrame(),
+                            model[neckIdx].clone(), model[lc].clone(), model[ua].clone(), model[fa].clone(), model[lh].clone(),
+                            model[rc].clone(), model[rua].clone(), model[rfa].clone(), model[rh].clone(), relP2));
+                }
+            }
+            if (frameLog) { // QA: the clip's support wrist, elbow and weapon on the chest, before every layer
                 int ch = index(sd, "Bip01_Spine1");
                 if (ch >= 0) {
                     double[] ic = inverse(model[ch]), w = pos(mulNew(ic, model[lh])), e = pos(mulNew(ic, model[fa])), pp = framePose(ic, model[prop]);
@@ -3781,12 +4420,81 @@ public final class GripIK {
                 }
                 return;
             }
+            boolean seatedPassive = isSeated(c) && !c.isAiming() && ownActionTrackWeight(ap) <= 1e-4
+                    && mags.get(c) == null && !c.getVariableBoolean("isLoading")
+                    && !c.getVariableBoolean("isRacking") && !c.getVariableBoolean("isUnloading")
+                    && !c.getVariableBoolean("TWMagCheck") && !c.getVariableBoolean("TWMagDrop");
+            if (r.source != null && r.source.len() == 0 && !seatedPassive) {
+                untraced(c, 5);
+                return;
+            }
+            if (seatedPassive) {
+                double[] hrUnit0 = unitRotation(HR0), p0Unit0 = unitRotation(P0);
+                double boreRhX = hrUnit0[0] * p0Unit0[1] + hrUnit0[3] * p0Unit0[4] + hrUnit0[6] * p0Unit0[7];
+                boolean groundPush = c.isSitOnGround()
+                        && (!c.getVariableBoolean("SitGroundStarted")
+                                || "getup".equalsIgnoreCase(c.getCurrentActionContextStateName())
+                                || c.getVariableBoolean("forceGetUp")
+                                || c.getVariableBoolean("IsPerformingAnAction")
+                                || !c.getVariableString("PerformingAction").isEmpty());
+                if (r.hg != null || r.right == null || boreRhX <= 0.25 || groundPush) {
+                    double[] Pn;
+                    if (r.hg != null) {
+                        double gripR = handgunRight(c, r, t0);
+                        double[] refR = c.isFemale() ? HANDGUN_REF_R_F : HANDGUN_REF_R_M;
+                        double[] refHrP1 = c.isFemale() ? HANDGUN_REF_HR_P1_F : HANDGUN_REF_HR_P1_M;
+                        double[] anchorR = sub(refR, new double[] {q[0], q[1], q[2]});
+                        if (handgunGrip && r.hgShift != null && gripR > 1e-4) {
+                            anchorR = add(anchorR, scale(r.hgShift[1], gripR));
+                        }
+                        Pn = seatOneHandProp1(P0, HR0, refHrP1, anchorR);
+                        if (fingerFit && handgunGrip) {
+                            FpPose.Request fpr = FpPose.requests.get(c);
+                            boolean fpRight = fpr != null && fpr.fpW > 0.999 && fpr.fingerFit[1] > 0.999;
+                            r.hgW[0] = 0;
+                            r.hgW[1] = fpRight ? 0 : gripR;
+                            handgunFingers(sd, bt, -1, rh, r.hg, r.hgW, tmp);
+                        } else {
+                            r.hgW[0] = r.hgW[1] = 0;
+                        }
+                    } else {
+                        double[] anchorR = r.right != null ? r.right : SUPINE_RSHG2_POS;
+                        if (boreRhX <= 0.25) {
+                            Pn = seatOneHandProp1(P0, HR0, transpose3(SUPINE_RIFLE_ROT[c.isFemale() ? 1 : 0]), anchorR);
+                        } else {
+                            Pn = P0.clone();
+                            setPos(Pn, sub(pos(HR0), rot(P0, anchorR)));
+                        }
+                    }
+                    double[] tmpL = new double[16];
+                    mul(inverse(model[parent(sd, prop)]), Pn, tmpL);
+                    bt[prop].set(write(tmpL, tmp));
+                    oneHandExpected.put(ap, new double[][] {makeOneHandRow(rh, prop, parent(sd, prop), 1.0, HR0, Pn)});
+                    r.turnW = 0;
+                    r.turnHold = null;
+                    r.held = null;
+                    expected.remove(ap);
+                    applied++;
+                    if (tracing) {
+                        double[] t = trace(c);
+                        t[T_FRAMES]++;
+                        t[T_W] = 0;
+                        t[T_HW] = 0;
+                        t[T_APPLIED] = 1;
+                        t[T_WHY] = 0;
+                    }
+                    return;
+                }
+                double[] P0Seated = P0.clone();
+                setPos(P0Seated, sub(pos(HR0), rot(P0, add(r.right, new double[] {q[0], q[1], q[2]}))));
+                P0 = P0Seated;
+            }
             // Left hand in the clip weapon's space: contact weight and transfer.
             double[] X = new double[16];
             mul(inverse(P0), HL, X);
             // Own high-ready carry: weight from the clip weapon (bore up, butt off the shoulder).
             double hw = 0;
-            if (q[32] > 0.5) {
+            if (!seatedPassive && q[32] > 0.5) {
                 double ws0 = 0;
                 if (q[18] > 0.5) {
                     ws0 = smooth((SHOULDER_FAR - dist(point(P0, q[22], q[23], q[24]), point(model[rc], q[25], q[26], q[27])))
@@ -3817,18 +4525,29 @@ public final class GripIK {
                 turned = true;
             }
             double liftRaise = 0;
-            if (lowLift && q[61] > 0.5) { // low ready on a front support: the weapon to the hand
-                double[] need = lowLift(model, q, P, HR, P0, ua, fa, lh);
+            if (!seatedPassive && lowLift && q[61] > 0.5) { // low ready on a front support: the weapon to the hand
+                boolean aimingForLift = aimTransitionOn && characterAiming(c, q, 0.0);
+                double[] need = aimingForLift ? new double[] {0, 0} : lowLift(model, q, P, HR, P0, ua, fa, lh);
                 double raise = need[0], pull = need[1];
                 if (r.liftAt != 0 && t0 - r.liftAt < HOLD_RESET_NS) {
-                    double a = 1 - Math.exp(-(t0 - r.liftAt) / 1e9 / LOW_LIFT_TAU_S);
-                    raise = r.liftRaise + (raise - r.liftRaise) * a;
-                    pull = r.liftPull + (pull - r.liftPull) * a;
+                    double dt = (t0 - r.liftAt) / 1e9;
+                    double liftTau = aimingForLift && raise < r.liftRaise
+                            ? Math.min(0.024, LOW_LIFT_TAU_S) : LOW_LIFT_TAU_S;
+                    // Preserve reach through a breathing cycle without easing down on every small recovery.
+                    boolean breathing = !aimingForLift && !mounted && !r.acting && !c.isPlayerMoving()
+                            && !c.isTurning90() && !c.isTurningAround() && "idle".equals(c.getCurrentActionContextStateName())
+                            && "low".equals(c.getVariableString("TWCarryMode")) && AnimOptOut.view() != 1;
+                    raise = easeLowLift(r.liftRaise, raise, dt, liftTau, breathing);
+                    pull = easeLowLift(r.liftPull, pull, dt, liftTau, breathing);
                 }
                 // Patrol keeps its authored down/across bore; lowBack and all other IK stay.
                 double liftWeight = 1 - Math.max(0, Math.min(1, q[62]));
                 raise *= liftWeight;
                 pull *= liftWeight;
+                if (aimingForLift && Math.abs(raise) < 3e-3 && Math.abs(pull) < 1e-4) {
+                    raise = 0;
+                    pull = 0;
+                }
                 r.liftRaise = raise;
                 r.liftPull = pull;
                 r.liftAt = t0;
@@ -3849,7 +4568,7 @@ public final class GripIK {
                     maxLowRaiseDeg = Math.max(maxLowRaiseDeg, Math.toDegrees(raise));
                 }
             }
-            // W10 item 2: Viewpoint's third person - Tarkov's recoil on the weapon; the right hand turns with it (FpRecoil.thirdPerson)
+            // Viewpoint's third person - Tarkov's recoil on the weapon; the right hand turns with it (FpRecoil.thirdPerson)
             double[] kick = FpRecoil.thirdPerson(ap, c, P, t0);
             if (kick != null) {
                 P = mulNew(kick, P);
@@ -3865,7 +4584,7 @@ public final class GripIK {
                 seat = sub(seat, rot(P, scale(r.hgShift[1], gripR)));
             }
             if (handgunGrip && r.hg != null && gripR > 1e-4) {
-                // W10 pistolgrip: held in the shooting hand, the weapon takes its place from the hand at the reference grip
+                // Held in the shooting hand, the weapon takes its place from the hand at the reference grip
                 // (HANDGUN_REF_R, the aim clip) instead of from the clip's Bip01_Prop1: a blend of two clips (the attack
                 // over the aim) interpolates the hand chain and the root-child prop apart and slid the hand 0.4 cm on the
                 // grip; every authored G006 clip keeps the hand within 0.22 cm of the reference, a single clip is unchanged
@@ -3874,7 +4593,7 @@ public final class GripIK {
             }
             // Butt: shouldered -> into the pocket; otherwise never further back than the reference stock.
             double s = 0, ws = 0;
-            if (q[18] > 0.5) {
+            if (!seatedPassive && q[18] > 0.5) {
                 double[] pocket = point(model[rc], q[25], q[26], q[27]);
                 double[] refButt = point(P, q[22], q[23], q[24]);
                 double[] newButt = add(point(P, q[19], q[20], q[21]), seat);
@@ -3919,7 +4638,7 @@ public final class GripIK {
                 double wr;
                 double[] shift;
                 if (mgR.length >= 18) {
-                    // FB4-A: the fire-mode gesture (no body clip; TW/WeaponInspect): the hand from where it holds to
+                    // The fire-mode gesture (no body clip; TW/WeaponInspect): the hand from where it holds to
                     // Tarkov's selector point (grab) on this weapon (own - reference selector, dR) by the gesture's weight
                     wr = Math.max(0, Math.min(1, mgR[17]));
                     shift = new double[] {wr * (mgR[7] + mgR[1] - mgR[4] + q[0] - XR[3]), wr * (mgR[8] + mgR[2] - mgR[5] + q[1] - XR[7]),
@@ -3960,7 +4679,58 @@ public final class GripIK {
             }
             // Left: rigid transfer of the reference hand from its hold to the weapon's support.
             double away = Math.sqrt(sq(X[3] - q[15]) + sq(X[7] - q[16]) + sq(X[11] - q[17]));
-            double actGoal = r.acting ? 1 : 0;
+            boolean act = !seatedPassive && r.acting;
+            if (r.equipWindowUntil != 0 && (t0 > r.equipWindowUntil || c.isAiming() || mags.get(c) != null)) {
+                r.equipWindowUntil = 0;
+                r.equipInterrupted = false;
+            }
+            if (equipSnapOn && !act && (r.equipPending || (r.equipInterrupted && r.equipWindowUntil != 0))) {
+                boolean firstEquip = r.equipPending;
+                r.equipPending = false;
+                r.equipInterrupted = false;
+                r.actW = 0;
+                r.lockAt = 0;
+                r.held = null;
+                r.heldAt = 0;
+                r.holdPrev = null;
+                r.holdT = null;
+                r.holdShown = null;
+                r.holdFrom = null;
+                r.holdPoleW = null;
+                r.holdPoleChest = null;
+                r.elbowTurn = 0;
+                r.elbowSide = 0;
+                r.elbowAt = 0;
+                r.relief = 0;
+                r.reliefAt = 0;
+                r.twistAt = 0;
+                carryPushState.remove(r);
+                ArmNatural.STATES.remove(c);
+                r.equipEnterAt = t0;
+                if (firstEquip) {
+                    r.equipWindowUntil = t0 + 800_000_000L;
+                }
+                r.equipStepS = 0;
+                r.equipStepAt = 0;
+                r.equipEnterFrames = 0;
+                r.equipSettledFitDone = false;
+                r.equipTransitionStarted = false;
+                r.equipStableFrames = 0;
+                r.equipPostSettleFrames = 0;
+                r.equipPoseStart = null;
+                r.equipPosePrev = null;
+            } else if (act && r.equipEnterAt != 0) {
+                r.equipEnterAt = 0;
+                r.equipStepS = 0;
+                r.equipStepAt = 0;
+                r.equipSettledFitDone = true;
+                r.equipPoseStart = null;
+                r.equipPosePrev = null;
+                if (r.equipWindowUntil != 0 && t0 <= r.equipWindowUntil && !c.isAiming() && mags.get(c) == null) {
+                    r.equipInterrupted = true;
+                }
+            }
+            double actGoal = act ? 1 : 0;
             r.actW = r.actWAt == 0 || t0 - r.actWAt > HOLD_RESET_NS ? actGoal
                     : r.actW + (actGoal - r.actW) * (1 - Math.exp(-(t0 - r.actWAt) / 1e9 / ACT_TAU_S));
             r.actWAt = t0;
@@ -3969,7 +4739,7 @@ public final class GripIK {
             }
             double wIdle = smooth((RELEASE_FAR - away) / (RELEASE_FAR - RELEASE_NEAR));
             double w = wIdle + (smooth((CONTACT_FAR - away) / (CONTACT_FAR - CONTACT_NEAR)) - wIdle) * r.actW;
-            // Bug wave 324, item 1: a round-load clip releases the support hand off its hold (ROUND_NEAR..ROUND_FAR).
+            // A round-load clip releases the support hand off its hold (ROUND_NEAR..ROUND_FAR).
             double rf = roundRelease && r.acting ? roundWeight(ap) * smooth((away - ROUND_NEAR) / (ROUND_FAR - ROUND_NEAR)) : 0;
             if (rf > 0) {
                 w *= 1 - rf;
@@ -3979,12 +4749,37 @@ public final class GripIK {
                 w *= offhandActW;
             }
             lastWeight = w;
+            if (seatedPassive && w <= 1e-4) {
+                mul(inverse(model[parent(sd, prop)]), Pn, tmpL);
+                bt[prop].set(write(tmpL, tmp));
+                oneHandExpected.put(ap, new double[][] {makeOneHandRow(rh, prop, parent(sd, prop), 1.0, rH, Pn)});
+                r.turnW = 0;
+                r.turnHold = null;
+                r.held = null;
+                expected.remove(ap);
+                applied++;
+                if (tracing) {
+                    double[] t = trace(c);
+                    t[T_FRAMES]++;
+                    t[T_W] = 0;
+                    t[T_HW] = 0;
+                    t[T_APPLIED] = 1;
+                    t[T_WHY] = 0;
+                }
+                return;
+            }
             double[] XL = X; // the reference hand, locked on its hold while near it
             if (q[50] > 0.5) {
                 double kIdle = smooth((LOCK_IDLE_FAR - away) / (LOCK_IDLE_FAR - LOCK_IDLE_NEAR));
-                double k = kIdle + (smooth((LOCK_FAR - away) / (LOCK_FAR - LOCK_NEAR)) - kIdle) * r.actW;
+                boolean hgAimLock = r.hg != null && !act && ownActionTrackWeight(ap) <= 1e-4 && characterAiming(c, q, 0.0);
+                double k = hgAimLock ? kIdle : kIdle + (smooth((LOCK_FAR - away) / (LOCK_FAR - LOCK_NEAR)) - kIdle) * r.actW;
                 if (r.lockAt != 0 && t0 - r.lockAt < HOLD_RESET_NS) {
-                    k = r.lock + (k - r.lock) * (1 - Math.exp(-(t0 - r.lockAt) / 1e9 / LOCK_TAU_S));
+                    boolean aimingForLock = aimTransitionOn && characterAiming(c, q, 0.0);
+                    double lockTau = aimingForLock ? Math.min(0.012, LOCK_TAU_S) : LOCK_TAU_S;
+                    k = r.lock + (k - r.lock) * (1 - Math.exp(-(t0 - r.lockAt) / 1e9 / lockTau));
+                    if (aimingForLock && Math.abs(k - 1.0) < 5e-3) {
+                        k = 1.0;
+                    }
                 }
                 r.lock = k;
                 r.lockAt = t0;
@@ -4017,7 +4812,7 @@ public final class GripIK {
                 highs++;
             }
             double lowBack = 0;
-            if (q[60] > 0) { // low ready, bare handguard: the support hand back along it as far as the reach needs
+            if (!seatedPassive && q[60] > 0) { // low ready, bare handguard: the support hand back along it as far as the reach needs
                 double[] b0 = normalize(new double[] {P0[1], P0[5], P0[9]});
                 double lw = smooth((-Math.asin(Math.max(-1, Math.min(1, b0[1]))) - LOW_FROM) / (LOW_TO - LOW_FROM));
                 if (lw > 0) {
@@ -4033,14 +4828,18 @@ public final class GripIK {
             }
             double clavMax = CLAVICLE_MAX + (CLAVICLE_MAX_AIM - CLAVICLE_MAX) * aimW;
             double[] PX = new double[16]; // a released hand (reload, equip) moves with this weapon
-            mul(Pn, X, PX);
-            if (rf > 0) { // released by a round-load clip: its place relative to this weapon's grip (no seat shift dR)
-                setPos(PX, sub(pos(PX), scale(seat, rf)));
+            if (seatedPassive) {
+                System.arraycopy(HL, 0, PX, 0, 16);
+            } else {
+                mul(Pn, X, PX);
+                if (rf > 0) { // released by a round-load clip: its place relative to this weapon's grip (no seat shift dR)
+                    setPos(PX, sub(pos(PX), scale(seat, rf)));
+                }
             }
             double[] LC = model[lc], UA = model[ua], FA = model[fa], H = HL;
             boolean clavicleMoved = false;
             double frameClavicle = 0, frameSlide = 0, frameReach = 0;
-            // FB7: a free arm (FREE_*): a pistol in both hands - no pole of the weapon, its high-ready hold or a grip hold
+            // A free arm (FREE_*): a pistol in both hands - no pole of the weapon, its high-ready hold or a grip hold
             boolean free = freeArm && r.hg != null && q[28] < 0.5 && q[32] < 0.5 && !(holdOn && r.hold != null && r.wrap != null);
             double clavSoft = free ? FREE_CLAVICLE_SOFT * w : 0;
             if (w > 0) {
@@ -4071,17 +4870,131 @@ public final class GripIK {
                     setPos(target, sub(tp, scale(bore, slide)));
                 }
             }
-            // FB2-N: the hold chosen on the grip surface together with the arm (holdFit); its swivel becomes the elbow pole
+            // The hold chosen on the grip surface together with the arm (holdFit); its swivel becomes the elbow pole
             int[] chain = {index(sd, "Bip01_Pelvis"), index(sd, "Bip01_Spine"), index(sd, "Bip01_Spine1"), index(sd, "Bip01_Neck")};
+            boolean aimingNow = characterAiming(c, q, aimW);
+            boolean freshAim = (r.heldAt != 0 && t0 - r.heldAt < ARM_RESET_NS)
+                    || (r.elbowAt != 0 && t0 - r.elbowAt < ARM_RESET_NS)
+                    || (r.reliefAt != 0 && t0 - r.reliefAt < ARM_RESET_NS);
+            if (freshAim) {
+                if (aimingNow && !r.wasAiming) {
+                    r.aimEnterAt = t0;
+                    r.aimEnterFrames = 0;
+                    r.aimSettledFitDone = false;
+                    r.aimRaiseStarted = false;
+                    r.aimStableFrames = 0;
+                    r.aimPostSettleFrames = 0;
+                    r.aimPoseStart = null;
+                    r.aimPosePrev = null;
+                    if (aimTransitionOn) {
+                        r.elbowSide = 0;
+                    }
+                } else if (!aimingNow) {
+                    r.aimEnterAt = 0;
+                    r.aimEnterFrames = 0;
+                    r.aimSettledFitDone = false;
+                    r.aimRaiseStarted = false;
+                    r.aimStableFrames = 0;
+                    r.aimPostSettleFrames = 0;
+                    r.aimPoseStart = null;
+                    r.aimPosePrev = null;
+                }
+            } else {
+                r.aimEnterAt = 0;
+                r.aimEnterFrames = 0;
+                r.aimSettledFitDone = false;
+                r.aimRaiseStarted = false;
+                r.aimStableFrames = 0;
+                r.aimPostSettleFrames = 0;
+                r.aimPoseStart = null;
+                r.aimPosePrev = null;
+            }
+            r.wasAiming = aimingNow;
+            boolean settleAimNow = false;
+            if (aimTransitionOn && aimingNow && r.aimEnterAt != 0) {
+                if (r.aimEnterFrames < 1000) {
+                    r.aimEnterFrames++;
+                }
+                if (!r.aimSettledFitDone) {
+                    double[] curAimSample = aimPoseSample(model, chain, Pn, UA, FA, H);
+                    if (r.aimPoseStart == null) {
+                        r.aimPoseStart = curAimSample;
+                        r.aimPosePrev = curAimSample;
+                    } else {
+                        if (!r.aimRaiseStarted && (aimSampleDeltaExceeds(curAimSample, r.aimPoseStart, 2.5, 6.0, 2.5)
+                                || (q[18] > 0.5 && aimW > 0.85))) {
+                            r.aimRaiseStarted = true;
+                        }
+                        boolean stepMoved = aimSampleDeltaExceeds(curAimSample, r.aimPosePrev, 0.12, 0.25, 0.12);
+                        r.aimPosePrev = curAimSample;
+                        long elapsedAimNs = t0 - r.aimEnterAt;
+                        boolean readyToSettle = r.aimRaiseStarted || (elapsedAimNs >= 450_000_000L && r.aimEnterFrames >= 12);
+                        r.aimStableFrames = !stepMoved && readyToSettle ? r.aimStableFrames + 1 : 0;
+                        if (r.aimStableFrames >= 2 || (elapsedAimNs >= 1_200_000_000L && r.aimEnterFrames >= 16)) {
+                            settleAimNow = true;
+                            r.aimSettledFitDone = true;
+                            r.aimPostSettleFrames = 0;
+                            r.elbowSide = 0;
+                        }
+                    }
+                } else if (r.aimPostSettleFrames < 16) {
+                    r.aimPostSettleFrames++;
+                }
+            }
+            boolean enteringAim = aimTransitionOn && aimingNow && r.aimEnterAt != 0
+                    && (!r.aimSettledFitDone || settleAimNow || r.aimPostSettleFrames <= 8);
+            boolean settleEquipNow = false;
+            if (equipSnapOn && !act && r.equipEnterAt != 0) {
+                if (r.equipStepAt != 0 && t0 > r.equipStepAt) {
+                    r.equipStepS += Math.min(0.04, (t0 - r.equipStepAt) / 1e9);
+                }
+                r.equipStepAt = t0;
+                if (r.equipEnterFrames < 1000) {
+                    r.equipEnterFrames++;
+                }
+                if (!r.equipSettledFitDone) {
+                    double[] curEquipSample = aimPoseSample(model, chain, Pn, UA, FA, H);
+                    if (r.equipPoseStart == null) {
+                        r.equipPoseStart = curEquipSample;
+                        r.equipPosePrev = curEquipSample;
+                    } else {
+                        if (!r.equipTransitionStarted && aimSampleDeltaExceeds(curEquipSample, r.equipPoseStart, 1.5, 4.0, 1.5)) {
+                            r.equipTransitionStarted = true;
+                        }
+                        boolean stepMoved = aimSampleDeltaExceeds(curEquipSample, r.equipPosePrev, 0.12, 0.25, 0.12);
+                        r.equipPosePrev = curEquipSample;
+                        long elapsedEquipNs = t0 - r.equipEnterAt;
+                        boolean readyToSettle = r.equipEnterFrames >= 2
+                                && (r.equipTransitionStarted || !stepMoved || elapsedEquipNs >= 180_000_000L);
+                        r.equipStableFrames = !stepMoved && readyToSettle ? r.equipStableFrames + 1 : 0;
+                        int reqStable = r.equipTransitionStarted ? 1 : 2;
+                        if (r.equipStableFrames >= reqStable || (elapsedEquipNs >= 295_000_000L && r.equipStepS >= 0.29 && r.equipEnterFrames >= 9)) {
+                            settleEquipNow = true;
+                            r.equipSettledFitDone = true;
+                            r.equipPostSettleFrames = 0;
+                            r.elbowSide = 0;
+                        }
+                    }
+                } else if (r.equipPostSettleFrames < 16) {
+                    r.equipPostSettleFrames++;
+                }
+            }
+            boolean enteringEquip = equipSnapOn && !act && r.equipEnterAt != 0
+                    && (!r.equipSettledFitDone || settleEquipNow || r.equipPostSettleFrames <= 8);
+            boolean fastPoseEntry = enteringAim || enteringEquip;
+            boolean fastHoldEntry = enteringAim || (enteringEquip && r.equipEnterFrames > 1 && (!r.equipSettledFitDone || settleEquipNow));
+            boolean settlePoseNow = settleAimNow || settleEquipNow;
+            boolean freshSolveAim = fastPoseEntry;
             double[] holdPoleDir = null;
             if (holdOn && r.hold != null && r.wrap != null && w > 0) {
-                holdPoleDir = holdStep(r, sd, bt, tmp, model, chain, c.isFemale(), lh, fa, Pn, UA, FA, H, target, q, t0, c.isPlayerMoving());
+                holdPoleDir = holdStep(r, sd, bt, tmp, model, chain, c.isFemale(), lh, fa, Pn, UA, FA, H, target, q, t0, c.isPlayerMoving(), fastHoldEntry, settlePoseNow);
             } else {
                 r.holdLast = null;
             }
             double[] held = mulNew(inverse(Pn), target);
-            if (r.held != null && t0 - r.heldAt < HOLD_RESET_NS) {
-                double a = 1 - Math.exp(-(t0 - r.heldAt) / 1e9 / HOLD_TAU_S);
+            if (!settleEquipNow && r.held != null && t0 - r.heldAt < HOLD_RESET_NS) {
+                double holdTau = fastPoseEntry ? 0.016 : HOLD_TAU_S;
+                double a = 1 - Math.exp(-(t0 - r.heldAt) / 1e9 / holdTau);
                 setPos(held, lerp(pos(r.held), pos(held), a));
                 setRotation(held, slerp(unitRotation(r.held), unitRotation(held), a), columnScales(held));
             }
@@ -4163,9 +5076,40 @@ public final class GripIK {
             if (holdPoleDir != null) {
                 pole = holdPoleDir;
             }
+            if (seatedPassive && w > 1e-4 && wm <= 1e-4) {
+                double lReach = dist(pos(FA), pos(UA)) + dist(pos(H), pos(FA)) - REACH_MARGIN;
+                double deficit = dist(pos(goal), pos(UA)) - lReach;
+                if (deficit > 1e-6) {
+                    double[] inDir = normalize(sub(pos(UA), pos(goal)));
+                    double rReach = dist(pos(model[rfa]), pos(model[rua])) + dist(pos(HR0), pos(model[rfa])) - REACH_MARGIN;
+                    double pull = Math.min(deficit, raySphereMax(pos(rH), pos(model[rua]), rReach, inDir));
+                    if (pull > 1e-6) {
+                        double[] pullVec = scale(inDir, pull);
+                        setPos(Pn, add(pos(Pn), pullVec));
+                        setPos(goal, add(pos(goal), pullVec));
+                        if (magWorld != null && isSeatedMag(mg)) {
+                            setPos(magWorld, add(pos(magWorld), pullVec));
+                        }
+                        double[] rGoal = rH.clone();
+                        setPos(rGoal, add(pos(rH), pullVec));
+                        double[] rUAn = new double[16], rFAn = new double[16], rHn = new double[16];
+                        solveArm(model[rua], model[rfa], HR0, rGoal, rUAn, rFAn, rHn);
+                        ArmNatural.solved(c, 1, armPole(model[rua], model[rfa], rGoal, null, 0));
+                        rUA = rUAn;
+                        rFA = rFAn;
+                        rH = rHn;
+                        mul(inverse(model[rc]), rUAn, tmpL);
+                        bt[rua].set(write(tmpL, tmp));
+                        mul(inverse(rUAn), rFAn, tmpL);
+                        bt[rfa].set(write(tmpL, tmp));
+                        mul(inverse(rFAn), rHn, tmpL);
+                        bt[rh].set(write(tmpL, tmp));
+                    }
+                }
+            }
             double residual;
             double[] elbowSide; // the solve's side, turned with the elbow below (ArmNatural.solved)
-            if (free && pole == null) { // FB7: the clip arm's own swivel carried to the goal, the last of the reach soft
+            if (free && pole == null) { // The clip arm's own swivel carried to the goal, the last of the reach soft
                 double[] soft = softGoal(UA, FA, H, goal, FREE_SOFT_REACH * w);
                 double[] carried = carriedSwivel(pos(UA), pos(FA), pos(H), pos(soft));
                 solveArm(UA, FA, H, soft, UAn, FAn, Hn, carried, carried == null ? 0 : 1);
@@ -4180,9 +5124,9 @@ public final class GripIK {
                     ? normalize(sub(pos(model[chain[3]]), pos(model[chain[0]]))) : new double[] {0, 1, 0};
             final double[] hxArm = normalize(new double[] {Hn[0], Hn[4], Hn[8]});
             double armElevCap = Math.max(2 * CM, dot(sub(pos(FAn), pos(UAn)), upAxis) + 0.5 * CM);
-            // the elbow out of the torso; FB4 (the user's item 17): also after a chosen hold (FB2-N) - its cost let the
+            // the elbow out of the torso: also after a chosen hold - its cost let the
             // forearm 3-5 cm into the body in low ready (bare handguards: MP18, VSK94, AK; DesireNaturalHD, vanilla).
-            // W10 item 24: 3P bodies are always visible; clear the torso capsule outward up to SWIVEL_MAX (bounded by
+            // 3P bodies are always visible; clear the torso capsule outward up to SWIVEL_MAX (bounded by
             // shoulder elevation armElevCap and without pushing the elbow deeper medially across the sternum), and do
             // not let relieveTwist hike an actively cleared Low Ready elbow back up to shoulder height.
             if (armClear && chain[0] >= 0 && chain[1] >= 0 && chain[2] >= 0 && chain[3] >= 0) {
@@ -4191,13 +5135,13 @@ public final class GripIK {
                 boolean fresh = r.elbowAt != 0 && t0 - r.elbowAt < ARM_RESET_NS;
                 double[][] torso = c.isFemale() ? TORSO_F : TORSO_M;
                 double need = 0;
-                double[] ob = r.obstacle; // FB8: the belt box cleared as the torso
+                double[] ob = r.obstacle; // The belt box cleared as the torso
                 if (clearAll(model, chain, sh, el, wr, torso, Pn, ob) > 0) {
                     double[] chestM = model[chain[2]];
                     double[] leftAxis = normalize(new double[] {chestM[1], chestM[5], chestM[9]});
                     double shLat = dot(sub(sh, pos(chestM)), leftAxis);
                     double chestLat0 = dot(sub(el, pos(chestM)), leftAxis);
-                    double first = fresh && r.elbowSide != 0 ? r.elbowSide : -1, best = Double.MAX_VALUE;
+                    double first = !freshSolveAim && fresh && r.elbowSide != 0 ? r.elbowSide : -1, best = Double.MAX_VALUE;
                     boolean found = false;
                     for (double side : new double[] {first, -first}) {
                         double sideMax = side < 0 && ob == null ? SWIVEL_MAX : CLEAR_MAX;
@@ -4223,7 +5167,9 @@ public final class GripIK {
                                     }
                                 }
                                 need = side * hi;
-                                r.elbowSide = side;
+                                if (!freshSolveAim || (enteringAim ? r.aimSettledFitDone : r.equipSettledFitDone)) {
+                                    r.elbowSide = side;
+                                }
                                 found = true;
                             } else if (d < best) {
                                 best = d;
@@ -4236,11 +5182,16 @@ public final class GripIK {
                         }
                     }
                 }
-                double tau = need * r.elbowTurn < 0 ? CLEAR_RELEASE_S
+                double tau = fastPoseEntry ? 0.020
+                        : need * r.elbowTurn < 0 ? CLEAR_RELEASE_S
                         : Math.abs(need) > Math.abs(r.elbowTurn) ? CLEAR_ATTACK_S : need == 0 ? CLEAR_FREE_S : CLEAR_RELEASE_S;
-                if (fresh) {
+                double clearSpd = fastPoseEntry ? Math.toRadians(1440) : CLEAR_SPEED;
+                if (fresh && !settleEquipNow) {
                     double dt = Math.min(ARM_DT_MAX, (t0 - r.elbowAt) / 1e9), step = (need - r.elbowTurn) * (1 - Math.exp(-dt / tau));
-                    r.elbowTurn += Math.max(-CLEAR_SPEED * dt, Math.min(CLEAR_SPEED * dt, step));
+                    r.elbowTurn += Math.max(-clearSpd * dt, Math.min(clearSpd * dt, step));
+                    if (fastPoseEntry && need == 0 && Math.abs(r.elbowTurn) < 2e-3) {
+                        r.elbowTurn = 0;
+                    }
                 } else {
                     r.elbowTurn = need;
                 }
@@ -4256,12 +5207,12 @@ public final class GripIK {
                     elbowSide = rotateVec(axis, r.elbowTurn, elbowSide);
                     elbowTurns++;
                 }
-                // W10 armsrest2: when the support wrist goal itself sits inside the upper-chest ellipse in 3P carry
+                // When the support wrist goal itself sits inside the upper-chest ellipse in 3P carry
                 // (compact SMGs / sawed-off shotguns in Patrol: UZIPROPISTOL, VECTOR9/45, KEDR/KLIN, MP7A2, MP9, P90,
                 // MP43SAWED), elbow swivel about shoulder->wrist cannot move the wrist out of the chest. Translate the
                 // coupled weapon + both hands horizontally chest-ahead by the minimal distance within both arms'
                 // REACH_MARGIN spheres that achieves clearDepth <= 0, leaving Aim, Low and 1P bit-identical.
-                if (ob == null) {
+                if (!seatedPassive && ob == null) {
                     FpPose.Request fpr0 = FpPose.requests.get(c);
                     double fpFade = fpr0 != null ? 1 - clamp(fpr0.fpW) : 1;
                     double carryClearW = (1 - aimW * (1 - clamp(q[62]))) * w * (1 - wm) * (1 - rightActW) * (oneHandP1 != null ? offhandActW : 1) * fpFade;
@@ -4279,7 +5230,7 @@ public final class GripIK {
                         double[] uaMax = norm(axisMax) > 1e-9 ? pos(mulNew(rigid(normalize(axisMax), clavMax, pos(lc0)), ua0)) : pos(UA);
                         double dMax = Math.min(dMaxR, Math.max(raySphereMax(pos(Hn), pos(UA), lReach, fwd),
                                 raySphereMax(pos(Hn), uaMax, lReach, fwd)));
-                        double firstSide = fresh && r.elbowSide != 0 ? r.elbowSide : -1;
+                        double firstSide = !freshSolveAim && fresh && r.elbowSide != 0 ? r.elbowSide : -1;
                         double needPush = 0;
                         if (postClearD > 0 && dMax > 1e-4) {
                             double[] lcS = new double[16], uaS = new double[16], faS = new double[16], hS = new double[16], sideS = new double[3];
@@ -4321,9 +5272,10 @@ public final class GripIK {
                         }
                         boolean freshPush = pst != null && t0 - pst.at < ARM_RESET_NS;
                         double pushNow;
-                        if (freshPush) {
+                        if (freshPush && !settleEquipNow) {
                             double prevPush = pst.push;
-                            double pTau = needPush > prevPush ? CLEAR_ATTACK_S : needPush <= 1e-6 ? CLEAR_FREE_S : CLEAR_RELEASE_S;
+                            double pTau = fastPoseEntry ? 0.020
+                                    : needPush > prevPush ? CLEAR_ATTACK_S : needPush <= 1e-6 ? CLEAR_FREE_S : CLEAR_RELEASE_S;
                             double dtP = Math.min(ARM_DT_MAX, (t0 - pst.at) / 1e9);
                             pushNow = prevPush + (needPush - prevPush) * (1 - Math.exp(-dtP / pTau));
                         } else {
@@ -4340,7 +5292,7 @@ public final class GripIK {
                                 if (oneHandP1 != null) {
                                     setPos(oneHandP1, add(pos(oneHandP1), pushVec));
                                 }
-                                if (magWorld != null && mg != null && mg[0] == 1) {
+                                if (magWorld != null && isSeatedMag(mg)) {
                                     setPos(magWorld, add(pos(magWorld), pushVec));
                                 }
                                 double[] rGoal = rH.clone();
@@ -4382,13 +5334,13 @@ public final class GripIK {
                         }
                     }
                 }
-                // FB8: the arm's depth in the belt box as drawn (QA: the FRM line's obCm)
+                // The arm's depth in the belt box as drawn (QA: the FRM line's obCm)
                 r.obLast = ob == null ? Double.NaN : obDepth(Pn, ob, pos(UAn), pos(FAn), pos(Hn));
             }
             if (armBind != null && q[28] < 0.5 && w > 0.999 && wm < 0.001 && holdPoleDir == null) {
                 // Swivel the whole two-link arm before rolling one bone at the
                 // elbow, keeping torso depth at or below the post-clearance baseline.
-                boolean kept = r.reliefAt != 0 && t0 - r.reliefAt < ARM_RESET_NS && r.twistAt != 0 && t0 - r.twistAt < ARM_RESET_NS;
+                boolean kept = !freshSolveAim && r.reliefAt != 0 && t0 - r.reliefAt < ARM_RESET_NS && r.twistAt != 0 && t0 - r.twistAt < ARM_RESET_NS;
                 final double[] rsh = pos(UAn), rel = pos(FAn), rwr = pos(Hn), rax = normalize(sub(rwr, rsh)), rup = upAxis;
                 final double relevCap = Math.abs(r.elbowTurn) > 1e-4 && r.obstacle == null
                         ? Math.min(armElevCap, dot(sub(rel, rsh), rup) + 6 * CM) : armElevCap;
@@ -4413,7 +5365,8 @@ public final class GripIK {
                 double angle = relieveTwist(UAn, FAn, Hn, armBind, relDepth,
                         kept ? r.twist : Double.NaN, kept ? r.relief : 0, WRIST_TWIST_MAX);
                 double dt = r.reliefAt == 0 ? 0 : Math.min(ARM_DT_MAX, (t0 - r.reliefAt) / 1e9);
-                double relAng = r.reliefAt == 0 ? angle : r.relief + Math.max(-CLEAR_SPEED * dt, Math.min(CLEAR_SPEED * dt, angle - r.relief));
+                double relSpd = fastPoseEntry ? Math.toRadians(1440) : CLEAR_SPEED;
+                double relAng = r.reliefAt == 0 || settleEquipNow ? angle : r.relief + Math.max(-relSpd * dt, Math.min(relSpd * dt, angle - r.relief));
                 if (Math.abs(relAng) > 1e-4 && fOb == null) {
                     double[] eR = add(rsh, rotateVec(rax, relAng, sub(rel, rsh)));
                     double allowClr = Math.max(0, dTorso0) + 1e-5;
@@ -4446,12 +5399,18 @@ public final class GripIK {
                 System.arraycopy(f, 0, FAn, 0, 16);
                 elbowSide = rotateVec(axis, r.relief, elbowSide);
             } else { r.relief = 0; r.reliefAt = 0; }
+            if (settleEquipNow) {
+                ArmNatural.State ans = ArmNatural.STATES.get(c);
+                if (ans != null) {
+                    ans.at = 0;
+                }
+            }
             ArmNatural.solved(c, 0, elbowSide);
             if (limitWrist(FAn, Hn)) { // after the elbow turn: it changes the forearm's direction
                 wrists++;
             }
             if (armBind != null) { // the relief's reference; the forearm's roll is ArmNatural's (the last layer, on the final points)
-                double tw = continuousTwist(ArmNatural.tau(UAn, FAn, Hn, armBind), r.twist, r.twistAt != 0 && t0 - r.twistAt < ARM_RESET_NS);
+                double tw = continuousTwist(ArmNatural.tau(UAn, FAn, Hn, armBind), r.twist, !freshSolveAim && r.twistAt != 0 && t0 - r.twistAt < ARM_RESET_NS);
                 r.twist = tw;
                 r.twistAt = t0;
                 if (tracing) {
@@ -4475,7 +5434,7 @@ public final class GripIK {
             FpPose.Request fpr = FpPose.requests.get(c);
             // the first-person layer sets them in full after this pass (fpW: it runs - its fingerFit stays as it was in other views)
             boolean fpFingers = fpr != null && fpr.fpW > 0.999 && fpr.fingerFit[0] > 0.999;
-            if (fingerFit && (q[63] > 0.5 || r.hold != null || r.wrap != null) && grip > 1e-4 && !fpFingers) { // fingers closed round the support as in Tarkov (FB2-N: every hold kind; an underbarrel launcher)
+            if (fingerFit && (q[63] > 0.5 || r.hold != null || r.wrap != null) && grip > 1e-4 && !fpFingers) { // fingers closed round the support as in Tarkov (every hold kind; an underbarrel launcher)
                 fitFingers(sd, bt, lh, c.isFemale(), grip, tmp, r, Hn, Pn, t0);
             }
             if (fingerFit && handgunGrip && r.hg != null) { // pistol in both hands: both hands' fingers round the grip (HG_*)
@@ -4495,7 +5454,7 @@ public final class GripIK {
                 bt[p2].set(write(tmpL, tmp));
                 magPlaced++;
             }
-            // Bug wave 324, item 1: the round a round-load clip carries in the released hand keeps its place on that hand
+            // The round a round-load clip carries in the released hand keeps its place on that hand
             // (Bip01_Prop2 is a root child: the butt slide and lift moved the hand 4-7 cm off the shell, reload-5)
             int r2 = rf > 0 && magWorld == null ? index(sd, "Bip01_Prop2") : -1;
             if (rf > 0 && r2 >= 0 && r2 < n && parent(sd, r2) >= 0) {
@@ -4507,7 +5466,7 @@ public final class GripIK {
                 bt[r2].set(write(tmpL, tmp));
                 roundProps++;
             }
-            double[] postH = rH, postP = Pn; // W12: the right hand and the weapon as this pass leaves them (handPost)
+            double[] postH = rH, postP = Pn; // The right hand and the weapon as this pass leaves them (handPost)
             int chestBone = index(sd, "Bip01_Spine1");
             if (turnHold && chestBone >= 0 && chestBone < n) {
                 boolean turning = c.isTurning90() || c.isTurningAround() || "turning".equals(c.getCurrentActionContextStateName());
@@ -4553,11 +5512,21 @@ public final class GripIK {
             } else {
                 expected.remove(ap);
             }
+            // Viewpoint's final upper-body turn can move the support hand without Prop2.
+            // Keep the clip's magazine-to-wrist transform while the action shows it in that hand.
+            double[] heldMag = magWorld != null && mg.length >= 40 && mg[0] == 2 && mg[39] > 0.5
+                    && !mounted && c instanceof zombie.characters.IsoPlayer player && player.isLocalPlayer()
+                    && AnimOptOut.view() == 2
+                    ? makeOneHandRow(lh, p2, parent(sd, p2), 1, Hn, magWorld) : null;
             if (oneHandP1 != null && 1 - offhandActW > 1e-4) {
-                oneHandExpected.put(ap, new double[][] {makeOneHandRow(rh, prop, parent(sd, prop), 1 - offhandActW, rH, oneHandP1)});
+                double[] primary = makeOneHandRow(rh, prop, parent(sd, prop), 1 - offhandActW, rH, oneHandP1);
+                oneHandExpected.put(ap, heldMag == null ? new double[][] {primary} : new double[][] {primary, heldMag});
                 handPost.remove(ap);
             } else {
                 handPost.put(ap, new double[][] {{rh, prop}, postH.clone(), postP.clone()});
+                if (heldMag != null) {
+                    oneHandExpected.put(ap, new double[][] {heldMag});
+                }
             }
             applied++;
             if (frameLog) {
@@ -4582,8 +5551,97 @@ public final class GripIK {
             POSED_SURFACE.remove(); // a partially applied grip must not drive the first-person layer
             lastError = e.toString();
         } finally {
+            if (mounted) {
+                captureMountBlend(ap);
+            }
             nanos += System.nanoTime() - t0;
         }
+    }
+
+    static boolean characterAiming(IsoGameCharacter c, double[] q, double aimW) {
+        if (q != null && q.length > 62 && q[62] > 0.5) {
+            return false;
+        }
+        try {
+            if (c != null) {
+                return c.isAiming();
+            }
+        } catch (Throwable ignored) {
+        }
+        return aimW > 0.5;
+    }
+
+    static double[] aimPoseSample(double[][] model, int[] chain, double[] Pn, double[] UA, double[] FA, double[] H) {
+        double[] g = chain != null && chain.length > 2 && chain[2] >= 0 ? mulNew(inverse(model[chain[2]]), Pn) : Pn;
+        double[] b = normalize(new double[] {g[1], g[5], g[9]});
+        double[] invP = inverse(Pn);
+        double[] s = point(invP, UA[3], UA[7], UA[11]);
+        double[] e = point(invP, FA[3], FA[7], FA[11]);
+        double[] w = point(invP, H[3], H[7], H[11]);
+        return new double[] {g[3], g[7], g[11], b[0], b[1], b[2], s[0], s[1], s[2], e[0], e[1], e[2], w[0], w[1], w[2]};
+    }
+
+    static boolean aimSampleDeltaExceeds(double[] a, double[] b, double posCm, double boreDeg, double armCm) {
+        if (a == null || b == null) {
+            return true;
+        }
+        double dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+        if (dx * dx + dy * dy + dz * dz > sq(posCm * CM)) {
+            return true;
+        }
+        double dDot = Math.max(-1.0, Math.min(1.0, a[3] * b[3] + a[4] * b[4] + a[5] * b[5]));
+        if (Math.toDegrees(Math.acos(dDot)) > boreDeg) {
+            return true;
+        }
+        double armTolSq = sq(armCm * CM);
+        for (int i = 6; i < 15; i += 3) {
+            double ax = a[i] - b[i], ay = a[i + 1] - b[i + 1], az = a[i + 2] - b[i + 2];
+            if (ax * ax + ay * ay + az * az > armTolSq) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static void captureMountBlend(AnimationPlayer ap) {
+        try {
+            SkinningData sd = ap.getSkinningData();
+            AnimatorsBoneTransform[] bt = ap.boneTransforms;
+            if (sd == null || bt == null) {
+                return;
+            }
+            int n = Math.min(sd.numBones(), bt.length);
+            int prop = index(sd, "Bip01_Prop1"), lh = index(sd, "Bip01_L_Hand"), rh = index(sd, "Bip01_R_Hand");
+            if (prop < 0 || lh < 0 || rh < 0 || n > 96) {
+                return;
+            }
+            int p2 = index(sd, "Bip01_Prop2"), ch = index(sd, "Bip01_Spine1");
+            double[][] m = MODEL.get();
+            Matrix4f tmp = TMP.get();
+            for (int i = 0; i < n; i++) {
+                bt[i].getMatrix(tmp);
+                double[] local = read(tmp, new double[16]);
+                int p = parent(sd, i);
+                if (p < 0) {
+                    System.arraycopy(local, 0, m[i], 0, 16);
+                } else {
+                    mul(m[p], local, m[i]);
+                }
+            }
+            mountBlend.put(ap, new double[][] {
+                    m[prop].clone(),
+                    m[lh].clone(),
+                    m[rh].clone(),
+                    p2 >= 0 && p2 < n ? m[p2].clone() : null,
+                    ch >= 0 && ch < n ? m[ch].clone() : null
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static double easeLowLift(double previous, double needed, double dt, double tau, boolean breathing) {
+        double time = breathing && needed < previous ? LOW_LIFT_IDLE_RELEASE_S : tau;
+        return previous + (needed - previous) * (1 - Math.exp(-dt / time));
     }
 
     /**
@@ -4685,7 +5743,7 @@ public final class GripIK {
 
     /**
      * A layer after the transfer moved the support hand off the weapon while the transfer held it there
-     * (FB2-D: Viewpoint's third person turns the arms by the look pitch after GripIK - the support wrist
+     * (Viewpoint's third person turns the arms by the look pitch after GripIK - the support wrist
      * 6-10 cm off the handguard at -80 degrees, QA fb2dm/fb2df "third_idle_down80"). Outside the
      * first-person layer (it places both arms itself) the support arm is solved again onto its contact on
      * the weapon as that layer left it: clavicle assist, two links from the current elbow, the hand's
@@ -4805,7 +5863,7 @@ public final class GripIK {
     }
 
     /**
-     * W10 armsrest2: solve the support arm (with left-clavicle assist up to clavMax when needed) at goal + shiftVec
+     * Solve the support arm (with left-clavicle assist up to clavMax when needed) at goal + shiftVec
      * and apply the outward torso-clearance swivel, returning {clearDepth, elbowTurnRad, elevCap, residual, clavTheta}.
      */
     static double[] carryClearedPose(double[][] model, int[] chain, double[] lc0, double[] ua0, double[] fa0, double[] h0,
@@ -4915,13 +5973,13 @@ public final class GripIK {
         return armDepth(model, chain, sh, e, w, torso, R_FORE, CLEAR_TOL);
     }
 
-    /** FB8: clearDepth, and the depth in the belt box (ob on the weapon Pn) when there is one. */
+    /** ClearDepth, and the depth in the belt box (ob on the weapon Pn) when there is one. */
     static double clearAll(double[][] model, int[] chain, double[] sh, double[] e, double[] w, double[][] torso, double[] Pn, double[] ob) {
         double d = clearDepth(model, chain, sh, e, w, torso);
         return ob == null ? d : Math.max(d, obDepth(Pn, ob, sh, e, w));
     }
 
-    /** FB4 (the user's item 17): the elbow clearance's measure - the measured forearm, not sinking (R_FORE_CLEAR). */
+    /** The elbow clearance's measure - the measured forearm, not sinking (R_FORE_CLEAR). */
     static double clearDepth(double[][] model, int[] chain, double[] sh, double[] e, double[] w, double[][] torso) {
         return armDepth(model, chain, sh, e, w, torso, R_FORE_CLEAR, CLEAR_TOL_CLEAR);
     }
@@ -4932,10 +5990,10 @@ public final class GripIK {
         for (double t : new double[] {0.6, 0.85}) {
             worst = Math.max(worst, torsoDepth(model, chain, lerp(sh, e, t), R_UPPER, torso) - CLEAR_TOL_UPPER);
         }
-        for (double t = 0; t <= 1.0001; t += 0.25) {
+        for (double t = 0; t < 1; t += 0.25) {
             worst = Math.max(worst, torsoDepth(model, chain, lerp(e, w, t), rFore + (R_WRIST - rFore) * t, torso) - tol);
         }
-        return worst;
+        return Math.max(worst, torsoDepth(model, chain, w, R_WRIST, torso) - tol);
     }
 
     /** grip_targets.torso_depth: a sphere of the radius at p against the torso ellipse (<= 0 clear). */
@@ -4974,7 +6032,7 @@ public final class GripIK {
     /**
      * The left hand's bind rotation in its forearm's frame (unit, row-major), from the inverse bind
      * pose - stored transposed against the bone transforms (read as they are, the turns in game
-     * came out 180 degrees off the body mesh's own bind: QA trace 2026-10-15).
+     * came out 180 degrees off the body mesh's own bind: QA trace).
      */
     static double[] bindWrist(SkinningData sd, int fa, int lh) {
         double[] r = BIND_WRIST.get(sd);
@@ -5047,7 +6105,7 @@ public final class GripIK {
      * The whole-arm swivel against axial strain. ref: the previous frame's (continuous) twist, NaN without
      * one; prev: the previous relief - moving away from it costs RELIEF_HOLD, so a twist near the half-turn
      * keeps the side it took instead of swinging the arm over to the other one. The strain is the wrist's anatomical
-     * twist (ArmNatural.tau: the hand against the forearm of a hinged elbow; user report 23.10.2026). Measured against
+     * twist (ArmNatural.tau: the hand against the forearm of a hinged elbow). Measured against
      * the forearm swung from its clip's, the relief turned the elbow up to 19 cm into a worse twist (Mosin 18 -> -93
      * degrees, PPSh-41 -23 -> -114, TOZ-106 110 -> 173) and left 308 of 3000 catalogue support arms in the 3P mirror
      * past 130 degrees (tools/grip_targets.py, both bodies, Low/High/Patrol/aim); with the anatomical twist 80.
@@ -5105,7 +6163,7 @@ public final class GripIK {
         return best;
     }
 
-    /** QA (FB2-D): every bone (index:name<parent) and the left arm chain in the bind pose and now (cm). */
+    /** QA: every bone (index:name<parent) and the left arm chain in the bind pose and now (cm). */
     public static String skeletonDump(IsoGameCharacter character) {
         try {
             AnimationPlayer ap = character == null ? null : character.getAnimationPlayer();
@@ -5186,7 +6244,7 @@ public final class GripIK {
     }
 
     /**
-     * As above; soft > 0 (FB7, a free arm: FREE_CLAVICLE_SOFT): the swing starts soft before the reach and brings the goal to
+     * As above; soft > 0: the swing starts soft before the reach and brings the goal to
      * softReach(d, reach, soft) from the shoulder - the excess taken over smoothly (the angle leaves 0 with no kink).
      */
     static double clavicleAngle(double[] LC, double[] UA, double[] FA, double[] H, double[] goal, double max, double soft) {
@@ -5238,7 +6296,7 @@ public final class GripIK {
         return pole;
     }
 
-    /** FB7: the distance a goal d from the shoulder is reached at: d up to soft before the reach, beyond it approaching the
+    /** The distance a goal d from the shoulder is reached at: d up to soft before the reach, beyond it approaching the
      *  reach exponentially (slope 1 at the start: no kink); soft 0: min(d, reach). */
     static double softReach(double d, double reach, double soft) {
         double start = reach - soft;
@@ -5248,7 +6306,7 @@ public final class GripIK {
         return d <= start ? d : start + soft * (1 - Math.exp(-(d - start) / soft));
     }
 
-    /** FB7: the goal of a two-bone solve brought along the shoulder line to softReach(d, full reach, soft) (soft IK). */
+    /** The goal of a two-bone solve brought along the shoulder line to softReach(d, full reach, soft) (soft IK). */
     static double[] softGoal(double[] UA, double[] FA, double[] H, double[] goal, double soft) {
         double[] sh = pos(UA), to = pos(goal);
         double d = dist(sh, to), reach = softReach(d, dist(sh, pos(FA)) + dist(pos(FA), pos(H)), soft);
@@ -5261,7 +6319,7 @@ public final class GripIK {
     }
 
     /**
-     * FB7: the clip arm's own swivel (its elbow e across its shoulder-to-wrist axis s-w) carried onto the shoulder-to-goal
+     * The clip arm's own swivel (its elbow e across its shoulder-to-wrist axis s-w) carried onto the shoulder-to-goal
      * axis s-d by the smallest turn (unit, across s-d); null with no axis or a straight clip arm. Where d lies on the clip
      * arm's axis it is the clip elbow across s-d (solveArm's own pole).
      */

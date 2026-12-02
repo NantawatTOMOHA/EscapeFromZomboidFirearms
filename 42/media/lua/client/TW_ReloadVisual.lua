@@ -19,7 +19,7 @@ local Render=require('TW/Render')
 local RV=require('TW/ReloadVisual')
 local Data=require('TW/ReloadData')
 local Targets=require('TW/GripTargets')
-local Anim=require('TW/AnimOptOut') -- W8 animopt: the two "vanilla animations" options
+local Anim=require('TW/AnimOptOut') -- The two "vanilla animations" options
 
 local M={started=0,events={}}
 local InspectData
@@ -28,7 +28,7 @@ M.observers=setmetatable({},{__mode='k'})
 TWReloadVisual=M
 -- Each action takes only its own clip's events: when a lag spike ends the eject on its last
 -- frames, the blended-out tail of its clip still fires TWMagStow - delivered to the insert that
--- has just started, it hid the new magazine (game sheets 2026-10-15).
+-- has just started, it hid the new magazine (game sheets).
 local OWN={eject={TWMagGrab=true,TWMagStow=true,TWMagRelease=true},insert={TWMagDraw=true,TWMagSeat=true},
     check={TWMagGrab=true,TWMagSeat=true}}
 
@@ -48,7 +48,10 @@ end
 local function frames(player,gun,tpl,isCheck)
     local key=R.key(gun)
     local v=key and Targets.forGun(gun,player:isFemale())
-    local row=v and Data[v.refClass]
+    local style=key and Data.magStyle and Data.magStyle[key]
+    local variantClass=v and style and (v.refClass..'_Mag'..style:sub(1,1):upper()..style:sub(2))
+    local refClass=(variantClass and Data[variantClass]) and variantClass or (v and v.refClass)
+    local row=refClass and Data[refClass]
     local hand=row and row[player:isFemale() and 'F' or 'M']
     if not hand then return nil end
     local own=C.renderMatrix(key,C.placement(key,R.tree(gun),'mod_magazine'))
@@ -75,42 +78,57 @@ local function frames(player,gun,tpl,isCheck)
         t[#t+1]=math.max(0,reach(box)-reach(row.box))
         if isCheck then t[#t+1]=1 end
     end
-    return t,key
+    return t,key,refClass
 end
 M.frames=frames
 
 local function begin(action,tpl,own)
     local player,gun=action.character,action.gun
     if not (TWZB and TWZB.gripIKMag and player and gun and player:isLocalPlayer()) then return end
-    -- W8 animopt (the user's item 9): the magazine in the support hand belongs to the mod's animation; in a view
+    -- The magazine in the support hand belongs to the mod's animation; in a view
     -- that has given its animations to vanilla the hand stays where the vanilla clip puts it.
     if Anim.blocks() then return end
     local t,key=frames(player,gun,tpl,own==OWN.check)
     if not t then return end
     if TWReloadMagazineNative then TWReloadMagazineNative.off(player,gun) end
     TWZB.gripIKMag(player,t)
+    action.twMagFrames=t[1]==2 and t or nil
     action.twMag={key=key,tpl=tpl,model=tpl and RV.handModel(tpl),own=own}
     M.started=M.started+1
 end
 
 local function count(event) M.events[event]=(M.events[event] or 0)+1 end
 
+-- Slot 40 marks a visible magazine carried by the support hand. Slot 39 is the
+-- weapon anchor used during both the magazine check and the seated phase.
+local function showHandModel(action,m,held)
+    local t=action.twMagFrames
+    if t and TWZB and TWZB.gripIKMag then
+        for idx=#t+1,39 do t[idx]=0 end
+        t[40]=held and m.model and 1 or 0
+        TWZB.gripIKMag(action.character,t)
+    end
+    if m.model then action:setOverrideHandModels(action.gun,m.model) end
+end
+
 local function event(action,name)
     local m=action.twMag
     if not m or not (m.own and m.own[name]) then return end
-    -- W8 animopt: no own magazine prop in the hand, no assembly swap of ours in a vanilla-animation view.
+    -- No own magazine prop in the hand, no assembly swap of ours in a vanilla-animation view.
     if Anim.blocks() then return end
     local gun=action.gun
     if name=='TWMagGrab' then
         local mag=RV.magazine(gun)
-        if m.model then action:setOverrideHandModels(gun,m.model) end
+        showHandModel(action,m,action.Type~='TWDropMagazine')
         if mag then RV.setAssembly(action,m.tpl,false);m.drawn=true end
         count(name)
     elseif name=='TWMagStow' or name=='TWMagRelease' then
         action:setOverrideHandModels(gun,nil)
+        action.twMagFrames=nil
+        if TWZB and TWZB.gripIKMag then TWZB.gripIKMag(action.character,nil) end
         count(name)
     elseif name=='TWMagDraw' then
-        if m.model then action:setOverrideHandModels(gun,m.model) end
+        showHandModel(action,m,true)
         count(name)
     elseif name=='TWMagSeat' then
         if m.tpl and not isServer() then
@@ -119,7 +137,21 @@ local function event(action,name)
             -- incoming magazine is not one yet: pin Prop2 to its seat until
             -- the native temporary child takes over, then to the real part.
             local own=C.renderMatrix(m.key,C.placement(m.key,R.tree(gun),'mod_magazine'))
-            if own and TWZB and TWZB.gripIKMag then TWZB.gripIKMag(action.character,RV.frame(1,own)) end
+            if own and TWZB and TWZB.gripIKMag then
+                local t=action.twMagFrames or frames(action.character,gun,m.tpl,m.own==OWN.check or action.Type=='TWCheckMagazine')
+                if t and t[1]==2 then
+                    local k=2
+                    for i=1,3 do for j=1,4 do t[k]=own[i][j];k=k+1 end end
+                    for idx=#t+1,38 do t[idx]=0 end
+                    t[39]=1
+                    t[40]=0
+                    action.twMagFrames=t
+                    TWZB.gripIKMag(action.character,t)
+                else
+                    action.twMagFrames=nil
+                    TWZB.gripIKMag(action.character,RV.frame(1,own))
+                end
+            end
             m.native=TWReloadMagazineNative and TWReloadMagazineNative.seat(action.character,gun,RV.modelName(m.tpl),Render.anchorName(m.tpl,0))
             m.drawn=true
         end
@@ -133,6 +165,7 @@ end
 -- Back to the installed parts (an interrupted action, or a magazine drawn ahead of its part).
 local function finish(action,completed)
     local m=action.twMag
+    action.twMagFrames=nil
     if not m then return end
     action.twMag=nil
     if not completed and TWReloadMagazineNative then TWReloadMagazineNative.off(action.character,action.gun) end
@@ -211,7 +244,7 @@ end
 -- right hand racks]} moves it onto this weapon's own.
 local function rackFrames(player,gun)
     local key=R.visualKey(gun)
-    local own=key and Data.rackWeapons and Data.rackWeapons[key]
+    local own=key and Data.rackWeapons and Data.rackWeapons[C.referenceKey(key)]
     local v=own and Targets.forGun(gun,player:isFemale())
     local row=v and Data[v.refClass]
     local hand=row and row[player:isFemale() and 'F' or 'M']
@@ -251,7 +284,7 @@ local function wrapRack(class)
     function class:perform() pcall(release,self);return perform(self) end
 end
 
--- W9 breakopen: vanilla double-barrel animNodes fire changeWeaponSprite (ShotgunDoubleBarrel_OPEN /
+-- Vanilla double-barrel animNodes fire changeWeaponSprite (ShotgunDoubleBarrel_OPEN /
 -- ShotgunDoubleBarrelSawn_OPEN), replacing our Tarkov weapon model with the vanilla low-poly sprite.
 -- Mod break-action weapons hinge their real Tarkov barrel assembly through MovingWeaponParts instead.
 local function wrapKeepSprite(class)
@@ -270,7 +303,7 @@ end
 -- The handle style of a weapon (Data.rackWeapons): the rack node a class plays (TWRackStyle).
 function M.rackStyle(gun)
     local key=gun and R.visualKey(gun)
-    local own=key and Data.rackWeapons and Data.rackWeapons[key]
+    local own=key and Data.rackWeapons and Data.rackWeapons[C.referenceKey(key)]
     return own and own[1] or nil
 end
 
@@ -297,7 +330,7 @@ end
 -- TimedAction Lua belongs to its local owner. An MP observer uses the actual
 -- replicated track and the incoming hand model's identity, never a guessed mag.
 -- Inventory parts still acknowledge the same transient visual projection.
--- W10 maghandmp: the remote body as the owner's own third person draws it (begin/event above). B42 sends an action's
+-- The remote body as the owner's own third person draws it (begin/event above). B42 sends an action's
 -- hand models only at its start, so the track's magazine in the support hand from its grab or draw to its seat, stow
 -- or release is named here (ReloadMagazineVisual.remoteHand), and GripIK gets this weapon's magazine payload (frames:
 -- the magazine bone on this weapon's well, the hand on this magazine's body) through the track.
@@ -324,10 +357,10 @@ local function release(player,old,switched)
 end
 
 function M.observe(player)
-    -- W10 maghandmp: through another player's action (a magazine check, eject, insert, drop, rack) the engine draws
+    -- Through another player's action (a magazine check, eject, insert, drop, rack) the engine draws
     -- its weapon by name without the part models (ReloadMagazineVisual.remoteParts) - in any animation view.
     if player and TWReloadMagazineNative and TWReloadMagazineNative.remoteParts then TWReloadMagazineNative.remoteParts(player) end
-    -- W8 animopt (the user's item 9): a remote body drawn with vanilla animations keeps no magazine prop of ours;
+    -- A remote body drawn with vanilla animations keeps no magazine prop of ours;
     -- one already shown is released the same way a finished track releases it.
     if player and not Anim.poses(player) then
         local old=M.observers[player]
@@ -377,7 +410,7 @@ function M.observe(player)
 end
 Events.OnGameStart.Add(install)
 -- The mod's action animations leave (and its Tarkov utilities enter) over Tarkov's exit cross-fade, not in one
--- blend-in time from the reload pose (Java ActionExits; user report 19.10.2026, item 18). Once per game.
+-- blend-in time from the reload pose (Java ActionExits). Once per game.
 Events.OnGameStart.Add(function() if TWActionExitsNative then TWActionExitsNative.apply() end end)
 Events.OnTick.Add(RV.updateAssemblies)
 Events.OnTick.Add(function()if TWReloadMagazineNative then TWReloadMagazineNative.tick() end end)
