@@ -127,6 +127,12 @@ final class ScopePipCpu {
                 } else if (value instanceof float[] a) {
                     if (!(values[i] instanceof float[] b) || b.length != a.length) values[i] = new float[a.length];
                     System.arraycopy(a, 0, values[i], 0, a.length);
+<<<<<<< HEAD
+=======
+                } else if (fields[i].getType().getName().equals("viewpoint.render.CarriedEffects")) {
+                    // Keep each FrameContext's own effects object and its own mutable buffers.
+                    values[i] = null;
+>>>>>>> bec78eda9fc873296fd94ca6ec806cd70d60dabc
                 } else throw new IllegalStateException("unreviewed final context value " + fields[i]);
             }
             busy = true;
@@ -142,6 +148,10 @@ final class ScopePipCpu {
                     else if (value instanceof Matrix3f m) ((Matrix3f) fields[i].get(destination)).set(m);
                     else if (value instanceof int[] a) System.arraycopy(a, 0, fields[i].get(destination), 0, a.length);
                     else if (value instanceof float[] a) System.arraycopy(a, 0, fields[i].get(destination), 0, a.length);
+<<<<<<< HEAD
+=======
+                    // null is the deliberate no-copy marker for CarriedEffects.
+>>>>>>> bec78eda9fc873296fd94ca6ec806cd70d60dabc
                 } catch (Throwable t) { failure = t; }
             }
             if (failure != null) throw failure;
