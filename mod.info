@@ -4,6 +4,7 @@ author=Manul
 require=SWMG,ZombieBuddy
 loadModAfter=SWMG,BritaGunworksLocal,ZombieBuddy,Viewpoint
 versionMin=42.22
+versionMax=42.23
 modversion=1.2.5.2
 poster=poster.png
 pack=EFZ_Icons type=ui
