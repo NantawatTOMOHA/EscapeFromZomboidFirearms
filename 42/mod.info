@@ -7,6 +7,7 @@ javaJarFile=media/java/client/EscapeFromZomboidFirearms-ZB.jar
 javaPkgName=pz.escapefromzomboidfirearms.zb
 ZBVersionMin=2.3.4
 versionMin=42.22
+versionMax=42.23
 modversion=1.2.5.2
 poster=poster.png
 pack=EFZ_Icons type=ui

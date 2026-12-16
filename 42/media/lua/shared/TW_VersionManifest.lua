@@ -9,7 +9,7 @@ TWVersionManifest={
  jarBytes=2966176,
  workshopId='3824755284',
  files={
-  {path='mod.info',bytes=538,hash=809837261,lines=13},
+  {path='mod.info',bytes=542,hash=1012242502,lines=14},
   {path='media/lua/client/TW_VersionCheck.lua',bytes=19834,hash=129466305,lines=535},
   {path='media/lua/shared/TW/GunworksCycle.lua',bytes=4331,hash=1671395583,lines=82},
   {path='media/lua/shared/TW_Init.lua',bytes=13060,hash=2086990257,lines=266},
