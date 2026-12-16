@@ -380,7 +380,7 @@ local function applyFallbacks(report)
     report.military=military
     if military.changed>0 or #military.missing>0 then
         local shares={}
-        for _,row in ipairs(military.pools) do shares[#shares+1]=string.format('%s %.3f',row.path,row.share) end
+        for _,row in ipairs(military.pools) do shares[#shares+1]=row.path..' '..tostring(row.share) end
         print(string.format('[TW] loot: military pools: %d weights changed, %d missing (%s); share of a fill %s',
             military.changed,#military.missing,table.concat(military.missing,', '),table.concat(shares,', ')))
     end
@@ -756,10 +756,10 @@ function TWLootTables.apply(o)
     if ProceduralDistributions then ProceduralDistributions.TWLootApplied=true end
     TWLootTables.lastReport=report
     local kinds={}
-    for kind,w in pairs(report.byKind) do kinds[#kinds+1]=kind..'='..string.format('%.2f',w) end
+    for kind,w in pairs(report.byKind) do kinds[#kinds+1]=kind..'='..tostring(w) end
     sortValues(kinds)
     print(string.format('[TW] loot: %d lists, %d tickets (weight %.2f), %d vanilla entries removed, %d halved, %d malformed lists skipped; Loot=%s Guns=%s Ammo=%s Magazines=%s Parts=%s VanillaFirearms=%s VanillaAmmo=%s',
-        report.lists,report.tickets,report.ticketWeight,report.removed,report.halved,#report.skipped,tostring(o.Loot),tostring(o.Guns),tostring(o.Ammo),
+        report.lists,report.tickets,tostring(report.ticketWeight),report.removed,report.halved,#report.skipped,tostring(o.Loot),tostring(o.Guns),tostring(o.Ammo),
         tostring(o.Magazines),tostring(o.Parts),tostring(o.VanillaFirearms),tostring(o.VanillaAmmo)))
     print('[TW] loot tickets by kind: '..table.concat(kinds,', '))
     print(string.format('[TW] loot order: %d lists reordered, %d entries moved; AmmoFirst=%s AttachmentsFirst=%s',
