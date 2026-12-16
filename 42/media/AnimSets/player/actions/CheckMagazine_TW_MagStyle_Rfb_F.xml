@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="b321c8dc-75ff-5cf7-a4a7-728dc673e3f9">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>rfb</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_Rfb_F</m_Name>
+	<m_AnimName>TW_MagStyle_Rfb_F_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="d47080f7-a788-549b-aa7c-7f62347ec3ac">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.147</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="b172ea3e-9063-5905-b4f2-f11c8e29f5b6">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.758</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="f7d9c8b1-9a9f-5041-aa92-b39fbb8d4a12">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.147</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="b0b05da7-fae2-568d-b586-da3cd81daa26">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.758</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="fb7fd38a-6880-5895-b0a2-e6e20b8d033b">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="82ff9ff3-b625-5e6d-bb72-23068ec41ba3">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="83c23177-8dee-523a-9940-8c38e374f2dc">
+	<m_Name>TWInspect_eft1x_svdk_Inspect_TW_Contact_P101_F</m_Name>
+	<m_AnimName>TWInspect_eft1x_svdk_Inspect_TW_Contact_P101_F</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:svdk:Inspect</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P101</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="186e6625-cf68-5b08-9518-02bb7e5c9b01"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.03012</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|1|SndGunFlip6</m_ParameterValue></m_Events>
+	<m_Events x_name="90fbdf3a-1033-53d1-a8c2-a65750f739a5"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.057922</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|2|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="ab856ebf-31ca-5039-985a-fedad2917d39"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.148281</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|3|SndHandOnHard</m_ParameterValue></m_Events>
+	<m_Events x_name="f54bc6cc-2684-5bfe-a5be-cd20cf240669"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.523618</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|4|SndHandOnStrong</m_ParameterValue></m_Events>
+	<m_Events x_name="f5c42fd3-e103-5274-b726-7541dd15929d"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.535202</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|5|SndGunFlip1</m_ParameterValue></m_Events>
+	<m_Events x_name="fe3f70c4-3962-5b7c-9286-c0e5d28c2e38"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.725346</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|6|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="71306062-306d-5165-84c2-3413f2c0387c"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.810913</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|7|SndHandOnStrong</m_ParameterValue></m_Events>
+	<m_Events x_name="7be5ef92-0c40-50ad-b5dc-6353de6f84be"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.820725</m_TimePc><m_ParameterValue>eft1x:svdk:Inspect|8|SndGunFlip2</m_ParameterValue></m_Events>
+	<m_Events x_name="2a77efc2-c6f5-5a6e-b577-290d0621a397"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:svdk:Inspect</m_ParameterValue></m_Events>
+</animNode>

@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="5acbe848-116f-5637-9958-25748d371f83">
+	<m_Name>TWJamInspect_HG</m_Name>
+	<m_AnimName>TW_Utility_JamInspect_HG</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.15</m_BlendTime>
+	<m_ConditionPriority>130</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="132f9ef2-5e5b-5d2d-9706-4e7e31cad643">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="48da533f-c476-5da5-ab65-a92c79985654">
+		<m_Name>TWJamInspecting</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="713dc512-bef4-52ed-92a4-44213420f840">
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="544da1b8-6364-5ae1-87a8-fb80a152cc33">
+		<m_Name>TWCarryHandgunHeldReady</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="7a31a938-ef18-5acc-a34c-0318e728c89b">
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Events x_name="201ef188-ca17-5a8e-b56d-99d8e612de1c">
+		<m_EventName>TWJamInspectDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

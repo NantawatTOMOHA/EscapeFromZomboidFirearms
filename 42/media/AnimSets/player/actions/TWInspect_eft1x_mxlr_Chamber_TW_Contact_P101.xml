@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="1162bc14-d07e-5d8e-8c98-967f9bf92d63">
+	<m_Name>TWInspect_eft1x_mxlr_Chamber_TW_Contact_P101</m_Name>
+	<m_AnimName>TWInspect_eft1x_mxlr_Chamber_TW_Contact_P101</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:mxlr:Chamber</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P101</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>false</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="cb2d91fc-66bf-571f-8561-92ac63c52d8d"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.109247</m_TimePc><m_ParameterValue>eft1x:mxlr:Chamber|1|SndHammerOut</m_ParameterValue></m_Events>
+	<m_Events x_name="5322c411-7f77-559b-a918-cc243d57e61e"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.130803</m_TimePc><m_ParameterValue>eft1x:mxlr:Chamber|2|SndBoltOutCheck</m_ParameterValue></m_Events>
+	<m_Events x_name="20879b50-7939-5641-9583-5e0f680e557d"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.46785</m_TimePc><m_ParameterValue>eft1x:mxlr:Chamber|3|SndBoltInCheck</m_ParameterValue></m_Events>
+	<m_Events x_name="d96aa413-f820-5812-b5f8-fd22ee5a7fcd"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.629517</m_TimePc><m_ParameterValue>eft1x:mxlr:Chamber|4|SndHandOn</m_ParameterValue></m_Events>
+	<m_Events x_name="0ae6fc87-efa1-5c7d-889d-ebf7e0c35542"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:mxlr:Chamber</m_ParameterValue></m_Events>
+</animNode>

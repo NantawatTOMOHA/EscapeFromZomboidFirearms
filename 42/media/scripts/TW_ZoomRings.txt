@@ -1,0 +1,479 @@
+module EscapeFromZomboidFirearms
+{
+    model ZR_56ea70acd2720b844b8b4594_base_body
+    {
+        mesh = TW/ZoomRings/56ea70acd2720b844b8b4594_base_body,
+        texture = TW/4589c85f8fa8,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_56ea70acd2720b844b8b4594_base_ring
+    {
+        mesh = TW/ZoomRings/56ea70acd2720b844b8b4594_base_ring,
+        texture = TW/4589c85f8fa8,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_57c5ac0824597754771e88a9_base_body
+    {
+        mesh = TW/ZoomRings/57c5ac0824597754771e88a9_base_body,
+        texture = TW/268ac7c04f88,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_57c5ac0824597754771e88a9_base_ring
+    {
+        mesh = TW/ZoomRings/57c5ac0824597754771e88a9_base_ring,
+        texture = TW/268ac7c04f88,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5a37cb10c4a282329a73b4e7_base_body
+    {
+        mesh = TW/ZoomRings/5a37cb10c4a282329a73b4e7_base_body,
+        texture = TW/3628b307df0f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5a37cb10c4a282329a73b4e7_base_ring
+    {
+        mesh = TW/ZoomRings/5a37cb10c4a282329a73b4e7_base_ring,
+        texture = TW/3628b307df0f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5aa66be6e5b5b0214e506e97_base_body
+    {
+        mesh = TW/ZoomRings/5aa66be6e5b5b0214e506e97_base_body,
+        texture = TW/61506b331918,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5aa66be6e5b5b0214e506e97_base_ring
+    {
+        mesh = TW/ZoomRings/5aa66be6e5b5b0214e506e97_base_ring,
+        texture = TW/61506b331918,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5b2388675acfc4771e1be0be_base_body
+    {
+        mesh = TW/ZoomRings/5b2388675acfc4771e1be0be_base_body,
+        texture = TW/cdf9f0e226c3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5b2388675acfc4771e1be0be_base_ring
+    {
+        mesh = TW/ZoomRings/5b2388675acfc4771e1be0be_base_ring,
+        texture = TW/cdf9f0e226c3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5b3b99475acfc432ff4dcbee_base_body
+    {
+        mesh = TW/ZoomRings/5b3b99475acfc432ff4dcbee_base_body,
+        texture = TW/66ea4c1dcfb9,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5b3b99475acfc432ff4dcbee_base_ring
+    {
+        mesh = TW/ZoomRings/5b3b99475acfc432ff4dcbee_base_ring,
+        texture = TW/66ea4c1dcfb9,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5d0a3a58d7ad1a669c15ca14_base_body
+    {
+        mesh = TW/ZoomRings/5d0a3a58d7ad1a669c15ca14_base_body,
+        texture = TW/8c1ac379b66b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5d0a3a58d7ad1a669c15ca14_base_ring
+    {
+        mesh = TW/ZoomRings/5d0a3a58d7ad1a669c15ca14_base_ring,
+        texture = TW/8c1ac379b66b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5d0a3e8cd7ad1a6f6a3d35bd_base_body
+    {
+        mesh = TW/ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_base_body,
+        texture = TW/8c1ac379b66b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5d0a3e8cd7ad1a6f6a3d35bd_base_ring
+    {
+        mesh = TW/ZoomRings/5d0a3e8cd7ad1a6f6a3d35bd_base_ring,
+        texture = TW/8c1ac379b66b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5dfe6104585a0c3e995c7b82_base_body
+    {
+        mesh = TW/ZoomRings/5dfe6104585a0c3e995c7b82_base_body,
+        texture = TW/a99b0e2726c1,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_5dfe6104585a0c3e995c7b82_base_ring
+    {
+        mesh = TW/ZoomRings/5dfe6104585a0c3e995c7b82_base_ring,
+        texture = TW/a99b0e2726c1,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_61714eec290d254f5e6b2ffc_base_body
+    {
+        mesh = TW/ZoomRings/61714eec290d254f5e6b2ffc_base_body,
+        texture = TW/4681e66f4c56,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_61714eec290d254f5e6b2ffc_base_ring
+    {
+        mesh = TW/ZoomRings/61714eec290d254f5e6b2ffc_base_ring,
+        texture = TW/4681e66f4c56,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_617151c1d92c473c770214ab_base_body
+    {
+        mesh = TW/ZoomRings/617151c1d92c473c770214ab_base_body,
+        texture = TW/39883d2f1e7a,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_617151c1d92c473c770214ab_base_ring
+    {
+        mesh = TW/ZoomRings/617151c1d92c473c770214ab_base_ring,
+        texture = TW/39883d2f1e7a,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_618ba27d9008e4636a67f61d_base_body
+    {
+        mesh = TW/ZoomRings/618ba27d9008e4636a67f61d_base_body,
+        texture = TW/a0d608f1c956,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_618ba27d9008e4636a67f61d_base_ring
+    {
+        mesh = TW/ZoomRings/618ba27d9008e4636a67f61d_base_ring,
+        texture = TW/a0d608f1c956,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_62850c28da09541f43158cca_base_body
+    {
+        mesh = TW/ZoomRings/62850c28da09541f43158cca_base_body,
+        texture = TW/87176d602f2b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_62850c28da09541f43158cca_base_ring
+    {
+        mesh = TW/ZoomRings/62850c28da09541f43158cca_base_ring,
+        texture = TW/87176d602f2b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_6567e7681265c8a131069b0f_base_body
+    {
+        mesh = TW/ZoomRings/6567e7681265c8a131069b0f_base_body,
+        texture = TW/ab3dcbfb1e52,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_6567e7681265c8a131069b0f_base_ring
+    {
+        mesh = TW/ZoomRings/6567e7681265c8a131069b0f_base_ring,
+        texture = TW/ab3dcbfb1e52,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_676175789dcee773150c6925_base_body
+    {
+        mesh = TW/ZoomRings/676175789dcee773150c6925_base_body,
+        texture = TW/a255b77aba13,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_676175789dcee773150c6925_base_ring
+    {
+        mesh = TW/ZoomRings/676175789dcee773150c6925_base_ring,
+        texture = TW/a255b77aba13,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_68caad7f933990601c07f47c_base_body
+    {
+        mesh = TW/ZoomRings/68caad7f933990601c07f47c_base_body,
+        texture = TW/76a831ad7066,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_68caad7f933990601c07f47c_base_ring
+    {
+        mesh = TW/ZoomRings/68caad7f933990601c07f47c_base_ring,
+        texture = TW/76a831ad7066,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_6a3ceaff7047a606b90f5321_base_body
+    {
+        mesh = TW/ZoomRings/6a3ceaff7047a606b90f5321_base_body,
+        texture = TW/20986dcb45fc,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model ZR_6a3ceaff7047a606b90f5321_base_ring
+    {
+        mesh = TW/ZoomRings/6a3ceaff7047a606b90f5321_base_ring,
+        texture = TW/20986dcb45fc,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+}

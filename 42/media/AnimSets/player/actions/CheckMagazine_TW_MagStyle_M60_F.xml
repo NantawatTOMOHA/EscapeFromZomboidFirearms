@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="f1a6b5e5-7f50-54a8-ab09-696aaf90028f">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>m60</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_M60_F</m_Name>
+	<m_AnimName>TW_MagStyle_M60_F_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="4f3a22e2-2ab6-5719-b939-fd6421ebaf0a">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.29</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="d5988ee1-bf7e-5bb7-be28-f01a8618627d">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.356</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="8a75aa80-9206-5226-b2fa-ca9e797a221e">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.2</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="11daba0f-d2f6-5214-a55c-6aece769c704">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.356</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="626f0e87-1fff-5032-bb0e-0ece32c05857">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="492696cc-a3ab-5256-8025-dc00f7c6e359">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

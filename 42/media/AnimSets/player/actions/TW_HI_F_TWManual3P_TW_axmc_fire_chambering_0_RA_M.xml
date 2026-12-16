@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>TW_HI_F_TWManual3P_TW_axmc_fire_chambering_0_RA_M</m_Name>
+	<m_ConditionPriority>516</m_ConditionPriority>
+	<m_AnimName>HI_Prone_IdleAimRifle</m_AnimName>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_Looped>false</m_Looped>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_EarlyTransitionOut>false</m_EarlyTransitionOut>
+	<m_SpeedScale>TWHIS_ReloadSpeed_377</m_SpeedScale>
+	<m_BlendTime>0.15</m_BlendTime>
+	<m_Conditions>
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>Reload</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>isRacking</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>true</m_BoolValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>RackAiming</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>true</m_BoolValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWManualAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>twmanual:clip:axmc_fire_chambering_0</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWManualFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>false</m_BoolValue>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>rackBullet</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events>
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.15</m_TimePc>
+		<m_ParameterValue>rack</m_ParameterValue>
+	</m_Events>
+	<m_Events>
+		<m_EventName>rackingFinished</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_GUID>010a9721-a88a-5f56-a6f3-7e12a74ef4c0</m_GUID>
+	<m_Conditions>
+		<m_Name>TWHIFloor</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>HIPose</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>prone</m_Value>
+	</m_Conditions>
+</animNode>

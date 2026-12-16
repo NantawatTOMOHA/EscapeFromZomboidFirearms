@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="b53b6081-8a72-558c-97a8-cf764dbbf334">
+	<m_Name>DetachItem_Back_TWSling_Rifle</m_Name>
+	<m_AnimName>TW_Sling_Rifle_Back_Draw</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.18</m_BlendTime>
+	<m_ConditionPriority>115</m_ConditionPriority>
+	<m_SpeedScale>AttachItemSpeed</m_SpeedScale>
+	<m_Conditions>
+		<m_Name>TWEquipSling</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>rifle</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="3ee07a4a-63db-5822-97d3-7bd29f276e55">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>DetachItem</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="6e01bdfc-4503-5439-a0d7-f5774f567439">
+		<m_Name>AttachAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>back</m_Value>
+	</m_Conditions>
+	<m_Events x_name="3c280a2a-9068-5192-bdf2-a329eb841cb8">
+		<m_EventName>detachConnect</m_EventName>
+		<m_TimePc>0.26</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

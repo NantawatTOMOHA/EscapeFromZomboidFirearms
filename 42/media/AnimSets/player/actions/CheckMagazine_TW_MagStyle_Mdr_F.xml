@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="6c7e4945-ea85-56f6-80de-d267519b1bd1">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>mdr</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_Mdr_F</m_Name>
+	<m_AnimName>TW_MagStyle_Mdr_F_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="60ee00bd-45b4-5476-9ed6-d7fbe5a9bc4f">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.263</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="e5ddeb43-278b-5f7f-9f33-8faa1581f84f">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.73</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="de28e7d8-1506-5c5d-a636-e60de228709e">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.173</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="94821d99-736d-5c35-a9eb-b3beed4028c4">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.73</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="802d33de-906d-52c8-8692-6c5a6effd0f6">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="e83795f9-cefa-5c93-95ad-83f11ccef9a5">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

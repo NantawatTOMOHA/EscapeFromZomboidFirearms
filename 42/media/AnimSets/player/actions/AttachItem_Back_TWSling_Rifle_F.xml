@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="f915c857-7d3e-5c60-b082-dfa46e522da2">
+	<m_Name>AttachItem_Back_TWSling_Rifle_F</m_Name>
+	<m_AnimName>TW_Sling_Rifle_F_Back_Stow</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.18</m_BlendTime>
+	<m_ConditionPriority>115</m_ConditionPriority>
+	<m_SpeedScale>AttachItemSpeed</m_SpeedScale>
+	<m_Conditions>
+		<m_Name>TWEquipSling</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>rifle</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="808b8a83-a7cf-5f6e-82fb-f2d34b5100e9">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>AttachItem</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="a646a581-2de9-5ba6-bc18-e6a47f1ae206">
+		<m_Name>AttachAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>back</m_Value>
+	</m_Conditions>
+	<m_Events x_name="8d627210-91f0-5086-8871-212c3299574f">
+		<m_EventName>attachConnect</m_EventName>
+		<m_TimePc>0.74</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

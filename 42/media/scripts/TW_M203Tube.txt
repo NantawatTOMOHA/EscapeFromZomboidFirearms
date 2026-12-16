@@ -1,0 +1,30 @@
+module EscapeFromZomboidFirearms
+{
+    model M_6357c98711fb55120211f7e1_body
+    {
+        mesh = TW/Moving/6357c98711fb55120211f7e1_body,
+        texture = TW/67ac02bb1e9b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model M_6357c98711fb55120211f7e1_tube
+    {
+        mesh = TW/Moving/6357c98711fb55120211f7e1_tube,
+        texture = TW/67ac02bb1e9b,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+}

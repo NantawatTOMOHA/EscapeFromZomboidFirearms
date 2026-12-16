@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="57552742-e4c0-5697-a2f5-2fb7f310cbee">
+	<m_Name>DetachItem_Back_TWSling_Heavy</m_Name>
+	<m_AnimName>TW_Sling_Heavy_Back_Draw</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.18</m_BlendTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_SpeedScale>AttachItemSpeed</m_SpeedScale>
+	<m_Conditions>
+		<m_Name>TWEquipSling</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>heavy</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="611bf6de-652f-5d73-b954-63a0ca8d6da9">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>DetachItem</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="33323904-1f69-5ee0-a85b-c535d38a6021">
+		<m_Name>AttachAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>back</m_Value>
+	</m_Conditions>
+	<m_Events x_name="821fbfd7-66a0-54b6-a7d2-6b51cc324d73">
+		<m_EventName>detachConnect</m_EventName>
+		<m_TimePc>0.26</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

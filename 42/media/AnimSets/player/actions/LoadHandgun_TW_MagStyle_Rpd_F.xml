@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="0ea4d064-42f6-5f02-9d29-06a1ab939bc9">
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>rpd</m_StringValue>
+	</m_Conditions>
+	<m_Name>LoadHandgun_TW_MagStyle_Rpd_F</m_Name>
+	<m_AnimName>TW_MagStyle_Rpd_F_Reload_Rifle_Load</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="8b225dc1-44c2-55df-85f3-608ca3240739">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="3ddb9531-e5f6-5a7b-b463-99be50ac4514">
+		<m_Name>WeaponReloadType</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>handgun</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="7704ad35-95e6-5099-b597-7b73e3ae510c">
+		<m_Name>isLoading</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="48f14b77-a70c-52e1-83c9-601227e01bdc">
+		<m_EventName>loadFinished</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="5229a543-fd00-5817-9453-fc8f3640dccd">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.332</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="9ce5d628-ea8e-5b10-9f2d-a3a8859f9e16">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>insertAmmoStart</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="e8aab237-2519-501c-b151-2bb9943041af">
+		<m_EventName>TWMagDraw</m_EventName>
+		<m_TimePc>0.046</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="acedeae5-21df-58f8-ad46-27943a8d2518">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.332</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Transitions>
+		<m_Target>RackHandgun</m_Target>
+		<m_blendInTime>0.2</m_blendInTime>
+		<m_blendOutTime>0.2</m_blendOutTime>
+	</m_Transitions>
+	<m_ConditionPriority>120</m_ConditionPriority>
+</animNode>

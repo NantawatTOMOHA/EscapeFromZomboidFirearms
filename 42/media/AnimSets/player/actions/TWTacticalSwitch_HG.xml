@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="22324dcd-f602-5747-a6a3-cf8791985bb2">
+	<m_Name>TWTacticalSwitch_HG</m_Name>
+	<m_AnimName>TW_Utility_TacticalSwitch_HG</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.15</m_BlendTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="6f5e7eb1-8330-5ef1-94d4-d71501eca3b3">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>TWTacticalSwitch</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="eac085ca-23d6-5a2c-9ee1-270b589e0fdc">
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="8016d687-05da-5640-af52-c649206c0481">
+		<m_Name>TWUtilityHG</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="807c509a-3170-5382-9463-5f3aefbc173d">
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Events x_name="d264e22f-5df1-53c2-ae7f-b088b3abec3b">
+		<m_EventName>TWTacticalSwitchDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

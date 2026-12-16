@@ -1,0 +1,66 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="6e332971-a4d8-526e-9d72-244fa56bbee9">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>m60</m_StringValue>
+	</m_Conditions>
+	<m_Name>UnloadRifle_TW_MagStyle_M60</m_Name>
+	<m_AnimName>TW_MagStyle_M60_Reload_Rifle_Unload</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="77eb5b74-9a3d-56ef-bfb1-6036f5e03b85">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="0c25329b-b711-55bf-a670-9ed62b7c7968">
+		<m_Name>WeaponReloadType</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>boltaction</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="5b391b4b-385c-5f7c-a61a-119ceec50eb5">
+		<m_Name>isUnloading</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="f8da442c-3566-54da-84ac-241c8a7e02ff">
+		<m_EventName>unloadFinished</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="4bb06e29-aa35-5f02-9091-a5c085690d9d">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.762</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="13ceb5bb-3499-5daf-b365-152ce79d6bb4">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_Time>Start</m_Time>
+		<m_ParameterValue>ejectAmmoStart</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="f725a111-7d66-5561-bea2-05c33bf3233e">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.75</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="a99c0e39-9bf0-5398-8c5c-91d2a1fef070">
+		<m_EventName>TWMagStow</m_EventName>
+		<m_TimePc>0.938</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

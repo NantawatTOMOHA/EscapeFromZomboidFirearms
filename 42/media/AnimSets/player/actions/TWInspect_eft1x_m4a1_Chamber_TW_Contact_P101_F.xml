@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="480f4490-53e6-504b-b5f9-fa6cfddb5b59">
+	<m_Name>TWInspect_eft1x_m4a1_Chamber_TW_Contact_P101_F</m_Name>
+	<m_AnimName>TWInspect_eft1x_m4a1_Chamber_TW_Contact_P101_F</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.08</m_BlendTime>
+	<m_BlendOutTime>0.25</m_BlendOutTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions><m_Name>TWWeaponUtility</m_Name><m_Type>STRING</m_Type><m_StringValue>eft1x:m4a1:Chamber</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>GunworksGripAnim</m_Name><m_Type>STRING</m_Type><m_StringValue>TW_Contact_P101</m_StringValue></m_Conditions>
+	<m_Conditions><m_Name>TWGripFemale</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>TWGripOwned</m_Name><m_Type>BOOL</m_Type><m_Value>true</m_Value></m_Conditions>
+	<m_Conditions><m_Name>PerformingAction</m_Name><m_Type>STRING</m_Type><m_StringValue>Reload</m_StringValue></m_Conditions>
+	<m_Events x_name="c7d09e2e-3b42-5010-8a73-20b06086d360"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.024508</m_TimePc><m_ParameterValue>eft1x:m4a1:Chamber|1|SndHandOff</m_ParameterValue></m_Events>
+	<m_Events x_name="caece4ca-0300-5585-94f5-20120676d974"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.033633</m_TimePc><m_ParameterValue>eft1x:m4a1:Chamber|2|SndGunFlip3</m_ParameterValue></m_Events>
+	<m_Events x_name="b93c7157-3235-56c7-81fb-c19cd368d2d1"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.243375</m_TimePc><m_ParameterValue>eft1x:m4a1:Chamber|3|SndHandleOut</m_ParameterValue></m_Events>
+	<m_Events x_name="50bbfb29-53d4-584d-bdec-f84ab0d0aea6"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.519236</m_TimePc><m_ParameterValue>eft1x:m4a1:Chamber|4|SndHandleIn</m_ParameterValue></m_Events>
+	<m_Events x_name="a4b64e22-9f7c-50ad-9113-acb8c1993020"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.700163</m_TimePc><m_ParameterValue>eft1x:m4a1:Chamber|5|SndGunFlip2</m_ParameterValue></m_Events>
+	<m_Events x_name="ca33629d-6fe9-53d1-87cd-452ba3294a23"><m_EventName>TWUtilitySound</m_EventName><m_TimePc>0.734683</m_TimePc><m_ParameterValue>eft1x:m4a1:Chamber|6|SndHandOn</m_ParameterValue></m_Events>
+	<m_Events x_name="6cba7474-fae9-5cfa-a2b8-5e5d8fd3054c"><m_EventName>TWUtilityDone</m_EventName><m_Time>End</m_Time><m_ParameterValue>eft1x:m4a1:Chamber</m_ParameterValue></m_Events>
+</animNode>

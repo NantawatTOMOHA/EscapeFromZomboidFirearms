@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode x_name="64bb219c-cf7d-5aa0-b1e6-3f12f29fc27b">
+	<m_Name>strafesneak_TW</m_Name>
+	<m_AnimName>Bob_WalkLowSneak_Slow</m_AnimName>
+	<m_ConditionPriority>102</m_ConditionPriority>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_SpeedScale>0.80</m_SpeedScale>
+	<m_maxTorsoTwist>70.00</m_maxTorsoTwist>
+	<m_Conditions x_name="95f37f3b-ed43-5308-a2f6-de6e897e37f6">
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="a1d3c419-b879-58e1-8b55-a2738d071158">
+		<m_Name>ismoving</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_R_Thigh</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_L_Thigh</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01</boneName>
+		<includeDescendants>false</includeDescendants>
+	</m_SubStateBoneWeights>
+</animNode>

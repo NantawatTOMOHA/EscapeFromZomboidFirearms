@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="1df68e44-465e-5e8d-ae91-ef2c1fc7efe7">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>m60</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_M60</m_Name>
+	<m_AnimName>TW_MagStyle_M60_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="47b3d16b-eb8d-5151-b8ca-75aff1ba262a">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.29</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="0fe5c76e-5d73-5447-828d-836d15dbf88f">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.356</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="00866a96-cdde-570b-990d-522c364ee145">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.2</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="cb618300-5362-5f27-8cad-89a7cbc635d6">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.356</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="bb359d33-f3d8-52ce-84ce-fe569560340a">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="f819c59f-0f35-5cf4-aafa-8b407d72d057">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

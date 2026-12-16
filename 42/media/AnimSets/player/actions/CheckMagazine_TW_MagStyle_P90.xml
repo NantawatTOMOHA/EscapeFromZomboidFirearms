@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="3de5d760-d6c7-5820-8ac4-987405b40e65">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>p90</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_P90</m_Name>
+	<m_AnimName>TW_MagStyle_P90_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="3a8c8c7e-0362-5e9f-b0a9-8bdf0db01a88">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.25</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="8492b3d4-992f-5bc2-a0b3-98ece3bbdc2c">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.268</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="cf8df325-310a-5507-a65c-a4e8e2308f0a">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.135</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="8a00eec4-6487-5d05-9d44-7b1df4a6204c">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.268</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="cdd213b1-7d26-5c58-876a-71d34b85e100">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="608ef99a-7592-5cfc-8256-7d2cadffc9b0">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

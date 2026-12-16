@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="6009b852-8b1b-52da-9d6a-f2584908837b">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>mdr</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_Mdr</m_Name>
+	<m_AnimName>TW_MagStyle_Mdr_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="46ae9e15-9bd8-5b98-9969-b9a3dbba91da">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.263</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="93d23d26-5818-5024-94cf-c82f8231b529">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.73</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="24841cb2-ef04-5d94-8561-78e3ba513a6c">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.173</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="99a53642-0ea3-5885-b93a-b37b698e2fe8">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.73</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="1cbe8b47-e0d1-5702-8543-a6d580cd31e3">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="ac4de602-16c9-5c86-84f7-1b0017d67743">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

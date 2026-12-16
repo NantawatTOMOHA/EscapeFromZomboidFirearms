@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>InsertBullets_TWWide_F</m_Name>
+	<m_AnimName>TW_MagPack_Wide_F</m_AnimName>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_TrackTimeToVariable>UpdateLoadBulletsTime</m_TrackTimeToVariable>
+	<m_ConditionPriority>110</m_ConditionPriority>
+	<m_Conditions>
+		<m_Name>TWMagPackClass</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>wide</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="80a7c65d-3f02-5864-af2e-d9c73ce948d7">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>InsertBullets</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="c9ccaa94-fc0e-5785-898b-429be425f617">
+		<m_Name>sneaking</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="6e2e16db-2893-5484-af5a-dd62b8efe593">
+		<m_Name>nearWallCrouching</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Events x_name="0166e99d-7061-51ca-940f-87a43fd2bdff">
+		<m_EventName>InsertBullet</m_EventName>
+		<m_TimePc>0.5</m_TimePc>
+		<m_ParameterValue></m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="a789582a-fb99-5ade-9880-6c1bb06a224c">
+		<m_EventName>loadFinished</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue></m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="7f568583-997b-5b49-9fd3-71f033bcca0b">
+		<m_EventName>InsertBulletSound</m_EventName>
+		<m_TimePc>0.1</m_TimePc>
+		<m_ParameterValue>MagazineInsertAmmo</m_ParameterValue>
+	</m_Events>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Spine</boneName>
+		<includeDescendants>false</includeDescendants>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Spine1</boneName>
+		<includeDescendants>false</includeDescendants>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Prop1</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Prop2</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Neck</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_L_Clavicle</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_R_Clavicle</boneName>
+	</m_SubStateBoneWeights>
+</animNode>

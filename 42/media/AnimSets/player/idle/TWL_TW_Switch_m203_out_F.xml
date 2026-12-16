@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode>
+	<m_Name>TWL_TW_Switch_m203_out_F</m_Name>
+	<m_AnimName>TWL_Switch_m203_out_F</m_AnimName>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_Looped>false</m_Looped>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_EarlyTransitionOut>false</m_EarlyTransitionOut>
+	<m_SpeedScale>1.0</m_SpeedScale>
+	<m_BlendTime>0.10</m_BlendTime>
+	<m_ConditionPriority>220</m_ConditionPriority>
+	<m_Conditions>
+		<m_Name>TWLauncherSwitch</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>m203_out</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWManualFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>true</m_BoolValue>
+	</m_Conditions>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Spine1</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Prop1</boneName>
+	</m_SubStateBoneWeights>
+	<m_GUID>7472c63d-3e5b-57bc-a623-47b686802a6b</m_GUID>
+</animNode>

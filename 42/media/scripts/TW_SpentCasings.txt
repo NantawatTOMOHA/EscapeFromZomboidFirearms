@@ -1,0 +1,662 @@
+module EscapeFromZomboidFirearms
+{
+    model MCase_45
+    {
+        mesh = TW/Casings/Case_45,
+        texture = TW/CaseSkin_45,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00349352 0.00000000 0.00349352,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_45
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0075,
+        Icon = TW_Case_45,
+        WorldStaticModel = MCase_45,
+    }
+
+    model MCase_127x108
+    {
+        mesh = TW/Casings/Case_127x108,
+        texture = TW/CaseSkin_127x108,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00627130 0.00000000 0.00627130,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_127x108
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0797,
+        Icon = TW_Case_127x108,
+        WorldStaticModel = MCase_127x108,
+    }
+
+    model MCase_127x33
+    {
+        mesh = TW/Casings/Case_127x33,
+        texture = TW/CaseSkin_127x33,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00400291 0.00000000 0.00400292,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_127x33
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0116,
+        Icon = TW_Case_127x33,
+        WorldStaticModel = MCase_127x33,
+    }
+
+    model MCase_127x55
+    {
+        mesh = TW/Casings/Case_127x55,
+        texture = TW/CaseSkin_127x55,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00428904 0.00000000 0.00428904,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_127x55
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.037,
+        Icon = TW_Case_127x55,
+        WorldStaticModel = MCase_127x55,
+    }
+
+    model MCase_127x99
+    {
+        mesh = TW/Casings/Case_127x99,
+        texture = TW/CaseSkin_127x99,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00587014 0.00000000 0.00587014,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_127x99
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0757,
+        Icon = TW_Case_127x99,
+        WorldStaticModel = MCase_127x99,
+    }
+
+    model MCase_12ga
+    {
+        mesh = TW/Casings/Case_12ga,
+        texture = TW/CaseSkin_12ga,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00592179 0.00000000 0.00592179,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_12ga
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0291,
+        Icon = TW_Case_12ga,
+        WorldStaticModel = MCase_12ga,
+    }
+
+    model MCase_20ga
+    {
+        mesh = TW/Casings/Case_20ga,
+        texture = TW/CaseSkin_20ga,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00561651 0.00000000 0.00561651,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_20ga
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.012,
+        Icon = TW_Case_20ga,
+        WorldStaticModel = MCase_20ga,
+    }
+
+    model MCase_23x75
+    {
+        mesh = TW/Casings/Case_23x75,
+        texture = TW/CaseSkin_23x75,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00854862 0.00000000 0.00854859,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_23x75
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0597,
+        Icon = TW_Case_23x75,
+        WorldStaticModel = MCase_23x75,
+    }
+
+    model MCase_30x29
+    {
+        mesh = TW/Casings/Case_30x29,
+        texture = TW/CaseSkin_30x29,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00921909 0.00000000 0.00921908,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_30x29
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.07,
+        Icon = TW_Case_30x29,
+        WorldStaticModel = MCase_30x29,
+    }
+
+    model MCase_366
+    {
+        mesh = TW/Casings/Case_366,
+        texture = TW/CaseSkin_366,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00322611 0.00000000 0.00327588,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_366
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.003,
+        Icon = TW_Case_366,
+        WorldStaticModel = MCase_366,
+    }
+
+    model MCase_40x46
+    {
+        mesh = TW/Casings/Case_40x46,
+        texture = TW/CaseSkin_40x46,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.01249434 0.00000000 0.01249728,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_40x46
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0165,
+        Icon = TW_Case_40x46,
+        WorldStaticModel = MCase_40x46,
+    }
+
+    model MCase_46x30
+    {
+        mesh = TW/Casings/Case_46x30,
+        texture = TW/CaseSkin_46x30,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00223437 0.00000000 0.00226884,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_46x30
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.005,
+        Icon = TW_Case_46x30,
+        WorldStaticModel = MCase_46x30,
+    }
+
+    model MCase_545
+    {
+        mesh = TW/Casings/Case_545,
+        texture = TW/CaseSkin_545,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00280573 0.00000000 0.00280573,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_545
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0062,
+        Icon = TW_Case_545,
+        WorldStaticModel = MCase_545,
+    }
+
+    model MCase_556
+    {
+        mesh = TW/Casings/Case_556,
+        texture = TW/CaseSkin_556,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00275983 0.00000000 0.00275983,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_556
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.008,
+        Icon = TW_Case_556,
+        WorldStaticModel = MCase_556,
+    }
+
+    model MCase_57x28
+    {
+        mesh = TW/Casings/Case_57x28,
+        texture = TW/CaseSkin_57x28,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00229643 0.00000000 0.00229641,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_57x28
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.003,
+        Icon = TW_Case_57x28,
+        WorldStaticModel = MCase_57x28,
+    }
+
+    model MCase_58x42
+    {
+        mesh = TW/Casings/Case_58x42,
+        texture = TW/CaseSkin_58x42,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00301138 0.00000000 0.00301138,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_58x42
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.008,
+        Icon = TW_Case_58x42,
+        WorldStaticModel = MCase_58x42,
+    }
+
+    model MCase_68x51
+    {
+        mesh = TW/Casings/Case_68x51,
+        texture = TW/CaseSkin_68x51,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00345467 0.00000000 0.00345467,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_68x51
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0149,
+        Icon = TW_Case_68x51,
+        WorldStaticModel = MCase_68x51,
+    }
+
+    model MCase_762x25
+    {
+        mesh = TW/Casings/Case_762x25,
+        texture = TW/CaseSkin_762x25,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00287555 0.00000000 0.00287555,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_762x25
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0028,
+        Icon = TW_Case_762x25,
+        WorldStaticModel = MCase_762x25,
+    }
+
+    model MCase_300blk
+    {
+        mesh = TW/Casings/Case_300blk,
+        texture = TW/CaseSkin_300blk,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00279333 0.00000000 0.00279333,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_300blk
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0057,
+        Icon = TW_Case_300blk,
+        WorldStaticModel = MCase_300blk,
+    }
+
+    model MCase_762x39
+    {
+        mesh = TW/Casings/Case_762x39,
+        texture = TW/CaseSkin_762x39,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00327598 0.00000000 0.00326999,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_762x39
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0041,
+        Icon = TW_Case_762x39,
+        WorldStaticModel = MCase_762x39,
+    }
+
+    model MCase_308
+    {
+        mesh = TW/Casings/Case_308,
+        texture = TW/CaseSkin_308,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00350846 0.00000000 0.00350846,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_308
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0136,
+        Icon = TW_Case_308,
+        WorldStaticModel = MCase_308,
+    }
+
+    model MCase_762x54R
+    {
+        mesh = TW/Casings/Case_762x54R,
+        texture = TW/CaseSkin_762x54R,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00418501 0.00000000 0.00418472,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_762x54R
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0144,
+        Icon = TW_Case_762x54R,
+        WorldStaticModel = MCase_762x54R,
+    }
+
+    model MCase_784x49
+    {
+        mesh = TW/Casings/Case_784x49,
+        texture = TW/CaseSkin_784x49,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00371269 0.00000000 0.00371269,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_784x49
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0143,
+        Icon = TW_Case_784x49,
+        WorldStaticModel = MCase_784x49,
+    }
+
+    model MCase_338
+    {
+        mesh = TW/Casings/Case_338,
+        texture = TW/CaseSkin_338,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00428588 0.00000000 0.00428588,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_338
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0288,
+        Icon = TW_Case_338,
+        WorldStaticModel = MCase_338,
+    }
+
+    model MCase_93x64
+    {
+        mesh = TW/Casings/Case_93x64,
+        texture = TW/CaseSkin_93x64,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00362265 0.00000000 0.00362265,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_93x64
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0245,
+        Icon = TW_Case_93x64,
+        WorldStaticModel = MCase_93x64,
+    }
+
+    model MCase_9x18
+    {
+        mesh = TW/Casings/Case_9x18,
+        texture = TW/CaseSkin_9x18,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00272745 0.00000000 0.00272745,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_9x18
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0045,
+        Icon = TW_Case_9x18,
+        WorldStaticModel = MCase_9x18,
+    }
+
+    model MCase_9mm
+    {
+        mesh = TW/Casings/Case_9mm,
+        texture = TW/CaseSkin_9mm,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00288244 0.00000000 0.00288244,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_9mm
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0025,
+        Icon = TW_Case_9mm,
+        WorldStaticModel = MCase_9mm,
+    }
+
+    model MCase_9x21
+    {
+        mesh = TW/Casings/Case_9x21,
+        texture = TW/CaseSkin_9x21,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00275779 0.00000000 0.00275779,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_9x21
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0043,
+        Icon = TW_Case_9x21,
+        WorldStaticModel = MCase_9x21,
+    }
+
+    model MCase_357
+    {
+        mesh = TW/Casings/Case_357,
+        texture = TW/CaseSkin_357,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00323972 0.00000000 0.00323973,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_357
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0057,
+        Icon = TW_Case_357,
+        WorldStaticModel = MCase_357,
+    }
+
+    model MCase_9x39
+    {
+        mesh = TW/Casings/Case_9x39,
+        texture = TW/CaseSkin_9x39,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment world
+        {
+            offset = 0.00329052 0.00000000 0.00329052,
+            rotate = 0 0 90,
+        }
+    }
+    item Case_9x39
+    {
+        DisplayCategory = Material,
+        ItemType = base:normal,
+        Weight = 0.0085,
+        Icon = TW_Case_9x39,
+        WorldStaticModel = MCase_9x39,
+    }
+}

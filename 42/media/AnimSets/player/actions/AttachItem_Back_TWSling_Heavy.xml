@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="85677f9f-02d3-511c-8a5b-2b05189e14d9">
+	<m_Name>AttachItem_Back_TWSling_Heavy</m_Name>
+	<m_AnimName>TW_Sling_Heavy_Back_Stow</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.18</m_BlendTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_SpeedScale>AttachItemSpeed</m_SpeedScale>
+	<m_Conditions>
+		<m_Name>TWEquipSling</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>heavy</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="c19ad314-1f6e-5287-8ba3-d3bf85ae5917">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>AttachItem</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="072feb78-ed13-540f-9585-c30751372f90">
+		<m_Name>AttachAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>back</m_Value>
+	</m_Conditions>
+	<m_Events x_name="9430c884-4443-5d70-8cdf-d3f906a13a26">
+		<m_EventName>attachConnect</m_EventName>
+		<m_TimePc>0.74</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

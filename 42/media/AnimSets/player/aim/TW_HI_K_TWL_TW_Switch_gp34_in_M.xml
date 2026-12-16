@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>TW_HI_K_TWL_TW_Switch_gp34_in_M</m_Name>
+	<m_ConditionPriority>520</m_ConditionPriority>
+	<m_AnimName>HI_Kneel_IdleAimRifle</m_AnimName>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_Looped>false</m_Looped>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_EarlyTransitionOut>false</m_EarlyTransitionOut>
+	<m_SpeedScale>1.2122</m_SpeedScale>
+	<m_BlendTime>0.10</m_BlendTime>
+	<m_Conditions>
+		<m_Name>TWLauncherSwitch</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>gp34_in</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWManualFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>false</m_BoolValue>
+	</m_Conditions>
+	<m_GUID>d89bd177-23a7-5a75-aad3-ea8d6b6ac331</m_GUID>
+	<m_Conditions>
+		<m_Name>HIPose</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>none</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>sneaking</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>isMoving</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+</animNode>

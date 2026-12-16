@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode>
+	<m_Name>TWL_TW_Switch_gp25_in_F</m_Name>
+	<m_AnimName>TWL_Switch_gp25_in_F</m_AnimName>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_Looped>false</m_Looped>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_EarlyTransitionOut>false</m_EarlyTransitionOut>
+	<m_SpeedScale>1.0</m_SpeedScale>
+	<m_BlendTime>0.10</m_BlendTime>
+	<m_ConditionPriority>220</m_ConditionPriority>
+	<m_Conditions>
+		<m_Name>TWLauncherSwitch</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>gp25_in</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWManualFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_BoolValue>true</m_BoolValue>
+	</m_Conditions>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Spine1</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Bip01_Prop1</boneName>
+	</m_SubStateBoneWeights>
+	<m_GUID>cb926070-515a-5fb7-9450-387ae303787b</m_GUID>
+</animNode>

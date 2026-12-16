@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="064100c8-3f0c-5c30-a030-8233ba870e33">
+	<m_Name>TWStockFold_F</m_Name>
+	<m_AnimName>TW_Utility_StockFold_F</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.15</m_BlendTime>
+	<m_ConditionPriority>120</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="2b15322a-d180-5f7a-b79b-0c20bd8668ac">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>TWStockFold</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="9bbc1728-894e-5bf8-8b5c-cd300c22b582">
+		<m_Name>TWStockFoldDir</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>fold</m_StringValue>
+	</m_Conditions>
+	<m_Conditions x_name="22cadc5b-c1ab-5774-b1be-9e583a1a771e">
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="5f0b7bff-020f-5525-8993-32f3d150726e">
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Events x_name="47061fe2-83a3-5412-9d10-bd7717c796b1">
+		<m_EventName>TWStockFoldDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

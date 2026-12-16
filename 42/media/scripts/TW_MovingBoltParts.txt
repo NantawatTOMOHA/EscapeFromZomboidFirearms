@@ -1,0 +1,367 @@
+module EscapeFromZomboidFirearms
+{
+    model MB_59ff3b6a86f77477562ff5ed_body
+    {
+        mesh = TW/Moving/59ff3b6a86f77477562ff5ed_body,
+        texture = TW/5996a018a908,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_59ff3b6a86f77477562ff5ed_handle
+    {
+        mesh = TW/Moving/59ff3b6a86f77477562ff5ed_handle,
+        texture = TW/5996a018a908,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_5abcd472d8ce8700166032ae_body
+    {
+        mesh = TW/Moving/5abcd472d8ce8700166032ae_body,
+        texture = TW/d26bc8dec158,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_5abcd472d8ce8700166032ae_handle
+    {
+        mesh = TW/Moving/5abcd472d8ce8700166032ae_handle,
+        texture = TW/d26bc8dec158,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_5bcf0213d4351e0085327c17_body
+    {
+        mesh = TW/Moving/5bcf0213d4351e0085327c17_body,
+        texture = TW/6d88902a9690,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_5bcf0213d4351e0085327c17_handle
+    {
+        mesh = TW/Moving/5bcf0213d4351e0085327c17_handle,
+        texture = TW/6d88902a9690,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_5bd704e7209c4d00d7167c31_body
+    {
+        mesh = TW/Moving/5bd704e7209c4d00d7167c31_body,
+        texture = TW/cee92b1859c3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_5bd704e7209c4d00d7167c31_handle
+    {
+        mesh = TW/Moving/5bd704e7209c4d00d7167c31_handle,
+        texture = TW/cee92b1859c3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_61816734d8e3106d9806c1f3_body
+    {
+        mesh = TW/Moving/61816734d8e3106d9806c1f3_body,
+        texture = TW/121ac7cb976a,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_61816734d8e3106d9806c1f3_handle
+    {
+        mesh = TW/Moving/61816734d8e3106d9806c1f3_handle,
+        texture = TW/121ac7cb976a,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_61825d06d92c473c770215de_body
+    {
+        mesh = TW/Moving/61825d06d92c473c770215de_body,
+        texture = TW/4ea1dfb2b886,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_61825d06d92c473c770215de_handle
+    {
+        mesh = TW/Moving/61825d06d92c473c770215de_handle,
+        texture = TW/4ea1dfb2b886,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_62811cd7308cb521f87a8f99_body
+    {
+        mesh = TW/Moving/62811cd7308cb521f87a8f99_body,
+        texture = TW/1a2abaf70246,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_62811cd7308cb521f87a8f99_handle
+    {
+        mesh = TW/Moving/62811cd7308cb521f87a8f99_handle,
+        texture = TW/1a2abaf70246,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_668032ba74b8f2050c0b917d_body
+    {
+        mesh = TW/Moving/668032ba74b8f2050c0b917d_body,
+        texture = TW/7e9c25d60024,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_668032ba74b8f2050c0b917d_handle
+    {
+        mesh = TW/Moving/668032ba74b8f2050c0b917d_handle,
+        texture = TW/7e9c25d60024,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6686717ffb75ee4a5e02eb19_body
+    {
+        mesh = TW/Moving/6686717ffb75ee4a5e02eb19_body,
+        texture = TW/64de0c97552f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6686717ffb75ee4a5e02eb19_handle
+    {
+        mesh = TW/Moving/6686717ffb75ee4a5e02eb19_handle,
+        texture = TW/64de0c97552f,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_66867310f3734a938b077f79_body
+    {
+        mesh = TW/Moving/66867310f3734a938b077f79_body,
+        texture = TW/bc7953c297f3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_66867310f3734a938b077f79_handle
+    {
+        mesh = TW/Moving/66867310f3734a938b077f79_handle,
+        texture = TW/bc7953c297f3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6699249f3c4fda6471005cba_body
+    {
+        mesh = TW/Moving/6699249f3c4fda6471005cba_body,
+        texture = TW/37117ae98bb8,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_6699249f3c4fda6471005cba_handle
+    {
+        mesh = TW/Moving/6699249f3c4fda6471005cba_handle,
+        texture = TW/37117ae98bb8,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_673cb212e695740be0047a46_body
+    {
+        mesh = TW/Moving/673cb212e695740be0047a46_body,
+        texture = TW/d8f7044926a3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_673cb212e695740be0047a46_handle
+    {
+        mesh = TW/Moving/673cb212e695740be0047a46_handle,
+        texture = TW/d8f7044926a3,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_673cb4054ff4aa8f86076f4a_body
+    {
+        mesh = TW/Moving/673cb4054ff4aa8f86076f4a_body,
+        texture = TW/b702d9c7273d,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+    model MB_673cb4054ff4aa8f86076f4a_handle
+    {
+        mesh = TW/Moving/673cb4054ff4aa8f86076f4a_handle,
+        texture = TW/b702d9c7273d,
+        shader = basicEffect,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0.00000000 0.00000000 0.00000000,
+            rotate = 0.00000000 0.00000000 0.00000000,
+        }
+    }
+
+}

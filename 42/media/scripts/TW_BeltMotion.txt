@@ -1,0 +1,197 @@
+module EscapeFromZomboidFirearms
+{
+    model Belt_646372518610c40fc20204e8_0
+    {
+        mesh = TW/BeltMotion/646372518610c40fc20204e8_0,
+        texture = TW/b01c2687feb0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_646372518610c40fc20204e8_1
+    {
+        mesh = TW/BeltMotion/646372518610c40fc20204e8_1,
+        texture = TW/b01c2687feb0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_646372518610c40fc20204e8_2
+    {
+        mesh = TW/BeltMotion/646372518610c40fc20204e8_2,
+        texture = TW/b01c2687feb0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_646372518610c40fc20204e8_3
+    {
+        mesh = TW/BeltMotion/646372518610c40fc20204e8_3,
+        texture = TW/b01c2687feb0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_646372518610c40fc20204e8_4
+    {
+        mesh = TW/BeltMotion/646372518610c40fc20204e8_4,
+        texture = TW/b01c2687feb0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_6513f0a194c72326990a3868_0
+    {
+        mesh = TW/BeltMotion/6513f0a194c72326990a3868_0,
+        texture = TW/98bdc096d3d0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_6513f0a194c72326990a3868_1
+    {
+        mesh = TW/BeltMotion/6513f0a194c72326990a3868_1,
+        texture = TW/98bdc096d3d0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_6513f0a194c72326990a3868_2
+    {
+        mesh = TW/BeltMotion/6513f0a194c72326990a3868_2,
+        texture = TW/98bdc096d3d0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_6513f0a194c72326990a3868_3
+    {
+        mesh = TW/BeltMotion/6513f0a194c72326990a3868_3,
+        texture = TW/98bdc096d3d0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_6513f0a194c72326990a3868_4
+    {
+        mesh = TW/BeltMotion/6513f0a194c72326990a3868_4,
+        texture = TW/98bdc096d3d0,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_660ea4453786cc0af808a1be_0
+    {
+        mesh = TW/BeltMotion/660ea4453786cc0af808a1be_0,
+        texture = TW/6bf510d013e6,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_660ea4453786cc0af808a1be_1
+    {
+        mesh = TW/BeltMotion/660ea4453786cc0af808a1be_1,
+        texture = TW/6bf510d013e6,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_660ea4453786cc0af808a1be_2
+    {
+        mesh = TW/BeltMotion/660ea4453786cc0af808a1be_2,
+        texture = TW/6bf510d013e6,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_660ea4453786cc0af808a1be_3
+    {
+        mesh = TW/BeltMotion/660ea4453786cc0af808a1be_3,
+        texture = TW/6bf510d013e6,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+
+    model Belt_660ea4453786cc0af808a1be_4
+    {
+        mesh = TW/BeltMotion/660ea4453786cc0af808a1be_4,
+        texture = TW/6bf510d013e6,
+        static = true,
+        scale = 1.0,
+        attachment origin
+        {
+            offset = 0 0 0,
+            rotate = 0 0 0,
+        }
+    }
+}

@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="7c7a0b60-e396-51a5-bf8f-72495e874157">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>aa12</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_Aa12_F</m_Name>
+	<m_AnimName>TW_MagStyle_Aa12_F_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="5df4ee84-cd64-5ae3-9843-23a63ed7cc3b">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.147</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="b505d2d5-102a-51ed-a35a-f94cac451362">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.696</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="79b3f7c6-dc16-5ab0-84ad-892172b3a673">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.11</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="8af65954-6e85-57a0-b5cd-b097f974a06f">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.696</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="ddf14734-fe32-53d6-89e4-7460d8eaff19">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="829455b7-6e2c-53e6-824a-7003a3c467ee">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>

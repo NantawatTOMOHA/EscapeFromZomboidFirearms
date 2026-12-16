@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='utf-8'?>
+<animNode x_name="24690d95-9848-53cb-a67b-ae6303b64bf8">
+	<m_Conditions>
+		<m_Name>TWMagStyle</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>p90</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWMagCheck</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Name>CheckMagazine_TW_MagStyle_P90_F</m_Name>
+	<m_AnimName>TW_MagStyle_P90_F_Reload_Rifle_Check</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_Events x_name="da3b5a96-2474-5e79-9183-a6ee309016a6">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.25</m_TimePc>
+		<m_ParameterValue>unload</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="ea042c7b-c3bc-5ce0-8c58-d567ab09e4a5">
+		<m_EventName>playReloadSound</m_EventName>
+		<m_TimePc>0.268</m_TimePc>
+		<m_ParameterValue>load</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="52cc9fb3-acae-59e0-aa25-0e81c4143839">
+		<m_EventName>TWMagGrab</m_EventName>
+		<m_TimePc>0.135</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="a6308d01-839a-5859-becb-c3c787da4592">
+		<m_EventName>TWMagSeat</m_EventName>
+		<m_TimePc>0.268</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Events x_name="e0d96d88-d0ef-5999-ad39-a0de7515e6ba">
+		<m_EventName>TWMagCheckDone</m_EventName>
+		<m_Time>End</m_Time>
+		<m_ParameterValue />
+	</m_Events>
+	<m_ConditionPriority>125</m_ConditionPriority>
+	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
+	<m_SpeedScale>ReloadSpeed</m_SpeedScale>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions>
+		<m_Name>TWGripOwned</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TWGripFemale</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="3b72cfe5-5c32-5537-8ccc-3a3afe158542">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Reload</m_Value>
+	</m_Conditions>
+</animNode>
